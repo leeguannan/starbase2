@@ -173,7 +173,8 @@ function emptyState(seed) {
     pity: { crewJunior: 0, crewSenior: 0 },
     opened: { crewJunior: 0, crewSenior: 0 },
     ads: { day: '', used: 0 },
-    dupGems: 0, gemsSpent: 0
+    dupGems: 0, gemsSpent: 0,
+    welcomePacks: 0, welcomeGranted: false
   };
 }
 // 归一化：白名单卡 id、等级 1..10、副本数、岗位槽位（必须已拥有且岗位匹配）、保底/广告/统计字段
@@ -209,6 +210,8 @@ function normalizeState(raw, opts) {
   }
   if (isNum(+r.dupGems) && +r.dupGems > 0) out.dupGems = +r.dupGems;
   if (isNum(+r.gemsSpent) && +r.gemsSpent > 0) out.gemsSpent = +r.gemsSpent;
+  if (isNum(+r.welcomePacks) && +r.welcomePacks > 0) out.welcomePacks = clampInt(r.welcomePacks, 0, 99);
+  out.welcomeGranted = r.welcomeGranted === true;
   return out;
 }
 
@@ -285,13 +288,18 @@ function create(opts) {
   function openPack(packId, count, source) {
     const pack = PACKS[packId];
     if (!pack) return { ok: false, reason: 'bad-pack' };
-    const src = source === 'ad' ? 'ad' : 'gems';
+    const src = source === 'ad' ? 'ad' : (source === 'welcome' ? 'welcome' : 'gems');
     let cnt = clampInt(count == null ? 1 : count, 1, 100);
     if (src === 'ad') cnt = 1;
     if (src === 'ad' && !pack.adPool) return { ok: false, reason: 'no-ad' };
     const s = attach();
     const meta = getMeta();
     if (!meta || typeof meta !== 'object') return { ok: false, reason: 'no-meta' };
+    if (src === 'welcome') {
+      if (packId !== 'crewJunior') return { ok: false, reason: 'no-welcome' };
+      if ((s.welcomePacks | 0) <= 0) return { ok: false, reason: 'no-welcome-left' };
+      cnt = 1;
+    }
     let cost = 0;
     if (src === 'gems') {
       cost = cnt === 10 ? pack.costTen : pack.costSingle * cnt;
@@ -303,9 +311,11 @@ function create(opts) {
         meta.gems = gems - cost;
       }
       s.gemsSpent = (+s.gemsSpent || 0) + cost;
-    } else {
+    } else if (src === 'ad') {
       if (adsUsedToday() >= pack.adPerDay) return { ok: false, reason: 'ad-cap', used: s.ads.used | 0, perDay: pack.adPerDay };
       s.ads.used = (s.ads.used | 0) + 1;
+    } else {
+      s.welcomePacks = (s.welcomePacks | 0) - 1;
     }
     const pool = src === 'ad' ? pack.adPool : pack.gemsPool;
     const results = [];
@@ -331,13 +341,31 @@ function create(opts) {
       results: results, gems: Math.max(0, Math.floor(+meta.gems || 0)),
       dupGems: s.dupGems, opened: s.opened[packId] | 0,
       pityRemain: pack.pity.every - (s.opened[packId] | 0),
-      adLeft: pack.adPool ? Math.max(0, pack.adPerDay - adsUsedToday()) : 0
+      adLeft: pack.adPool ? Math.max(0, pack.adPerDay - adsUsedToday()) : 0,
+      welcomeLeft: s.welcomePacks | 0
     };
     notify('open', out);
     return out;
   }
 
   function openAdPack() { return openPack('crewJunior', 1, 'ad'); }
+  // D15 免费欢迎包：按 crewJunior 标准池（gemsPool）免费开 1 包，不扣宝石、不占每日广告次数、计入保底与重复返还
+  function claimWelcomePack() { return openPack('crewJunior', 1, 'welcome'); }
+  // D15 幂等赠送：仅首次调用生效（welcomeGranted=false → true），返回本次实际赠送数量
+  // 门禁：仅当 unlockAllFeatures === false（上线按进度解锁）时生效；测试期常开态不自动塞免费包
+  function grantWelcome(count, flagsOverride) {
+    const s = attach();
+    let flags = null;
+    try { flags = require('./nav-unlock.js').normFlags(flagsOverride || undefined); } catch (e) { flags = null; }
+    if (!flags || flags.unlockAllFeatures) return { ok: false, reason: 'flag-off', granted: 0, welcomePacks: s.welcomePacks | 0 };
+    const n = clampInt(count == null ? flags.welcomePacksOnCrewUnlock : count, 0, 99);
+    if (s.welcomeGranted) return { ok: false, reason: 'already-granted', granted: 0, welcomePacks: s.welcomePacks | 0 };
+    s.welcomeGranted = true;
+    if (n > 0) s.welcomePacks = (s.welcomePacks | 0) + n;
+    const out = { ok: true, kind: 'welcome', granted: n, welcomePacks: s.welcomePacks | 0 };
+    notify('welcome', out);
+    return out;
+  }
 
   function upgrade(cardId) {
     const s = attach();
@@ -527,6 +555,7 @@ function create(opts) {
       opened: { crewJunior: s.opened.crewJunior | 0, crewSenior: s.opened.crewSenior | 0 },
       pity: { crewJunior: s.pity.crewJunior | 0, crewSenior: s.pity.crewSenior | 0 },
       ads: { day: s.ads.day, used: s.ads.used | 0, perDay: PACKS.crewJunior.adPerDay, left: Math.max(0, PACKS.crewJunior.adPerDay - adsUsedToday()) },
+      welcomePacks: s.welcomePacks | 0, welcomeGranted: s.welcomeGranted === true,
       packs: packsStatus(),
       seats: JSON.parse(JSON.stringify(s.seats)),
       seatsBySlot: SEAT_SLOTS.map(function (slot) {
@@ -545,6 +574,7 @@ function create(opts) {
   return {
     id: 'cards', version: SAVE_VERSION,
     openPack: openPack, openAdPack: openAdPack,
+    claimWelcomePack: claimWelcomePack, grantWelcome: grantWelcome,
     upgrade: upgrade, upgradeAll: upgradeAll,
     seat: seat, autoSeat: autoSeat,
     bonuses: bonuses, apply: apply,

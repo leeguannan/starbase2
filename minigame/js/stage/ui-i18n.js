@@ -811,6 +811,25 @@ const OVERLAY = (function () {
   return { WORDS: W, text: text, note: note, SAMPLES: SAMPLES, misses: misses };
 })();
 
+// ===== D15 功能解锁开关：锁定提示 / 解锁 toast / 免费欢迎包（全中文收口）=====
+const NAV_LOCK = {
+  SHOP_START: '开始建造货舱后开放',
+  CARGO: '建成货舱后开放',
+  CREW: '建成着陆场后开放',
+  TOAST_SHOP: '商店已开放',
+  TOAST_LAB: '科研已开放',
+  TOAST_MAP: '星图已开放',
+  TOAST_ORDERS: '订单已开放',
+  TOAST_CREW: function (n) {
+    n = +n || 0;
+    return n > 0 ? '船员抽卡已开放，赠送 ' + n + ' 包免费初级包' : '船员抽卡已开放';
+  },
+  FREE_BTN: function (left) { return '领取免费欢迎包（剩余 ' + (+left || 0) + '）'; },
+  FREE_MSG: '已领取 1 包免费初级船员包',
+  FREE_NONE: '免费欢迎包已领完',
+  LOCK_TAG: '未开放'
+};
+
 // ===== D11 设置面板（全中文；滑条百分比沿用既有半角 % 口径）=====
 const SETTINGS = {
   TITLE: '设置', BACK: '返回', ENTRY: '设置',
@@ -852,6 +871,7 @@ module.exports = {
   OVERLAY: OVERLAY,
   MILESTONES: MILESTONES,
   SETTINGS: SETTINGS,
+  NAV_LOCK: NAV_LOCK,
   tabLabel: tabLabel,
   cardLabel: cardLabel,
   cardUnit: cardUnit,

@@ -57,6 +57,7 @@ function sameCapsule(a, b) {
 const ODX = [1, 0, -1, 0];
 const ODY = [0, 1, 0, -1];
 const ORBIT_MSG_SEC = 3; // 面板内双倍广告结果短提示停留秒数
+const UNLOCK_TOAST_SEC = 2.4; // D15 解锁提示条停留秒数
 const RES_SKIP_ARM_SEC = 4;
 const RES_SKIP_DEBOUNCE_SEC = 0.18;
 const RES_MSG_SEC = 3;
@@ -91,6 +92,7 @@ function createLayer(opts) {
   const settingsSvc = opts.settings || null;
   const onSettingsCommit = typeof opts.onSettingsCommit === 'function' ? opts.onSettingsCommit : null;
   const feedback = opts.feedback || null;
+  const navLocks = typeof opts.navLocks === 'function' ? opts.navLocks : null; // D15 底栏/抽卡锁定快照（{ shop:{unlocked,reasonText},... }）
   let w = opts.width || 390;
   let h = opts.height || 844;
   let safeTop = Math.max(0, +opts.safeTop || 0);
@@ -150,6 +152,9 @@ function createLayer(opts) {
   let crewRosterScroll = 0;     // 当前滚动偏移（px）
   let crewRosterMax = 0;        // 最大滚动偏移（布局时计算）
   let crewRosterDrag = null;    // { y0, scroll0, moved }
+  // —— D15 解锁边沿提示条（venue 在 locked→unlocked 时调 notice；与可靠性 toast 互不干扰）——
+  let unlockToast = null;       // { seq, text, remain }
+  let unlockSeq = 0;
   let labTab = 'general';
   let resSelSlot = null;
   let resSkipArm = null;        // { slot, at, until }
@@ -1332,6 +1337,16 @@ function createLayer(opts) {
     });
     return { ok: true, pending: true };
   }
+  // D15：无 navLocks 注入（旧宿主/单测）或该入口未锁 → null（行为与 D14-fix 100% 一致）
+  function lockOf(key) {
+    if (!navLocks) return null;
+    try { const m = navLocks(); const e = m && m[key]; return e && e.unlocked === false ? e : null; } catch (e) { return null; }
+  }
+  function notice(text) {
+    if (!text) return;
+    unlockToast = { seq: ++unlockSeq, text: String(text), remain: UNLOCK_TOAST_SEC };
+    dirty = true;
+  }
   function shopModel() {
     const sn = shopSnap();
     if (!sn || !sn.status) return null;
@@ -1379,14 +1394,20 @@ function createLayer(opts) {
       leftSec: bLeft,
       rect: null, btnRect: null
     });
-    // D14 页签：补给 / 抽包 / 船员 / 现金包
+    // D14 页签：补给 / 抽包 / 船员 / 现金包；D15：crew 锁定时「抽包 / 船员」置灰并停留「补给」
+    const crewLock = lockOf('crew');
     const tabDefs = [
       { id: 'supply', label: i18n.CARDS.TAB_SUPPLY, rect: null },
       { id: 'packs', label: i18n.CARDS.TAB_PACKS, rect: null },
       { id: 'crew', label: i18n.CARDS.TAB_CREW, rect: null },
       { id: 'cash', label: i18n.CARDS.TAB_CASH, rect: null }
     ];
-    if ((shopTab === 'packs' || shopTab === 'crew') && !crewAvailable()) shopTab = 'supply';
+    for (let ti = 0; ti < tabDefs.length; ti++) {
+      const td = tabDefs[ti];
+      td.locked = !!crewLock && (td.id === 'packs' || td.id === 'crew');
+      td.lockText = td.locked ? crewLock.reasonText : '';
+    }
+    if ((shopTab === 'packs' || shopTab === 'crew') && (!crewAvailable() || crewLock)) shopTab = 'supply';
     let showCards = shopTab === 'packs' || shopTab === 'crew';
     let cm = showCards ? crewModel() : null;
     if (shopTab === 'cash') {
@@ -1429,7 +1450,7 @@ function createLayer(opts) {
   function crewSetMsg(text) { crewMsg = text ? { text: String(text), remain: ORBIT_MSG_SEC } : null; }
   function crewReport(kind, res) {
     if (!onCards) return;
-    try { onCards({ kind: kind, ok: !!(res && res.ok), reason: (res && res.reason) || null, pack: (res && res.pack) || null, id: (res && res.id) || null }); } catch (e) { noteError('onCards', e); }
+    try { onCards({ kind: kind, ok: !!(res && res.ok), reason: (res && res.reason) || null, pack: (res && (res.pack || res.packId)) || null, id: (res && res.id) || null }); } catch (e) { noteError('onCards', e); }
   }
   function crewApplyResult(kind, r) {
     const I = i18n.CARDS;
@@ -1459,6 +1480,7 @@ function createLayer(opts) {
       else if (reason === 'not-owned') crewSetMsg(I.REASON_NOT_OWNED);
       else if (reason === 'ad-cap') crewSetMsg(I.AD_CAP);
       else if (reason === 'ad-skipped') crewSetMsg(I.AD_SKIP);
+      else if (reason === 'no-welcome-left' || reason === 'no-welcome') crewSetMsg(i18n.NAV_LOCK.FREE_NONE);
       else if (reason === 'error' || reason === 'no-service' || reason === 'busy') crewSetMsg(I.AD_FAIL);
       else crewSetMsg(I.AD_SKIP);
     }
@@ -1469,6 +1491,12 @@ function createLayer(opts) {
   function tapCardsPack(hit) {
     if (!crewAvailable() || !cards) return { ok: false, reason: 'no-service' };
     if (crewBusy) return { ok: false, reason: 'busy' };
+    if (hit.kind === 'cardsWelcome') {
+      let wr = null;
+      try { wr = cards.claimWelcomePack(); } catch (e) { noteError('cards.claimWelcomePack', e); wr = null; }
+      crewApplyResult('open', wr || { ok: false, reason: 'no-service' });
+      return { ok: !!(wr && wr.ok), reason: wr && !wr.ok ? String(wr.reason || 'error') : null };
+    }
     if (hit.kind === 'cardsAd') {
       crewBusy = true;
       crewSetMsg(null);
@@ -1525,6 +1553,7 @@ function createLayer(opts) {
     });
     const packs = (st.packs || []).map(function (p) {
       const buttons = [];
+      const wLeft = Math.max(0, st.welcomePacks | 0);
       const singleOn = (st.gems | 0) >= (p.costSingle | 0) && !crewBusy;
       const tenOn = (st.gems | 0) >= (p.costTen | 0) && !crewBusy;
       // D14-fix：抽卡消耗是宝石不是现金——直接传宝石数，由文案模板拼「单抽 30 宝石」；不走 money.formatMoney
@@ -1534,7 +1563,10 @@ function createLayer(opts) {
         const adOn = (p.adLeft | 0) > 0 && !crewBusy;
         buttons.push({ id: p.id + ':ad', label: crewBusy ? I.AD_BUSY : I.AD(p.adLeft | 0, p.adPerDay | 0), kind: 'cardsAd', pack: p.id, count: 1, source: 'ad', on: adOn, disabled: !adOn });
       }
-      return { id: p.id, name: p.name, sub: I.PITY(I.RARITY[p.pity.rarity] || p.pity.rarity, p.pity.every | 0, p.pity.remain | 0), buttons: buttons };
+      const welcome = (p.id === 'crewJunior' && wLeft > 0)
+        ? { id: 'crewJunior:welcome', label: i18n.NAV_LOCK.FREE_BTN(wLeft), kind: 'cardsWelcome', pack: p.id, count: 1, source: 'welcome', on: !crewBusy, disabled: !!crewBusy, rect: null }
+        : null;
+      return { id: p.id, name: p.name, sub: I.PITY(I.RARITY[p.pity.rarity] || p.pity.rarity, p.pity.every | 0, p.pity.remain | 0), buttons: buttons, welcome: welcome };
     });
     let reveal = null;
     if (crewReveal && crewReveal.results) {
@@ -1575,6 +1607,7 @@ function createLayer(opts) {
       gemsLine: I.GEMS_LINE(st.gems | 0, st.ownedCount | 0, st.total | 0),
       collLine: I.COLL(collPct),
       packs: packs, reveal: reveal,
+      welcomeLeft: Math.max(0, st.welcomePacks | 0),
       seats: seats, pageCards: pageCards,
       page: crewPage, pages: pages, pageText: I.PAGE(crewPage, pages),
       hasOwned: owned.length > 0,
@@ -1597,10 +1630,18 @@ function createLayer(opts) {
     if (o.tab === 'packs') {
       for (let i = 0; i < c.packs.length; i++) {
         const p = c.packs[i];
-        const bh = 90;
+        const wb = p.welcome || null;
+        const bh = 90 + (wb ? 34 : 0);
         fillRR(innerX, y, innerW, bh, 5, COLORS.cardBg, COLORS.line, 1);
         drawText(p.name, innerX + 10, y + 21, { size: 13, weight: 700, color: COLORS.ink });
         drawText(p.sub, innerX + 10, y + 38, { size: 9.5, weight: 600, color: COLORS.ink3, maxWidth: innerW - 20 });
+        if (wb) {
+          const wx = innerX + 10, wy = y + 46, ww = innerW - 20, wh2 = 28;
+          fillRR(wx, wy, ww, wh2, 4, COLORS.btnOnBg, COLORS.tok, 1);
+          drawText(wb.label, wx + ww / 2, wy + wh2 / 2 + 0.5, { size: fitSize(wb.label, ww - 8, 11, 9, 700), weight: 700, color: COLORS.tok, align: 'center', maxWidth: ww - 8 });
+          wb.rect = { x: round2(wx), y: round2(wy), w: round2(ww), h: round2(wh2) };
+          if (wb.on) hits.push({ kind: 'cardsWelcome', pack: wb.pack, count: 1, source: 'welcome', x: wx, y: wy, w: ww, h: wh2 });
+        }
         const n = p.buttons.length, gap = 6;
         const bw = Math.floor((innerW - 20 - gap * (n - 1)) / n), bh2 = 28, by = y + bh - 10 - bh2;
         for (let j = 0; j < n; j++) {
@@ -2183,6 +2224,7 @@ function createLayer(opts) {
       settings: settingsM,
       strip: (!anyPanel && tabId === 'extra') ? relStrip() : null,
       toast: (!anyPanel && toast) ? { seq: toast.seq, text: toast.text, fee: toast.fee, reason: toast.reason, remain: Math.max(0, toast.remain) } : null,
+      unlockToast: unlockToast ? { seq: unlockToast.seq, text: unlockToast.text, remain: Math.max(0, unlockToast.remain) } : null,
       warn: warnT > 0,
       sheet: sheet
     };
@@ -2514,6 +2556,22 @@ function createLayer(opts) {
     hits.push({ kind: 'toastTech', x: bx, y: by, w: bwBtn, h: bhBtn });
     t.rect = { x: round2(x), y: round2(y), w: round2(bw), h: round2(bh) };
     t.btnRect = { x: round2(bx), y: round2(by), w: round2(bwBtn), h: round2(bhBtn) };
+  }
+  // D15 解锁边沿提示条（无按钮、不拦点击；样式全走 theme token）
+  function drawUnlockToast(t, L) {
+    if (!t) return;
+    const bw = Math.min(w - 2 * L.margin, 300);
+    const x = (w - bw) / 2;
+    const bh = 30;
+    const slideMs = MOTION.toastSlideMs / 1000;
+    const slide = t.remain > (UNLOCK_TOAST_SEC - slideMs) ? clamp((UNLOCK_TOAST_SEC - t.remain) / slideMs, 0, 1) : 1;
+    const y = L.hudBottom + 6 - (1 - slide) * MOTION.toastDy;
+    ctx.save();
+    ctx.globalAlpha = 0.35 + 0.65 * slide;
+    fillRR(x, y, bw, bh, 5, COLORS.btnOnBg, COLORS.out, 1);
+    drawText(t.text, x + bw / 2, y + bh / 2 + 0.5, { size: fitSize(t.text, bw - 16, 11, 8.5, 700), weight: 700, color: COLORS.ink, align: 'center', maxWidth: bw - 16 });
+    ctx.restore();
+    t.rect = { x: round2(x), y: round2(y), w: round2(bw), h: round2(bh) };
   }
   function drawResChrome(m, L) {
     const px = L.panelX, py = L.panelY, pw = L.panelW, ph = L.panelH;
@@ -2917,8 +2975,10 @@ function createLayer(opts) {
       const tb = tabs[i];
       const tx = innerX + i * (tabW + tabGap);
       const act = tb.id === o.tab;
-      fillRR(tx, tabY, tabW, tabH, 4, act ? COLORS.btnOnBg : COLORS.tabOffBg, act ? COLORS.out : COLORS.line2, 1);
-      drawText(tb.label, tx + tabW / 2, tabY + tabH / 2 + 0.5, { size: fitSize(tb.label, tabW - 8, 11, 8.5, 700), weight: 700, color: act ? COLORS.out : COLORS.ink2, align: 'center', maxWidth: tabW - 8 });
+      const lockedTab = !!tb.locked;
+      fillRR(tx, tabY, tabW, tabH, 4, act ? COLORS.btnOnBg : COLORS.tabOffBg, act ? COLORS.out : (lockedTab ? COLORS.line : COLORS.line2), 1);
+      drawText(tb.label, tx + tabW / 2 - (lockedTab ? 6 : 0), tabY + tabH / 2 + 0.5, { size: fitSize(tb.label, tabW - (lockedTab ? 22 : 8), 11, 8.5, 700), weight: 700, color: act ? COLORS.out : (lockedTab ? COLORS.line3 : COLORS.ink2), align: 'center', maxWidth: tabW - (lockedTab ? 22 : 8) });
+      if (lockedTab) drawLockGlyph(tx + tabW - 13, tabY + tabH / 2 + 0.5, 3.4, COLORS.line3);
       hits.push({ kind: 'shopTab', id: tb.id, x: tx, y: tabY, w: tabW, h: tabH });
       tb.rect = { x: round2(tx), y: round2(tabY), w: tabW, h: tabH };
     }
@@ -3155,10 +3215,12 @@ function createLayer(opts) {
       const cx = r.x + r.w / 2;
       const cy = L.navY + 15;
       const active = activeNav === 'none' ? false : (activeNav ? it.key === activeNav : !!it.active);
-      if (active) fillRR(cx - 25, L.navY + 4, 50, 40, 6, COLORS.cyan, null, 0);
-      const col = active ? COLORS.inkDark : COLORS.ink3;
+      const locked = !!lockOf(it.key);
+      if (active && !locked) fillRR(cx - 25, L.navY + 4, 50, 40, 6, COLORS.cyan, null, 0);
+      const col = locked ? COLORS.line3 : (active ? COLORS.inkDark : COLORS.ink3);
       drawNavIcon(it.key, cx, cy, col);
       drawText(it.label, cx, L.navY + 35, { size: theme.TYPE.note, weight: 700, color: col, align: 'center' });
+      if (locked) drawLockGlyph(cx + 13, cy - 8, 3.2, COLORS.line3); // 锁定角标：小锁（无红点）
     }
   }
   function signature(model) {
@@ -3203,14 +3265,14 @@ function createLayer(opts) {
       strip: model.strip ? [model.strip.left, model.strip.right, model.strip.protected ? 1 : 0, model.strip.warn ? 1 : 0].join('~') : '',
       shop: model.shop ? [
         model.shop.gems, model.shop.busy ? 1 : 0, model.shop.msg, model.shop.tab || 'supply',
-        model.shop.tabs ? model.shop.tabs.map(function (t) { return t.id; }).join(',') : '',
+        model.shop.tabs ? model.shop.tabs.map(function (t) { return t.id + (t.locked ? 'x' : ''); }).join(',') : '',
         (model.shop.rows || []).map(function (x) {
           return [x.id, x.btn, x.sub, x.on ? 1 : 0, x.disabled ? 1 : 0].join('~');
         }).join('|'),
         model.shop.cards ? [
           model.shop.cards.gems, model.shop.cards.ownedCount, model.shop.cards.total,
           model.shop.cards.page, model.shop.cards.pages, model.shop.cards.busy ? 1 : 0,
-          model.shop.cards.packs.map(function (p) { return p.id + ':' + p.sub + ':' + (p.buttons || []).map(function (b) { return b.label + (b.disabled ? 'x' : 'o'); }).join(','); }).join(';'),
+          model.shop.cards.packs.map(function (p) { return p.id + ':' + p.sub + ':' + (p.buttons || []).map(function (b) { return b.label + (b.disabled ? 'x' : 'o'); }).join(',') + (p.welcome ? '|' + p.welcome.label + (p.welcome.on ? 'o' : 'x') : ''); }).join(';'),
           model.shop.cards.reveal ? model.shop.cards.reveal.lines.map(function (l) { return l.name + l.rar + l.tag + (l.pity ? 'p' : ''); }).join(',') : '',
           model.shop.cards.seats.map(function (s) { return s.cardId || '-'; }).join(','),
           model.shop.cards.pageCards.map(function (c) { return c.id + ':' + c.lv + ':' + c.n + ':' + (c.seated ? 1 : 0) + ':' + (c.canUpgrade ? 1 : 0); }).join(',')
@@ -3225,6 +3287,8 @@ function createLayer(opts) {
       ].join('#') : '',
       sheet: (model.sheet.collapsed ? '1' : '0') + '~' + model.sheet.toggleText + '~' + model.sheet.collapsedText,
       toast: model.toast ? (model.toast.seq + '~' + model.toast.text) : '',
+      unlock: model.unlockToast ? (model.unlockToast.seq + '~' + model.unlockToast.text) : '',
+      locks: navLocks ? ['shop', 'lab', 'map', 'orders', 'crew'].map(function (k2) { const e = lockOf(k2); return e ? 'x' : 'o'; }).join('') : '',
       settings: model.settings ? [model.settings.rows.map(function (r) { return r.key + ':' + (r.valueText || '') + ':' + (r.pct == null ? '' : r.pct) + ':' + (r.on ? 1 : 0); }).join('|'), model.settings.msg, model.settings.dragKey || ''].join('#') : '',
       warn: model.warn ? 1 : 0,
       anim: anim,
@@ -3300,6 +3364,7 @@ function createLayer(opts) {
     const activeNav = model.panel === 'lab' ? 'lab' : (model.panel === 'orders' ? 'orders' : (model.panel === 'shop' ? 'shop' : (model.panel === 'map' ? 'map' : (model.panel === 'settings' ? 'none' : 'launch'))));
     drawNav(L, activeNav);
     drawToast(model.toast, L);
+    drawUnlockToast(model.unlockToast, L);
     drawPressFx();
     if (model.panel === 'lab' || model.panel === 'orders' || model.panel === 'shop' || model.panel === 'map' || model.panel === 'settings') {
       for (let i = 0; i < model.tabs.length; i++) model.tabs[i].rect = null;
@@ -3327,8 +3392,10 @@ function createLayer(opts) {
     for (let i = 0; i < NAV_ITEMS.length; i++) {
       const r = L.nav[i];
       const isActive = model.panel === 'lab' ? NAV_ITEMS[i].key === 'lab' : (model.panel === 'orders' ? NAV_ITEMS[i].key === 'orders' : (model.panel === 'shop' ? NAV_ITEMS[i].key === 'shop' : (model.panel === 'map' ? NAV_ITEMS[i].key === 'map' : (model.panel === 'settings' ? false : !!NAV_ITEMS[i].active))));
+      const nLock = lockOf(NAV_ITEMS[i].key);
       model.nav.push({
         key: NAV_ITEMS[i].key, label: NAV_ITEMS[i].label, active: isActive,
+        locked: !!nLock, lockText: nLock ? nLock.reasonText : '', dot: false,
         rect: { x: round2(r.x), y: round2(r.y), w: round2(r.w), h: round2(r.h) }
       });
       hits.push({ kind: 'nav', key: NAV_ITEMS[i].key, index: i, x: r.x, y: r.y, w: r.w, h: r.h });
@@ -3496,7 +3563,8 @@ function createLayer(opts) {
       if (k === 'resConfirmOk') { if (res.ok) fbp('unlock'); else if (res.reason === 'need-gems' || res.reason === 'first-locked') fbp('deny'); return; }
       if (k === 'resUnlock') { if (res.stage === 'confirm') fbp('tap'); else if (res.reason === 'need-gems') fbp('deny'); return; }
       if (k === 'shopDaily') { if (res.ok) fbp('reward'); else fbp('deny'); return; }
-      if (k === 'shopTab') { fbp('tap'); return; }
+      if (k === 'shopTab') { if (res.ok === false && res.reason === 'locked-crew') fbp('deny'); else fbp('tap'); return; }
+      if (k === 'cardsWelcome') { if (res.ok) fbp('reward'); else if (res.reason === 'no-welcome-left' || res.reason === 'no-welcome' || res.reason === 'busy' || res.reason === 'no-service') fbp('deny'); return; }
       if (k === 'shopCashPack') { if (res.ok) fbp('reward'); else fbp('deny'); return; }
       if (k === 'cardsOpen' || k === 'cardsTen') { if (res.ok) fbp('reward'); else if (res.reason === 'need-gems' || res.reason === 'no-service' || res.reason === 'busy') fbp('deny'); return; }
       if (k === 'cardsAd') { if (res.pending) return; if (res.ok) fbp('reward'); else if (res.reason === 'ad-skipped' || res.reason === 'ad-cap') fbp('deny'); else fbp('tap'); return; }
@@ -3506,6 +3574,7 @@ function createLayer(opts) {
       if (k === 'shopGemsAd' || k === 'shopCashAd' || k === 'shopBoostAd' || k === 'resAdCut') return;
       if (k === 'setToggle' || k === 'setMute') { fbp('tap'); return; }
       if (k === 'setSlide') return;
+      if (k === 'nav' && res.ok === false && res.reason === 'locked') { fbp('deny'); return; }
       if (k === 'settingsEntry' || k === 'panelToggle' || k === 'panelClose' || k === 'nav' || k === 'tab' || k === 'starPrev' || k === 'starNext' || k === 'starLevel' || k === 'toastTech' || k === 'resTab' || k === 'resSlot' || k === 'resRocketPrev' || k === 'resRocketNext' || k === 'resRocketDot') { if (res.ok !== false) fbp('tap'); return; }
       if (k === 'resRocket') { if (res.ok) fbp('tap'); return; }
       if (k === 'resRocketFly') { if (res.ok) fbp('buy'); else if (res.reason) fbp('deny'); return; }
@@ -3601,15 +3670,22 @@ function createLayer(opts) {
       res = { kind: 'panelClose', ok: panel === null, reason: null, panel: panel, x: Math.round(x), y: Math.round(y) };
     } else if (hit.kind === 'shopTab') {
       const tid = String(hit.id || '');
-      if (tid === 'packs' || tid === 'crew') shopTab = crewAvailable() ? tid : 'supply';
-      else if (tid === 'cash') shopTab = 'cash';
-      else shopTab = 'supply';
+      const cl = (tid === 'packs' || tid === 'crew') ? lockOf('crew') : null;
+      if (cl) {
+        shopTab = 'supply';
+        notice(cl.reasonText);
+        res = { kind: 'shopTab', ok: false, reason: 'locked-crew', tab: shopTab, lockText: cl.reasonText, x: Math.round(x), y: Math.round(y) };
+      } else {
+        if (tid === 'packs' || tid === 'crew') shopTab = crewAvailable() ? tid : 'supply';
+        else if (tid === 'cash') shopTab = 'cash';
+        else shopTab = 'supply';
+        res = { kind: 'shopTab', ok: true, tab: shopTab, x: Math.round(x), y: Math.round(y) };
+      }
       shopMsg = null;
       crewMsg = null;
       crewRosterDrag = null;
       crewRosterScroll = 0;
       dirty = true;
-      res = { kind: 'shopTab', ok: true, tab: shopTab, x: Math.round(x), y: Math.round(y) };
     } else if (hit.kind === 'shopCashPack') {
       let r = null;
       if (!shopAvailable() || !shop) r = { ok: false, reason: 'no-service' };
@@ -3620,7 +3696,7 @@ function createLayer(opts) {
       res = { kind: 'shopCashPack', ok: !!(r && r.ok), reason: (r && r.reason) || null, packId: hit.packId || null, added: r && r.ok ? (r.cash | 0) : 0, x: Math.round(x), y: Math.round(y) };
       stats.shopOps.push({ kind: 'shopCashPack', ok: res.ok, reason: res.reason });
       if (stats.shopOps.length > 30) stats.shopOps.shift();
-    } else if (hit.kind === 'cardsOpen' || hit.kind === 'cardsTen' || hit.kind === 'cardsAd') {
+    } else if (hit.kind === 'cardsOpen' || hit.kind === 'cardsTen' || hit.kind === 'cardsAd' || hit.kind === 'cardsWelcome') {
       const r = tapCardsPack(hit);
       res = { kind: hit.kind, ok: !!r.ok, pending: !!r.pending, reason: r.reason || null, pack: hit.pack || null, x: Math.round(x), y: Math.round(y) };
     } else if (hit.kind === 'cardsUpgrade') {
@@ -3905,7 +3981,11 @@ function createLayer(opts) {
       }
       res = { kind: 'setToggle', ok: !!(r && r.ok), key: hit.key, value: r ? r.value : null, x: Math.round(x), y: Math.round(y) };
     } else if (hit.kind === 'nav') {
-      if (hit.key === 'lab') {
+      const navLock = lockOf(hit.key);
+      if (navLock) {
+        notice(navLock.reasonText);
+        res = { kind: 'nav', ok: false, reason: 'locked', key: hit.key, index: hit.index, lockText: navLock.reasonText, x: Math.round(x), y: Math.round(y) };
+      } else if (hit.key === 'lab') {
         if (!reliability && !researchAvailable()) {
           res = { kind: 'nav', ok: false, reason: 'greybox', key: hit.key, index: hit.index, x: Math.round(x), y: Math.round(y) };
         } else {
@@ -4060,6 +4140,7 @@ function createLayer(opts) {
       shopMsg: shopMsg ? shopMsg.text : '',
       strip: m ? m.strip : null,
       toast: m ? m.toast : null,
+      unlockToast: m ? (m.unlockToast || null) : null,
       warn: m ? !!m.warn : warnT > 0,
       rel: relSnapshot(),
       collapsed: m && m.sheet ? !!m.sheet.collapsed : collapsed,
@@ -4412,6 +4493,11 @@ function createLayer(opts) {
       if (toast.remain <= 0) { toast = null; dirty = true; }
       else if (toast.remain > relMod.TRACK.toastMs / 1000 - MOTION.toastSlideMs / 1000) animating = true;
     }
+    if (unlockToast) {
+      unlockToast.remain -= d;
+      if (unlockToast.remain <= 0) { unlockToast = null; dirty = true; }
+      else if (unlockToast.remain > UNLOCK_TOAST_SEC - MOTION.toastSlideMs / 1000) animating = true;
+    }
     if (warnT > 0) {
       warnT -= d;
       if (warnT < 0) warnT = 0;
@@ -4473,6 +4559,7 @@ function createLayer(opts) {
     handleUp: handleUp,
     snapshot: snapshot,
     sceneFocus: sceneFocus,
+    notice: notice,
     isAttached: function () { return attached; }
   };
 }

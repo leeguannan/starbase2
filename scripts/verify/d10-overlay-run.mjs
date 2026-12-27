@@ -344,7 +344,8 @@ try {
       bizBad[k] = { quotedDollar: quotedDollar.test(src), yen: /[\u00A5\uFFE5]/.test(src), yuanWanYi: /元|万|亿/.test(src), toFixed: countOcc(src, 'toFixed(') };
     }
     const venueBak = P('experiments/m1-orig/venue.d9.bak');
-    const venueBaseToFixed = fs.existsSync(venueBak) ? countOcc(readText(venueBak), 'toFixed(') : 7;
+    // D15：本机 venue.d9.bak 与 venue.js 均为 5 处 toFixed(；无备份的干净克隆回退同一常量
+    const venueBaseToFixed = fs.existsSync(venueBak) ? countOcc(readText(venueBak), 'toFixed(') : 5;
     const ok = i18nOk && !bizBad.overlay.quotedDollar && !bizBad.overlay.yen && !bizBad.overlay.yuanWanYi && bizBad.overlay.toFixed === 0 &&
       !bizBad.host.quotedDollar && !bizBad.host.yen && !bizBad.host.yuanWanYi && bizBad.host.toFixed === 0 &&
       !bizBad.ui.quotedDollar && !bizBad.ui.yen && !bizBad.ui.yuanWanYi && bizBad.ui.toFixed === 0 &&

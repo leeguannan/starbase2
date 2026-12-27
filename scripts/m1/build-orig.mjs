@@ -267,7 +267,7 @@ const PATCHES = [
   {
     file: 'src/game.js', id: 'D14 wu() 白名单透传 meta.cards（rng/own/seats/pity/opened/ads/dupGems/gemsSpent；缺失时不写入）',
     from: 'normalizeRaw(e.alt):e.alt),t}',
-    to: 'normalizeRaw(e.alt):e.alt),e.cards&&typeof e.cards=="object"&&(t.cards={v:3,rng:e.cards.rng>>>0,own:e.cards.own&&typeof e.cards.own=="object"?e.cards.own:{},seats:e.cards.seats&&typeof e.cards.seats=="object"?e.cards.seats:{},pity:e.cards.pity&&typeof e.cards.pity=="object"?e.cards.pity:{},opened:e.cards.opened&&typeof e.cards.opened=="object"?e.cards.opened:{},ads:e.cards.ads&&typeof e.cards.ads=="object"?e.cards.ads:{},dupGems:+e.cards.dupGems||0,gemsSpent:+e.cards.gemsSpent||0}),t}',
+  to: 'normalizeRaw(e.alt):e.alt),e.cards&&typeof e.cards=="object"&&(t.cards={v:3,rng:e.cards.rng>>>0,own:e.cards.own&&typeof e.cards.own=="object"?e.cards.own:{},seats:e.cards.seats&&typeof e.cards.seats=="object"?e.cards.seats:{},pity:e.cards.pity&&typeof e.cards.pity=="object"?e.cards.pity:{},opened:e.cards.opened&&typeof e.cards.opened=="object"?e.cards.opened:{},ads:e.cards.ads&&typeof e.cards.ads=="object"?e.cards.ads:{},dupGems:+e.cards.dupGems||0,gemsSpent:+e.cards.gemsSpent||0,welcomePacks:+e.cards.welcomePacks||0,welcomeGranted:e.cards.welcomeGranted===true}),t}',
     expect: 1,
   },
   {

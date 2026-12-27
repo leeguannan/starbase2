@@ -182,7 +182,9 @@ try {
   // 14 D14 预算（ui-layer 精简 1.8K 行；i18n/venue/bundle 调整后的上限基线）
   {
     const cur = { theme: bytes(THEME_PATH), ui: bytes(UI_PATH), i18n: bytes(I18N_PATH), venue: bytes(VENUE_PATH), bundle: bytes(BUNDLE_PATH) };
-    const lim = { theme: 5200, ui: 232000, i18n: 44000, venue: 56500, bundle: 376000 };
+    // D15：ui-layer 增加锁定置灰/锁标/点击拦截/欢迎包按钮（232,194 B），venue 增加 navLocks 快照与边沿 toast（58,910 B）；
+    // 预算按实测上调：ui 232,000→234,000、venue 56,500→60,500（主包 2 MB 目标余量仍 ≥150,000 B，scan.state 守住）。
+    const lim = { theme: 5200, ui: 234000, i18n: 44000, venue: 60500, bundle: 376000 };
     const ok = Object.keys(lim).every((k) => cur[k] <= lim[k]) && cur.ui > 200000;
     report.budgetD12 = { cur, lim };
     mkCheck('budget.d12', ok, report.budgetD12);
@@ -201,7 +203,7 @@ try {
   // 16 D14 预算兼容（BGM 步进器让 audio 增长；ui 大幅精简，余量充足）
   {
     const cur = { audio: bytes(AUDIO_PATH), haptics: bytes(HAPTICS_PATH), settings: bytes(SETTINGS_PATH), venue: bytes(VENUE_PATH), ui: bytes(UI_PATH), i18n: bytes(I18N_PATH), bundle: bytes(BUNDLE_PATH), venueHtml: bytes(VHTML_PATH) };
-    const lim = { audio: 16000, haptics: 2400, settings: 3800, venue: 56500, ui: 232000, i18n: 44000, bundle: 376000, venueHtml: 24500 };
+    const lim = { audio: 16000, haptics: 2400, settings: 3800, venue: 60500, ui: 234000, i18n: 44000, bundle: 376000, venueHtml: 24500 };
     const over = Object.keys(lim).filter((k) => cur[k] > lim[k]);
     const scan = JSON.parse(txt(SCAN_PATH)); const mg = scan.minigame || {}; const ck = scan.checks || [];
     const ok = over.length === 0 && scan.pass === true && mg.headroomToTargetBytes >= 90000 && mg.mainBytes <= mg.mainTarget && mg.totalBytes <= mg.totalLimit;

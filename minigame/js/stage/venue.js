@@ -10,6 +10,7 @@ const adsMod = require('../platform/ads.js');
 const reliabilityMod = require('../gameplay/launch-reliability.js');
 const cardsMod = require('../gameplay/cards.js');
 const shopMod = require('../gameplay/shop.js');
+const navUnlock = require('../gameplay/nav-unlock.js');
 const researchMod = require('../gameplay/research.js');
 const altitudeMod = require('../gameplay/altitude.js');
 const audioMod = require('../platform/audio.js');
@@ -101,6 +102,9 @@ function start() {
     feedback: { calls: 0, last: null, lastAt: null },
     feedbackEvents: [],
     jobFx: 0,
+    navLocks: null,            // D15 底栏解锁快照（shop/lab/map/orders/crew）
+    navUnlockEvents: [],       // D15 解锁边沿事件（诊断/测试）
+    testFlags: null,           // D15 仅测试注入：覆盖 config/feature-flags.js（生产保持 null）
     ui: { attached: false }
   };
   G.__starharbor = diag;
@@ -179,6 +183,60 @@ function start() {
     play: function (name, rate) { return audio ? audio.play(name, rate) : false; }
   };
   diag.log = function () { log('log', Array.prototype.slice.call(arguments)); };
+  // D15：底栏解锁判定与边沿提示（纯规则见 gameplay/nav-unlock.js；生产只读 config/feature-flags.js）
+  let navLocksPrev = null;
+  let offCatch = false; // 离线追赶期间抑制解锁边沿提示
+  function evalNavLocks() {
+    let tier = 1;
+    let sim = null;
+    try {
+      const el = api && api.el;
+      if (el) tier = el.tier | 0;
+      const s = el && el.sim;
+      if (s) sim = {
+        stageBuilt: function (id) { try { return !!s.stageBuilt(id); } catch (e) { return false; } },
+        state: s.state,
+        buildOrder: function () { try { return typeof s.buildOrder === 'function' ? s.buildOrder() : null; } catch (e) { return null; } }
+      };
+    } catch (e) { recordError('navLocks.input', e); }
+    try {
+      return navUnlock.evaluate({ flags: diag.testFlags || undefined, tier: tier, sim: sim });
+    } catch (e) {
+      recordError('navLocks.eval', e);
+      return navUnlock.evaluate({ flags: { unlockAllFeatures: true }, tier: tier });
+    }
+  }
+  function refreshNavLocks() {
+    const next = evalNavLocks();
+    const prev = navLocksPrev;
+    navLocksPrev = next;
+    diag.navLocks = next;
+    let granted = 0;
+    try {
+      if (next.crew && next.crew.unlocked && cards && typeof cards.grantWelcome === 'function') {
+        const gr = cards.grantWelcome(undefined, diag.testFlags || undefined);
+        if (gr && gr.granted > 0) { granted = gr.granted | 0; cardsDirty = true; }
+      }
+    } catch (e) { recordError('navLocks.welcome', e); }
+    if (!prev || offCatch) return next;
+    let keys = [];
+    try { keys = navUnlock.newlyUnlocked(prev, next); } catch (e) { recordError('navLocks.edge', e); }
+    if (keys.length) {
+      const texts = [];
+      for (let i = 0; i < keys.length; i++) {
+        const tx = navUnlock.toastText(keys[i], keys[i] === 'crew' ? granted : 0);
+        if (tx) texts.push(tx);
+      }
+      if (texts.length) {
+        const text = texts.join('，');
+        if (diag.navUnlockEvents.length >= 20) diag.navUnlockEvents.shift();
+        diag.navUnlockEvents.push({ keys: keys.slice(), text: text, granted: granted });
+        if (ui && typeof ui.notice === 'function') ui.notice(text);
+        fb.unlock();
+      }
+    }
+    return next;
+  }
   function syncRocketLab() {
     if (!OH || !OH.storage || !research) return false;
     let json = '';
@@ -306,6 +364,8 @@ function start() {
     };
     out.ui = null;
     out.sceneView = sceneView;
+    out.navLocks = diag.navLocks || evalNavLocks();
+    out.navUnlockEvents = (diag.navUnlockEvents || []).slice(-20);
     out.overlay = {
       enabled: !!(OH && OH.overlay),
       lastHit: diag.lastOverlayHit || null,
@@ -532,11 +592,14 @@ function start() {
     if (t && !el.meta.flags.timeOn && (el.lifeBase + el.sim.state.revenue > 0 || el.tier > 1)) el.meta.flags.timeOn = true;
     if (!el.meta.flags.timeOn) sec = 0;
     let offline = null;
-    if (sec > ZOOM.offline.minSec) {
-      try { api.runOffline(sec); offline = 'offline'; } catch (e) { recordError('runOffline', e); }
-    } else if (sec > 0.25) {
-      try { api.Bf(sec); offline = 'catchup'; } catch (e) { recordError('Bf', e); }
-    }
+    offCatch = true; // D15：离线追赶期间不触发解锁边沿提示（追赶结束后的首帧统一刷新）
+    try {
+      if (sec > ZOOM.offline.minSec) {
+        try { api.runOffline(sec); offline = 'offline'; } catch (e) { recordError('runOffline', e); }
+      } else if (sec > 0.25) {
+        try { api.Bf(sec); offline = 'catchup'; } catch (e) { recordError('Bf', e); }
+      }
+    } finally { offCatch = false; }
     saveInfo.restored = restored;
     saveInfo.fresh = !restored;
     saveInfo.metaOnly = metaOnly;
@@ -921,7 +984,7 @@ function start() {
         cards: cards,
         onCards: function (res) {
           diag.ui.cardsOps = (diag.ui.cardsOps | 0) + 1;
-          diag.ui.lastCards = res ? { kind: res.kind, ok: !!res.ok, reason: res.reason || null, pack: res.pack || null, id: res.id != null ? res.id : null } : null;
+          diag.ui.lastCards = res ? { kind: res.kind, ok: !!res.ok, reason: res.reason || null, pack: res.pack || res.packId || null, id: res.id != null ? res.id : null } : null;
         },
         cardsAd: function (placement) {
           if (!adsSvc || typeof adsSvc.showRewarded !== 'function') return Promise.resolve({ rewarded: false, reason: 'no-service', status: 'unavailable' });
@@ -945,6 +1008,7 @@ function start() {
         settings: settingsSvc,
         onSettingsCommit: function () { persistSave('settings'); },
         feedback: fb,
+        navLocks: function () { return diag.navLocks || evalNavLocks(); },
         overlay: OH.overlay, // D10 场景覆盖层（#callouts / #fxl 虚拟节点宿主）
         altitude: altitude, // D9 星图里程碑服务（OCG.alt）；UI 只读展示与分页，不提供迁站执行
         onAltitude: function (res) {
@@ -1039,6 +1103,7 @@ function start() {
         acc -= api.xS;
         steps++;
       }
+      try { refreshNavLocks(); } catch (e) { recordError('navLocks.refresh', e); }
       if (relDirty) {
         relDirty = false;
         persistSave('reliability');
@@ -1139,13 +1204,17 @@ function start() {
               if (diag.ready && gapSec > 0.05) {
                 const meta = api.el.meta;
                 const on = !!(meta && meta.flags && meta.flags.timeOn);
-                if (on && gapSec > api.ZOOM.offline.minSec) {
-                  api.runOffline(gapSec);
-                  diag.save.offlineRuns++;
-                } else if (gapSec > 0.25) {
-                  api.Bf(gapSec);
-                  diag.save.catchUps++;
-                }
+                offCatch = true; // D15：后台追赶期间不弹解锁边沿提示
+                try {
+                  if (on && gapSec > api.ZOOM.offline.minSec) {
+                    api.runOffline(gapSec);
+                    diag.save.offlineRuns++;
+                  } else if (gapSec > 0.25) {
+                    api.Bf(gapSec);
+                    diag.save.catchUps++;
+                  }
+                  refreshNavLocks(); // 离线追赶完成后静默对齐快照（offCatch 仍为 true，不弹边沿提示）
+                } finally { offCatch = false; }
               }
             } catch (e) { recordError('onShow.gap', e); }
           }

@@ -1,0 +1,94 @@
+/* UI SKIN A · KEYCAPS (proposal, 2026-10-08; round 2 per the user: "keep the same radius border as before, and make it more
+   subtle"; round 1 kept as a-keycaps-r1.css). Every control is a low physical key: a softly lit, filled face with a thin
+   darker lip under it (the key's side), so it reads as pressable and sits ON the screen, not in the machine. The price is
+   its own small key inside the card (green when you can buy); a press pushes the key down into its lip. Corner radii are
+   the current game's (cards 5 px, tabs / unit selector 4 px, RIG tile 10 px, avatar 9 px).
+   Override sheet only: loads after index.html's <style>, changes no layout height (cards 106 / row 128 / tabs 47). */
+:root {
+  --k-face-t: #1b2028; --k-face-b: #161a20; --k-rim: #272e37; --k-lip: #0c0f13;
+  --k-go: #46e08a; --k-go-lip: #1f7d49; --k-go-ink: #00230f;
+  --k-off: #232a32; --k-off-lip: #12161b;
+  --k-tl: #63d3dc; --k-tl-lip: #2a7e85; --k-tl-ink: #00161a;
+  --k-hi: inset 0 1px 0 rgba(255, 255, 255, 0.05);
+}
+
+/* ---------- upgrade cards ---------- */
+.card {
+  border: 0; border-radius: 5px;
+  background: linear-gradient(180deg, var(--k-face-t), var(--k-face-b));
+  box-shadow: 0 3px 0 var(--k-lip), var(--k-hi), inset 0 0 0 1px var(--k-rim);
+  transition: transform 0.07s, box-shadow 0.07s;
+}
+.card:active { transform: translateY(2px); box-shadow: 0 1px 0 var(--k-lip), var(--k-hi), inset 0 0 0 1px var(--k-rim); }
+.c-price {
+  margin: 0 5px 6px; height: 26px; border: 0; border-radius: 3px;
+  background: var(--k-off); box-shadow: 0 2px 0 var(--k-off-lip), var(--k-hi); color: var(--ink-2);
+  transition: transform 0.07s, box-shadow 0.07s;
+}
+.card:active .c-price { transform: translateY(1px); box-shadow: 0 1px 0 var(--k-off-lip); }
+/* affordable: a faint green face, the price key lights */
+.card.can { border: 0; background: linear-gradient(180deg, #1a231f, #151c19); box-shadow: 0 3px 0 #08100c, var(--k-hi), inset 0 0 0 1px #24442f; }
+.card.can .c-price, .card.lockd.can .c-price, .card.goal.can .c-price {
+  border: 0; color: var(--k-go-ink); background: var(--k-go); box-shadow: 0 2px 0 var(--k-go-lip), inset 0 1px 0 rgba(255, 255, 255, 0.3);
+}
+.card.can:active .c-price { box-shadow: 0 1px 0 var(--k-go-lip); }
+/* maxed: no key, a flat label */
+.card.max .c-price { background: transparent; box-shadow: inset 0 0 0 1px var(--k-rim); color: var(--ink-3); }
+/* savings bar: the price key charges up (a translucent fill over it, the text stays on top) */
+.c-prog { left: 5px; right: 5px; bottom: 6px; height: 26px; border-radius: 3px; z-index: 1; background: transparent; pointer-events: none; }
+.c-prog i { background: rgba(99, 211, 220, 0.16); box-shadow: inset 0 -2px 0 var(--teal); }
+.c-price .pk { margin-right: 4px; letter-spacing: 0.08em; }
+/* locked system: no key yet, a dashed slot where it will go */
+.card.lockd { border: 1.5px dashed var(--line-3); background: transparent; box-shadow: none; }
+.card.lockd .c-price { margin: 0 4px 5px; background: transparent; box-shadow: inset 0 0 0 1px var(--line-2); color: var(--ink-3); }
+.card.lockd .c-prog { left: 4px; right: 4px; bottom: 5px; }
+.card.lockd.bn:not(.can) { border-style: solid; border-color: var(--line-3); }
+.card.lockd.can { border: 0; background: linear-gradient(180deg, #1a231f, #151c19); box-shadow: 0 3px 0 #08100c, var(--k-hi), inset 0 0 0 1px #24442f; }
+.card.lockd.can .c-price { margin: 0 5px 6px; }
+.card.lockd.can.early { background: linear-gradient(180deg, var(--k-face-t), var(--k-face-b)); box-shadow: 0 3px 0 var(--k-lip), var(--k-hi), inset 0 0 0 1px var(--k-rim); }
+.card.lockd.can.early .c-price { background: var(--k-off); box-shadow: 0 2px 0 var(--k-off-lip); color: var(--ink); }
+/* MOVE UP: a teal-tinted key; its footer is a recessed progress readout until it is FREE */
+.card.goal { border: 0; background: linear-gradient(180deg, #14262a, #102024); box-shadow: 0 3px 0 #061012, var(--k-hi), inset 0 0 0 1px #1f434a; }
+.card.goal .c-price { background: rgba(0, 0, 0, 0.35); box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.5); color: var(--ink-2); }
+.card.goal.can { background: linear-gradient(180deg, #14262a, #102024); }
+.card.goal.can .c-price { background: var(--k-tl); box-shadow: 0 2px 0 var(--k-tl-lip), inset 0 1px 0 rgba(255, 255, 255, 0.3); color: var(--k-tl-ink); }
+.card.goal.reach:not(.can) { border: 0; box-shadow: 0 3px 0 #061012, inset 0 0 0 1.5px var(--teal); }
+/* BOTTLENECK edge sits on the face */
+.card.bn::before { top: 0; }
+
+/* ---------- tabs: a row of keys, the open one pressed in and lit ---------- */
+#tabs { gap: 6px; }
+.tabgrp { border: 0; border-radius: 4px; overflow: visible; gap: 5px; align-items: flex-start; }
+.tab {
+  height: calc(100% - 3px); border: 0; border-radius: 4px; color: var(--ink-2);
+  background: linear-gradient(180deg, var(--k-face-t), var(--k-face-b)); box-shadow: 0 3px 0 var(--k-lip), var(--k-hi), inset 0 0 0 1px var(--k-rim);
+  transition: transform 0.07s, box-shadow 0.07s;
+}
+.tab:first-child { border-left: 0; }
+.tab:active { transform: translateY(2px); box-shadow: 0 1px 0 var(--k-lip), inset 0 0 0 1px var(--k-rim); }
+.tab.on { transform: translateY(2px); color: var(--k-tl-ink); background: var(--k-tl); box-shadow: 0 1px 0 var(--k-tl-lip), inset 0 1px 0 rgba(255, 255, 255, 0.3); }
+.tab.ghost { background: transparent; box-shadow: inset 0 0 0 1.5px var(--line-2); }
+.ucyc {
+  height: calc(100% - 3px); align-self: flex-start; border: 0; border-radius: 4px;
+  background: linear-gradient(180deg, #14262a, #102024); box-shadow: 0 3px 0 #061012, var(--k-hi), inset 0 0 0 1px #1f434a;
+  transition: transform 0.07s, box-shadow 0.07s;
+}
+.ucyc:active { transform: translateY(2px); box-shadow: 0 1px 0 #061012, inset 0 0 0 1px #1f434a; }
+
+/* ---------- nav: RIG is the lit key ---------- */
+.nav-item.main::after { inset: 4px 7px 7px; border: 0; background: linear-gradient(180deg, #14262a, #102024); box-shadow: 0 3px 0 #061012, var(--k-hi), inset 0 0 0 1px #1f434a; }
+.nav-item.main.on::after { background: var(--k-tl); box-shadow: 0 3px 0 var(--k-tl-lip), inset 0 1px 0 rgba(255, 255, 255, 0.3); }
+.nav-item.main:active::after { transform: translateY(2px); box-shadow: 0 1px 0 var(--k-tl-lip); }
+.nav-item.main svg, .nav-item.main span { position: relative; top: -1px; }
+
+/* ---------- buttons that float over the scene: HUD avatar, x2 INCOME ---------- */
+.avatar { border: 0; background: linear-gradient(180deg, #14262a, #102024); box-shadow: 0 2px 0 #061012, var(--k-hi), inset 0 0 0 1.5px #2a6a72; }
+.avatar:active { transform: translateY(2px); box-shadow: inset 0 0 0 1.5px #2a6a72; }
+#adBoost .ab-c { border: 0; background: linear-gradient(180deg, #14262a, #102024); box-shadow: 0 2px 0 #061012, inset 0 0 0 1.5px var(--teal); }
+#adBoost:active .ab-c { transform: translateY(2px); box-shadow: inset 0 0 0 1.5px var(--teal); }
+#adBoost.on .ab-c { background: #0f2218; box-shadow: 0 2px 0 #06120b, inset 0 0 0 1.5px var(--out); }
+
+@media (max-height: 740px) {
+  .c-price { height: 24px; margin-bottom: 5px; }
+  .c-prog { bottom: 5px; height: 24px; }
+}

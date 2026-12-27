@@ -1,0 +1,14 @@
+/* MARQUEE palette: SILVER SCREEN · cool graphite keys and a silver accent: the quietest, closest to black and white film.
+   Loads after 1-marquee.css (and 2-counter.css / 3-drawer.css); only redefines 1-marquee.css's colour variables. */
+:root {
+  --m-acc: #dfe4ea; --m-acc-lip: #7c8590; --m-acc-ink: #14171b; --m-acc-rim: #5d656e;
+  --m-acc-soft: rgba(223, 228, 234, 0.13); --m-acc-flash: #ffffff; --m-acc-bg: #111316;
+  --m-red: #e0405a; --m-red-ink: #fff;
+  --m-title: #f2f4f7;
+  --m-line: #1d2024; --m-line-2: #2f343a; --m-ink-3: #737a83;
+  --m-panel: #0a0b0d; --m-plate: rgba(10, 11, 13, 0.94); --m-seat: #1f2226; --m-seat-cur: #3a3f46;
+  --k-face: linear-gradient(180deg, #1f2226, #191b1f); --k-rim: #2e3238; --k-lip: #08090b; --k-hi: inset 0 1px 0 rgba(255, 255, 255, 0.06);
+  --k-off: #272a2f; --k-off-lip: #101114;
+  --k-go-face: linear-gradient(180deg, #192219, #141b15); --k-go-rim: #27432f; --k-go-lip: #07100a;
+  --k-tl-face: linear-gradient(180deg, #25292e, #1e2125); --k-tl-rim: #4a5058; --k-tl-lip: #0a0b0d;
+}

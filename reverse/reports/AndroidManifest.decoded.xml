@@ -1,0 +1,828 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Decoded from binary AndroidManifest.xml (AXML) by tools/axml.py -->
+<manifest versionCode="19" versionName="1.5.0" compileSdkVersion="36" compileSdkVersionCodename="16" requiredSplitTypes="base__abi,base__density" splitTypes="" package="com.studioadept.launchpad" platformBuildVersionCode="36" platformBuildVersionName="16" xmlns:android="http://schemas.android.com/apk/res/android">
+  <uses-sdk minSdkVersion="24" targetSdkVersion="36">
+  </uses-sdk>
+  <uses-permission name="android.permission.INTERNET">
+  </uses-permission>
+  <uses-permission name="android.permission.ACCESS_NETWORK_STATE">
+  </uses-permission>
+  <uses-permission name="com.android.vending.BILLING">
+  </uses-permission>
+  <uses-permission name="com.google.android.gms.permission.AD_ID">
+  </uses-permission>
+  <uses-permission name="android.permission.POST_NOTIFICATIONS">
+  </uses-permission>
+  <uses-permission name="android.permission.WAKE_LOCK">
+  </uses-permission>
+  <uses-permission name="android.permission.VIBRATE">
+  </uses-permission>
+  <uses-permission name="android.permission.RECEIVE_BOOT_COMPLETED">
+  </uses-permission>
+  <uses-permission name="android.permission.ACCESS_ADSERVICES_AD_ID">
+  </uses-permission>
+  <uses-permission name="android.permission.ACCESS_ADSERVICES_ATTRIBUTION">
+  </uses-permission>
+  <uses-permission name="android.permission.ACCESS_ADSERVICES_TOPICS">
+  </uses-permission>
+  <queries>
+    <intent>
+      <action name="android.intent.action.VIEW">
+      </action>
+      <category name="android.intent.category.BROWSABLE">
+      </category>
+      <data scheme="https">
+      </data>
+    </intent>
+    <intent>
+      <action name="android.support.customtabs.action.CustomTabsService">
+      </action>
+    </intent>
+    <intent>
+      <action name="android.intent.action.INSERT">
+      </action>
+      <data mimeType="vnd.android.cursor.dir/event">
+      </data>
+    </intent>
+    <intent>
+      <action name="android.intent.action.VIEW">
+      </action>
+      <data scheme="sms">
+      </data>
+    </intent>
+    <intent>
+      <action name="android.intent.action.DIAL">
+      </action>
+      <data path="tel:">
+      </data>
+    </intent>
+    <package name="com.android.vending">
+    </package>
+    <intent>
+      <action name="android.intent.action.ACTION_VIEW">
+      </action>
+      <data scheme="https">
+      </data>
+    </intent>
+    <package name="com.pubmatic.openwrapapp">
+    </package>
+    <package name="com.einnovation.temu">
+    </package>
+    <package name="com.android.chrome">
+    </package>
+    <intent>
+      <action name="com.android.vending.billing.InAppBillingService.BIND">
+      </action>
+    </intent>
+    <intent>
+      <action name="com.google.android.apps.play.billingtestcompanion.BillingOverrideService.BIND">
+      </action>
+    </intent>
+    <intent>
+      <action name="ru.vk.store.sdk.install.referrer.InstallReferrerProvider">
+      </action>
+    </intent>
+    <intent>
+      <action name="androidx.browser.customtabs.CustomTabsService">
+      </action>
+    </intent>
+    <intent>
+      <action name="android.intent.action.VIEW">
+      </action>
+      <category name="android.intent.category.BROWSABLE">
+      </category>
+      <data scheme="http">
+      </data>
+    </intent>
+    <intent>
+      <action name="android.intent.action.VIEW">
+      </action>
+      <data scheme="market">
+      </data>
+    </intent>
+    <intent>
+      <action name="android.intent.action.MAIN">
+      </action>
+    </intent>
+    <package name="com.topjohnwu.magisk">
+    </package>
+    <package name="eu.chainfire.supersu">
+    </package>
+    <package name="com.noshufou.android.su">
+    </package>
+    <package name="com.koushikdutta.superuser">
+    </package>
+    <package name="com.thirdparty.superuser">
+    </package>
+    <intent>
+      <action name="android.intent.action.VIEW">
+      </action>
+      <data scheme="http">
+      </data>
+    </intent>
+    <intent>
+      <action name="android.intent.action.VIEW">
+      </action>
+      <data scheme="https">
+      </data>
+    </intent>
+    <intent>
+      <action name="com.attribution.REFERRAL_PROVIDER">
+      </action>
+    </intent>
+    <package name="com.google.android.webview">
+    </package>
+    <package name="com.android.webview">
+    </package>
+    <package name="com.facebook.katana">
+    </package>
+    <package name="com.instagram.android">
+    </package>
+    <package name="com.facebook.lite">
+    </package>
+    <intent>
+      <action name="com.digitalturbine.ignite.cl.IgniteRemoteService">
+      </action>
+    </intent>
+    <intent>
+      <action name="android.intent.action.VIEW">
+      </action>
+    </intent>
+  </queries>
+  <uses-permission name="android.permission.USE_BIOMETRIC">
+  </uses-permission>
+  <uses-permission name="android.permission.USE_FINGERPRINT">
+  </uses-permission>
+  <uses-feature name="android.hardware.sensor.light" required="false">
+  </uses-feature>
+  <uses-feature name="android.hardware.sensor.compass" required="false">
+  </uses-feature>
+  <uses-feature name="android.hardware.sensor.gyroscope" required="false">
+  </uses-feature>
+  <uses-feature name="android.hardware.sensor.barometer" required="false">
+  </uses-feature>
+  <uses-feature name="android.hardware.sensor.proximity" required="false">
+  </uses-feature>
+  <uses-permission name="com.android.vending.CHECK_LICENSE">
+  </uses-permission>
+  <uses-permission name="android.permission.ACCESS_WIFI_STATE">
+  </uses-permission>
+  <uses-permission name="com.google.android.finsky.permission.BIND_GET_INSTALL_REFERRER_SERVICE">
+  </uses-permission>
+  <uses-permission name="com.google.android.c2dm.permission.RECEIVE">
+  </uses-permission>
+  <uses-permission name="android.permission.FOREGROUND_SERVICE">
+  </uses-permission>
+  <uses-permission name="com.amazon.privacypass.ATTEST">
+  </uses-permission>
+  <permission name="com.studioadept.launchpad.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION" protectionLevel="0x00000002">
+  </permission>
+  <uses-permission name="com.studioadept.launchpad.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION">
+  </uses-permission>
+  <application theme="@0x7F14000D" label="@0x7F130021" icon="@0x7F100001" name="com.pairip.application.Application" allowBackup="false" hardwareAccelerated="true" supportsRtl="true" extractNativeLibs="false" roundIcon="@0x7F100003" appCategory="0" appComponentFactory="androidx.core.app.CoreComponentFactory">
+    <meta-data name="com.facebook.sdk.ApplicationId" value="@0x7F130118">
+    </meta-data>
+    <meta-data name="com.facebook.sdk.ClientToken" value="@0x7F130119">
+    </meta-data>
+    <meta-data name="com.google.android.gms.ads.APPLICATION_ID" value="@0x7F13001D">
+    </meta-data>
+    <meta-data name="com.google.android.gms.ads.flag.OPTIMIZE_INITIALIZATION" value="true">
+    </meta-data>
+    <meta-data name="com.google.android.gms.ads.flag.OPTIMIZE_AD_LOADING" value="true">
+    </meta-data>
+    <meta-data name="firebase_analytics_collection_enabled" value="false">
+    </meta-data>
+    <meta-data name="google_analytics_automatic_screen_reporting_enabled" value="false">
+    </meta-data>
+    <meta-data name="google_analytics_default_allow_analytics_storage" value="false">
+    </meta-data>
+    <meta-data name="google_analytics_default_allow_ad_storage" value="false">
+    </meta-data>
+    <meta-data name="google_analytics_default_allow_ad_user_data" value="false">
+    </meta-data>
+    <meta-data name="google_analytics_default_allow_ad_personalization_signals" value="false">
+    </meta-data>
+    <meta-data name="firebase_messaging_auto_init_enabled" value="false">
+    </meta-data>
+    <meta-data name="com.google.firebase.messaging.default_notification_channel_id" value="oc_clan">
+    </meta-data>
+    <meta-data name="com.google.firebase.messaging.default_notification_icon" resource="@0x7F08023D">
+    </meta-data>
+    <meta-data name="com.google.firebase.messaging.default_notification_color" resource="@0x7F0603D2">
+    </meta-data>
+    <activity theme="@0x7F14000F" label="@0x7F130264" name="com.studioadept.tycoon.MainActivity" exported="true" launchMode="2" screenOrientation="1" configChanges="0x00001FF4">
+      <intent-filter>
+        <action name="android.intent.action.MAIN">
+        </action>
+        <category name="android.intent.category.LAUNCHER">
+        </category>
+      </intent-filter>
+      <intent-filter>
+        <action name="android.intent.action.VIEW">
+        </action>
+        <category name="android.intent.category.DEFAULT">
+        </category>
+        <category name="android.intent.category.BROWSABLE">
+        </category>
+        <data scheme="launchpad">
+        </data>
+      </intent-filter>
+    </activity>
+    <provider name="androidx.core.content.FileProvider" exported="false" authorities="com.studioadept.launchpad.fileprovider" grantUriPermissions="true">
+      <meta-data name="android.support.FILE_PROVIDER_PATHS" resource="@0x7F160003">
+      </meta-data>
+    </provider>
+    <activity theme="@0x7F140517" label="HyprMX SDK" name="com.hyprmx.android.sdk.activity.HyprMXOfferViewerActivity" launchMode="1" configChanges="0x00000FA0" hardwareAccelerated="true">
+    </activity>
+    <activity theme="@0x7F140518" name="com.hyprmx.android.sdk.activity.HyprMXRequiredInformationActivity" configChanges="0x00000FA0">
+    </activity>
+    <activity theme="@0x7F140517" name="com.hyprmx.android.sdk.activity.HyprMXNoOffersActivity" configChanges="0x00000FA0">
+    </activity>
+    <activity theme="@0x7F140517" name="com.hyprmx.android.sdk.overlay.HyprMXBrowserActivity" configChanges="0x00000FA0" hardwareAccelerated="true">
+    </activity>
+    <service name="io.capawesome.capacitorjs.plugins.firebase.messaging.MessagingService" exported="false">
+      <intent-filter>
+        <action name="com.google.firebase.MESSAGING_EVENT">
+        </action>
+      </intent-filter>
+    </service>
+    <receiver name="com.capacitorjs.plugins.localnotifications.TimedNotificationPublisher">
+    </receiver>
+    <receiver name="com.capacitorjs.plugins.localnotifications.NotificationDismissReceiver">
+    </receiver>
+    <receiver name="com.capacitorjs.plugins.localnotifications.LocalNotificationRestoreReceiver" exported="false" directBootAware="true">
+      <intent-filter>
+        <action name="android.intent.action.LOCKED_BOOT_COMPLETED">
+        </action>
+        <action name="android.intent.action.BOOT_COMPLETED">
+        </action>
+        <action name="android.intent.action.QUICKBOOT_POWERON">
+        </action>
+      </intent-filter>
+    </receiver>
+    <provider name="com.capacitorjs.plugins.localnotifications.LocalNotificationsAssetProvider" exported="false" authorities="com.studioadept.launchpad.localnotifications.fileprovider" grantUriPermissions="true">
+      <meta-data name="android.support.FILE_PROVIDER_PATHS" resource="@0x7F160006">
+      </meta-data>
+    </provider>
+    <receiver name="com.adjust.sdk.AdjustReferrerReceiver" permission="android.permission.INSTALL_PACKAGES" exported="true">
+      <intent-filter>
+        <action name="com.android.vending.INSTALL_REFERRER">
+        </action>
+      </intent-filter>
+    </receiver>
+    <activity theme="@0x0103000F" name="com.google.android.gms.ads.AdActivity" exported="false" configChanges="0x00000FB0" enableOnBackInvokedCallback="false">
+    </activity>
+    <provider name="com.google.android.gms.ads.MobileAdsInitProvider" exported="false" authorities="com.studioadept.launchpad.mobileadsinitprovider" initOrder="100">
+    </provider>
+    <service name="com.google.android.gms.ads.AdService" enabled="true" exported="false">
+    </service>
+    <activity name="com.google.android.gms.ads.OutOfContextTestingActivity" exported="false" configChanges="0x00000FB0">
+    </activity>
+    <activity theme="@0x01030010" name="com.google.android.gms.ads.NotificationHandlerActivity" exported="false" taskAffinity="" excludeFromRecents="true" launchMode="2">
+    </activity>
+    <activity theme="@0x7F1402AF" name="com.google.android.play.core.hsdp.service.HsdpShimActivity" exported="false" excludeFromRecents="true" launchMode="1" configChanges="0x000005A0">
+    </activity>
+    <activity theme="@0x7F140161" name="com.moloco.sdk.xenoss.sdkdevkit.android.adrenderer.internal.templates.renderer.fullscreen.FullscreenWebviewActivity" exported="false" configChanges="0x000005A0">
+    </activity>
+    <activity theme="@0x7F140161" name="com.moloco.sdk.xenoss.sdkdevkit.android.adrenderer.internal.vast.VastActivity" exported="false" screenOrientation="10" configChanges="0x000005A0">
+    </activity>
+    <activity theme="@0x7F140161" name="com.moloco.sdk.xenoss.sdkdevkit.android.adrenderer.internal.staticrenderer.StaticAdActivity" exported="false" screenOrientation="10" configChanges="0x000005A0">
+    </activity>
+    <activity theme="@0x7F140161" name="com.moloco.sdk.xenoss.sdkdevkit.android.adrenderer.internal.mraid.MraidActivity" exported="false" screenOrientation="10" configChanges="0x000005A0">
+    </activity>
+    <service name="androidx.credentials.playservices.CredentialProviderMetadataHolder" enabled="true" exported="false">
+      <meta-data name="androidx.credentials.CREDENTIAL_PROVIDER_KEY" value="androidx.credentials.playservices.CredentialProviderPlayServicesImpl">
+      </meta-data>
+    </service>
+    <activity theme="@0x7F1402AE" name="androidx.credentials.playservices.controllers.identityauth.HiddenActivity" enabled="true" exported="false" configChanges="0x000005A0" fitsSystemWindows="true">
+    </activity>
+    <activity theme="@0x7F1402AE" name="androidx.credentials.playservices.controllers.identitycredentials.IdentityCredentialApiHiddenActivity" enabled="true" exported="false" configChanges="0x000005A0" fitsSystemWindows="true">
+    </activity>
+    <activity theme="@0x7F140000" name="com.ysocorp.ysonetwork.webview.YNWebViewActivity" configChanges="0x40003FFF" hardwareAccelerated="true">
+    </activity>
+    <activity theme="@0x0103000A" name="com.chartboost.sdk.view.CBImpressionActivity" exported="false" excludeFromRecents="true" configChanges="0x00000DA0" hardwareAccelerated="true" enableOnBackInvokedCallback="true">
+    </activity>
+    <activity theme="@0x01030011" name="com.chartboost.sdk.internal.clickthrough.EmbeddedBrowserActivity" exported="false" excludeFromRecents="true" configChanges="0x000004A0" hardwareAccelerated="true">
+    </activity>
+    <activity theme="@0x7F1402A4" name="com.chartboost.sdk.view.FullscreenAdActivity" exported="false" excludeFromRecents="true" configChanges="0x00000DA0" hardwareAccelerated="true" enableOnBackInvokedCallback="true">
+    </activity>
+    <service name="com.chartboost.sdk.internal.video.repository.exoplayer.VideoRepositoryDownloadService" exported="false">
+      <intent-filter>
+        <action name="com.google.android.exoplayer.downloadService.action.RESTART">
+        </action>
+        <category name="android.intent.category.DEFAULT">
+        </category>
+      </intent-filter>
+    </service>
+    <activity theme="@0x7F1402A6" name="com.five_corp.ad.AdActivity" exported="false" configChanges="0x00000FB0" hardwareAccelerated="true">
+    </activity>
+    <activity theme="@0x7F1402A7" name="com.five_corp.ad.AdReportDialogActivity" exported="false" launchMode="1" configChanges="0x00000FB0" hardwareAccelerated="true">
+    </activity>
+    <activity theme="@0x7F14017D" name="com.yandex.mobile.ads.common.AdActivity" configChanges="0x00000FB0" enableOnBackInvokedCallback="false">
+    </activity>
+    <provider name="com.yandex.mobile.ads.core.initializer.YandexAdsInitializeProvider" exported="false" authorities="com.studioadept.launchpad.YandexAdsInitializeProvider">
+    </provider>
+    <activity theme="@0x7F14013E" name="com.yandex.mobile.ads.features.debugpanel.ui.IntegrationInspectorActivity" exported="false" enableOnBackInvokedCallback="false">
+    </activity>
+    <provider name="com.yandex.mobile.ads.features.debugpanel.data.local.DebugPanelFileProvider" exported="false" authorities="com.studioadept.launchpad.monetization.ads.inspector.fileprovider" grantUriPermissions="true">
+      <meta-data name="android.support.FILE_PROVIDER_PATHS" resource="@0x7F160002">
+      </meta-data>
+    </provider>
+    <activity theme="@0x0103000A" name="com.pubmatic.sdk.webrendering.mraid.POBVideoPlayerActivity" exported="false" screenOrientation="3" configChanges="0x000004A0">
+    </activity>
+    <activity theme="@0x7F140193" name="com.pubmatic.sdk.webrendering.ui.POBFullScreenActivity" exported="false" configChanges="0x00000DA0">
+    </activity>
+    <activity theme="@0x01030009" name="com.pubmatic.sdk.common.browser.POBInternalBrowserActivity" exported="false" configChanges="0x00000DA0">
+    </activity>
+    <activity name="com.my.target.common.MyTargetActivity" configChanges="0x00000FB0">
+    </activity>
+    <provider name="com.my.target.common.MyTargetContentProvider" enabled="true" exported="false" authorities="com.studioadept.launchpad.mytargetcontentprovider">
+    </provider>
+    <meta-data name="com.google.android.play.billingclient.version" value="9.1.0">
+    </meta-data>
+    <activity theme="@0x01030010" name="com.android.billingclient.api.ProxyBillingActivity" exported="false" configChanges="0x000005B0">
+    </activity>
+    <activity theme="@0x01030010" name="com.android.billingclient.api.ProxyBillingActivityV2" exported="false" configChanges="0x000005B0">
+    </activity>
+    <service name="com.google.firebase.components.ComponentDiscoveryService" exported="false" directBootAware="true">
+      <meta-data name="com.google.firebase.components:com.google.firebase.remoteconfig.FirebaseRemoteConfigKtxRegistrar" value="com.google.firebase.components.ComponentRegistrar">
+      </meta-data>
+      <meta-data name="com.google.firebase.components:com.google.firebase.remoteconfig.RemoteConfigRegistrar" value="com.google.firebase.components.ComponentRegistrar">
+      </meta-data>
+      <meta-data name="com.google.firebase.components:com.google.firebase.analytics.connector.internal.AnalyticsConnectorRegistrar" value="com.google.firebase.components.ComponentRegistrar">
+      </meta-data>
+      <meta-data name="com.google.firebase.components:com.google.firebase.appcheck.playintegrity.FirebaseAppCheckPlayIntegrityRegistrar" value="com.google.firebase.components.ComponentRegistrar">
+      </meta-data>
+      <meta-data name="com.google.firebase.components:com.google.firebase.appcheck.debug.FirebaseAppCheckDebugRegistrar" value="com.google.firebase.components.ComponentRegistrar">
+      </meta-data>
+      <meta-data name="com.google.firebase.components:com.google.firebase.messaging.FirebaseMessagingKtxRegistrar" value="com.google.firebase.components.ComponentRegistrar">
+      </meta-data>
+      <meta-data name="com.google.firebase.components:com.google.firebase.messaging.FirebaseMessagingRegistrar" value="com.google.firebase.components.ComponentRegistrar">
+      </meta-data>
+      <meta-data name="com.google.firebase.components:com.google.firebase.appcheck.FirebaseAppCheckKtxRegistrar" value="com.google.firebase.components.ComponentRegistrar">
+      </meta-data>
+      <meta-data name="com.google.firebase.components:com.google.firebase.appcheck.FirebaseAppCheckRegistrar" value="com.google.firebase.components.ComponentRegistrar">
+      </meta-data>
+      <meta-data name="com.google.firebase.components:com.google.firebase.crashlytics.FirebaseCrashlyticsKtxRegistrar" value="com.google.firebase.components.ComponentRegistrar">
+      </meta-data>
+      <meta-data name="com.google.firebase.components:com.google.firebase.crashlytics.CrashlyticsRegistrar" value="com.google.firebase.components.ComponentRegistrar">
+      </meta-data>
+      <meta-data name="com.google.firebase.components:com.google.firebase.sessions.FirebaseSessionsRegistrar" value="com.google.firebase.components.ComponentRegistrar">
+      </meta-data>
+      <meta-data name="com.google.firebase.components:com.google.firebase.installations.FirebaseInstallationsKtxRegistrar" value="com.google.firebase.components.ComponentRegistrar">
+      </meta-data>
+      <meta-data name="com.google.firebase.components:com.google.firebase.installations.FirebaseInstallationsRegistrar" value="com.google.firebase.components.ComponentRegistrar">
+      </meta-data>
+      <meta-data name="com.google.firebase.components:com.google.firebase.ktx.FirebaseCommonLegacyRegistrar" value="com.google.firebase.components.ComponentRegistrar">
+      </meta-data>
+      <meta-data name="com.google.firebase.components:com.google.firebase.FirebaseCommonKtxRegistrar" value="com.google.firebase.components.ComponentRegistrar">
+      </meta-data>
+      <meta-data name="com.google.firebase.components:com.google.firebase.abt.component.AbtRegistrar" value="com.google.firebase.components.ComponentRegistrar">
+      </meta-data>
+      <meta-data name="com.google.firebase.components:com.google.firebase.datatransport.TransportRegistrar" value="com.google.firebase.components.ComponentRegistrar">
+      </meta-data>
+    </service>
+    <service name="io.appmetrica.analytics.internal.AppMetricaService" enabled="true" exported="false">
+      <intent-filter>
+        <category name="android.intent.category.DEFAULT">
+        </category>
+        <action name="io.appmetrica.analytics.IAppMetricaService">
+        </action>
+        <data scheme="appmetrica">
+        </data>
+      </intent-filter>
+    </service>
+    <provider name="io.appmetrica.analytics.internal.PreloadInfoContentProvider" enabled="true" exported="true" authorities="com.studioadept.launchpad.appmetrica.preloadinfo.retail">
+    </provider>
+    <provider name="com.applovin.sdk.AppLovinInitProvider" exported="false" authorities="com.studioadept.launchpad.applovininitprovider" initOrder="101">
+    </provider>
+    <activity theme="@0x01030007" name="com.applovin.adview.AppLovinFullscreenActivity" exported="false" launchMode="1" screenOrientation="3" configChanges="0x40000FB4" hardwareAccelerated="true">
+    </activity>
+    <activity theme="@0x01030006" name="com.applovin.adview.AppLovinFullscreenImmersiveActivity" exported="false" launchMode="1" configChanges="0x40000FB4" hardwareAccelerated="true">
+    </activity>
+    <activity name="com.applovin.sdk.AppLovinWebViewActivity" configChanges="0x40000FB4">
+    </activity>
+    <activity theme="@0x7F140503" name="com.applovin.mediation.MaxDebuggerActivity" configChanges="0x40000FB4">
+    </activity>
+    <activity theme="@0x7F140503" name="com.applovin.mediation.MaxDebuggerDetailActivity" configChanges="0x40000FB4">
+    </activity>
+    <activity theme="@0x7F140503" name="com.applovin.mediation.MaxDebuggerMultiAdActivity" configChanges="0x40000FB4">
+    </activity>
+    <activity theme="@0x7F140503" name="com.applovin.mediation.MaxDebuggerAdUnitsListActivity" configChanges="0x40000FB4">
+    </activity>
+    <activity theme="@0x7F140503" name="com.applovin.mediation.MaxDebuggerAdUnitWaterfallsListActivity" configChanges="0x40000FB4">
+    </activity>
+    <activity theme="@0x7F140503" name="com.applovin.mediation.MaxDebuggerAdUnitDetailActivity" configChanges="0x40000FB4">
+    </activity>
+    <activity theme="@0x7F140503" name="com.applovin.mediation.MaxDebuggerCmpNetworksListActivity" configChanges="0x40000FB4">
+    </activity>
+    <activity theme="@0x7F140503" name="com.applovin.mediation.MaxDebuggerTcfConsentStatusesListActivity" configChanges="0x40000FB4">
+    </activity>
+    <activity theme="@0x7F140503" name="com.applovin.mediation.MaxDebuggerTcfInfoListActivity" configChanges="0x40000FB4">
+    </activity>
+    <activity theme="@0x7F140503" name="com.applovin.mediation.MaxDebuggerTcfStringActivity" configChanges="0x40000FB4">
+    </activity>
+    <activity theme="@0x7F140503" name="com.applovin.mediation.MaxDebuggerTestLiveNetworkActivity" configChanges="0x40000FB4">
+    </activity>
+    <activity theme="@0x7F140503" name="com.applovin.mediation.MaxDebuggerTestModeNetworkActivity" configChanges="0x40000FB4">
+    </activity>
+    <activity theme="@0x7F140503" name="com.applovin.mediation.MaxDebuggerUnifiedFlowActivity" configChanges="0x40000FB4">
+    </activity>
+    <activity theme="@0x7F140503" name="com.applovin.mediation.MaxDebuggerWaterfallSegmentsActivity" configChanges="0x40000FB4">
+    </activity>
+    <activity theme="@0x7F140503" name="com.applovin.mediation.MaxDebuggerAxonEventsListActivity" configChanges="0x40000FB4">
+    </activity>
+    <activity theme="@0x7F1404FE" name="com.applovin.creative.MaxCreativeDebuggerActivity" configChanges="0x40000FB4">
+    </activity>
+    <activity theme="@0x7F1404FE" name="com.applovin.creative.MaxCreativeDebuggerDisplayedAdActivity" configChanges="0x40000FB4">
+    </activity>
+    <service name="com.applovin.impl.adview.activity.FullscreenAdService" exported="false" stopWithTask="false">
+    </service>
+    <service name="com.applovin.impl.adview.activity.AppRestartDuringAdDetectionService" exported="false">
+    </service>
+    <activity theme="@0x01030006" name="com.inmobi.ads.rendering.InMobiAdActivity" configChanges="0x40000FB4" hardwareAccelerated="true">
+    </activity>
+    <activity theme="@0x01030010" name="com.inmobi.ads.rendering.InMobiInAppBrowserActivity" configChanges="0x40000FB4" hardwareAccelerated="true">
+    </activity>
+    <provider name="com.inmobi.sdk.InMobiInitProvider" exported="false" authorities="com.studioadept.launchpad.inmobi.sdk.initprovider">
+    </provider>
+    <meta-data name="com.mobilefuse.sdk.disable_auto_init" value="true">
+    </meta-data>
+    <provider name="com.mobilefuse.sdk.MobileFuseSdkInitProvider" exported="false" authorities="com.studioadept.launchpad.mobilefusesdkinitprovider">
+    </provider>
+    <activity theme="@0x7F14017A" name="com.mobilefuse.sdk.MobileFuseFullscreenActivity" configChanges="0x000004B0" hardwareAccelerated="true">
+    </activity>
+    <activity theme="@0x7F14017B" name="com.mobilefuse.sdk.MobileFuseFullscreenTransparentActivity" configChanges="0x000004B0" hardwareAccelerated="true">
+    </activity>
+    <activity theme="@0x7F14017A" name="com.mobilefuse.sdk.experimental.NativeInterstitialActivity" screenOrientation="1" configChanges="0x000004B0" hardwareAccelerated="true">
+    </activity>
+    <receiver name="com.google.android.gms.measurement.AppMeasurementReceiver" enabled="true" exported="false">
+    </receiver>
+    <service name="com.google.android.gms.measurement.AppMeasurementService" enabled="true" exported="false">
+    </service>
+    <service name="com.google.android.gms.measurement.AppMeasurementJobService" permission="android.permission.BIND_JOB_SERVICE" enabled="true" exported="false">
+    </service>
+    <activity theme="@0x01030010" name="com.google.android.gms.auth.api.signin.internal.SignInHubActivity" exported="false" excludeFromRecents="true">
+    </activity>
+    <service name="com.google.android.gms.auth.api.signin.RevocationBoundService" permission="com.google.android.gms.auth.api.signin.permission.REVOCATION_NOTIFICATION" exported="true" visibleToInstantApps="true">
+    </service>
+    <receiver name="com.google.firebase.iid.FirebaseInstanceIdReceiver" permission="com.google.android.c2dm.permission.SEND" exported="true">
+      <intent-filter>
+        <action name="com.google.android.c2dm.intent.RECEIVE">
+        </action>
+      </intent-filter>
+      <meta-data name="com.google.android.gms.cloudmessaging.FINISHED_AFTER_HANDLED" value="true">
+      </meta-data>
+    </receiver>
+    <service name="com.google.firebase.messaging.FirebaseMessagingService" exported="false" directBootAware="true">
+      <intent-filter priority="4294966796">
+        <action name="com.google.firebase.MESSAGING_EVENT">
+        </action>
+      </intent-filter>
+    </service>
+    <activity theme="@0x01030007" name="com.unity3d.ads.adplayer.FullScreenWebViewDisplay" exported="false" configChanges="0x40000FFF" hardwareAccelerated="true" enableOnBackInvokedCallback="false">
+    </activity>
+    <provider name="androidx.startup.InitializationProvider" exported="false" authorities="com.studioadept.launchpad.androidx-startup">
+      <meta-data name="androidx.lifecycle.ProcessLifecycleInitializer" value="androidx.startup">
+      </meta-data>
+      <meta-data name="com.unity3d.services.core.configuration.AdsSdkInitializer" value="androidx.startup">
+      </meta-data>
+      <meta-data name="androidx.emoji2.text.EmojiCompatInitializer" value="androidx.startup">
+      </meta-data>
+      <meta-data name="androidx.work.WorkManagerInitializer" value="androidx.startup">
+      </meta-data>
+      <meta-data name="androidx.profileinstaller.ProfileInstallerInitializer" value="androidx.startup">
+      </meta-data>
+    </provider>
+    <activity theme="@0x01030010" name="com.google.android.gms.common.api.GoogleApiActivity" exported="false">
+    </activity>
+    <activity name="com.amazon.device.ads.DTBInterstitialActivity" exported="true" configChanges="0x00000480">
+    </activity>
+    <activity name="com.amazon.device.ads.DTBAdActivity">
+    </activity>
+    <activity theme="@0x7F14018E" name="com.amazon.aps.ads.activity.ApsInterstitialActivity" exported="true" configChanges="0x00000480">
+    </activity>
+    <provider name="com.squareup.picasso.PicassoProvider" exported="false" authorities="com.studioadept.launchpad.com.squareup.picasso">
+    </provider>
+    <meta-data name="com.bytedance.sdk.pangle.version" value="8.1.0.5">
+    </meta-data>
+    <activity name="com.bytedance.sdk.openadsdk.activity.single.TTCeilingLandingPageActivity" multiprocess="true" launchMode="0" configChanges="0x000004A0">
+      <property name="android.window.PROPERTY_COMPAT_ALLOW_RESTRICTED_RESIZABILITY" value="true">
+      </property>
+    </activity>
+    <activity theme="@0x7F140541" name="com.bytedance.sdk.openadsdk.activity.single.IABLandingPageActivity" multiprocess="true" launchMode="0" configChanges="0x000004A0">
+      <property name="android.window.PROPERTY_COMPAT_ALLOW_RESTRICTED_RESIZABILITY" value="true">
+      </property>
+    </activity>
+    <activity theme="@0x7F140541" name="com.bytedance.sdk.openadsdk.activity.single.TTLandingPageActivity" multiprocess="true" launchMode="0" configChanges="0x000004A0">
+      <property name="android.window.PROPERTY_COMPAT_ALLOW_RESTRICTED_RESIZABILITY" value="true">
+      </property>
+    </activity>
+    <activity theme="@0x7F140541" name="com.bytedance.sdk.openadsdk.activity.single.TTPlayableLandingPageActivity" multiprocess="true" launchMode="0" configChanges="0x000004A0">
+      <property name="android.window.PROPERTY_COMPAT_ALLOW_RESTRICTED_RESIZABILITY" value="true">
+      </property>
+    </activity>
+    <activity theme="@0x7F140541" name="com.bytedance.sdk.openadsdk.activity.single.TTVideoLandingPageLink2Activity" multiprocess="true" launchMode="0" configChanges="0x000004A0">
+      <property name="android.window.PROPERTY_COMPAT_ALLOW_RESTRICTED_RESIZABILITY" value="true">
+      </property>
+    </activity>
+    <activity theme="@0x7F140541" name="com.bytedance.sdk.openadsdk.activity.single.TTHistoryLandingPageActivity" multiprocess="true" launchMode="0" configChanges="0x000004A0">
+      <property name="android.window.PROPERTY_COMPAT_ALLOW_RESTRICTED_RESIZABILITY" value="true">
+      </property>
+    </activity>
+    <activity theme="@0x7F140541" name="com.bytedance.sdk.openadsdk.activity.single.TTHistoryActivity" multiprocess="true" launchMode="0" configChanges="0x000004A0">
+      <property name="android.window.PROPERTY_COMPAT_ALLOW_RESTRICTED_RESIZABILITY" value="true">
+      </property>
+    </activity>
+    <activity theme="@0x01030010" name="com.bytedance.sdk.openadsdk.activity.single.TTDelegateActivity" multiprocess="true" launchMode="0">
+      <property name="android.window.PROPERTY_COMPAT_ALLOW_RESTRICTED_RESIZABILITY" value="true">
+      </property>
+    </activity>
+    <activity theme="@0x7F140543" name="com.bytedance.sdk.openadsdk.activity.single.TTWebsiteActivity" multiprocess="true" launchMode="0">
+      <property name="android.window.PROPERTY_COMPAT_ALLOW_RESTRICTED_RESIZABILITY" value="true">
+      </property>
+    </activity>
+    <activity theme="@0x7F140539" name="com.bytedance.sdk.openadsdk.activity.single.TTAppOpenAdActivity" multiprocess="true" launchMode="0" configChanges="0x000004A0">
+      <property name="android.window.PROPERTY_COMPAT_ALLOW_RESTRICTED_RESIZABILITY" value="true">
+      </property>
+    </activity>
+    <activity theme="@0x7F14053A" name="com.bytedance.sdk.openadsdk.activity.single.TTAppOpenAdTransActivity" multiprocess="true" launchMode="0" configChanges="0x000004A0">
+      <property name="android.window.PROPERTY_COMPAT_ALLOW_RESTRICTED_RESIZABILITY" value="true">
+      </property>
+    </activity>
+    <activity theme="@0x7F140540" name="com.bytedance.sdk.openadsdk.activity.single.TTRewardVideoActivity" multiprocess="true" launchMode="0" configChanges="0x000004A0">
+      <property name="android.window.PROPERTY_COMPAT_ALLOW_RESTRICTED_RESIZABILITY" value="true">
+      </property>
+    </activity>
+    <activity theme="@0x7F140540" name="com.bytedance.sdk.openadsdk.activity.TTRewardWebActivity" launchMode="0" configChanges="0x000004A0">
+      <property name="android.window.PROPERTY_COMPAT_ALLOW_RESTRICTED_RESIZABILITY" value="true">
+      </property>
+    </activity>
+    <activity theme="@0x7F140540" name="com.bytedance.sdk.openadsdk.activity.TTFullWebActivity" launchMode="0" configChanges="0x000004A0">
+      <property name="android.window.PROPERTY_COMPAT_ALLOW_RESTRICTED_RESIZABILITY" value="true">
+      </property>
+    </activity>
+    <activity theme="@0x7F140540" name="com.bytedance.sdk.openadsdk.activity.single.TTRewardExpressVideoActivity" multiprocess="true" launchMode="0" configChanges="0x000004A0">
+      <property name="android.window.PROPERTY_COMPAT_ALLOW_RESTRICTED_RESIZABILITY" value="true">
+      </property>
+    </activity>
+    <activity theme="@0x7F140540" name="com.bytedance.sdk.openadsdk.activity.single.TTFullScreenVideoActivity" multiprocess="true" launchMode="0" configChanges="0x000004A0">
+      <property name="android.window.PROPERTY_COMPAT_ALLOW_RESTRICTED_RESIZABILITY" value="true">
+      </property>
+    </activity>
+    <activity theme="@0x7F140540" name="com.bytedance.sdk.openadsdk.activity.single.TTFullScreenExpressVideoActivity" multiprocess="true" launchMode="0" configChanges="0x000004A0">
+      <property name="android.window.PROPERTY_COMPAT_ALLOW_RESTRICTED_RESIZABILITY" value="true">
+      </property>
+    </activity>
+    <activity theme="@0x7F140540" name="com.bytedance.sdk.openadsdk.activity.single.TTAdActivity" multiprocess="true" launchMode="0" configChanges="0x000004A0">
+      <property name="android.window.PROPERTY_COMPAT_ALLOW_RESTRICTED_RESIZABILITY" value="true">
+      </property>
+    </activity>
+    <provider name="io.bidmachine.BidMachineInitProvider" exported="false" authorities="com.studioadept.launchpad.bidmachineinitprovider" initOrder="100">
+    </provider>
+    <activity theme="@0x0103000A" name="io.bidmachine.nativead.view.VideoPlayerActivity">
+    </activity>
+    <activity theme="@0x01030007" name="io.bidmachine.rendering.ad.fullscreen.FullScreenActivity" configChanges="0x00000FB0" hardwareAccelerated="true">
+    </activity>
+    <activity theme="@0x01030007" name="io.bidmachine.rendering.ad.view.ExpandActivity" configChanges="0x00000FB0" hardwareAccelerated="true">
+    </activity>
+    <activity theme="@0x01030007" name="io.bidmachine.iab.mraid.MraidActivity" configChanges="0x000004A0" hardwareAccelerated="true">
+    </activity>
+    <activity theme="@0x01030007" name="io.bidmachine.iab.vast.activity.VastActivity" configChanges="0x000004A0" hardwareAccelerated="true">
+    </activity>
+    <activity theme="@0x01030007" name="jp.maio.sdk.android.v2.AdActivity" configChanges="0x00000580" hardwareAccelerated="true">
+    </activity>
+    <activity theme="@0x01030007" name="jp.maio.sdk.android.v2.PlayableActivity" configChanges="0x00000580" hardwareAccelerated="true">
+    </activity>
+    <provider name="com.adjust.sdk.SystemLifecycleContentProvider" exported="false" authorities="com.studioadept.launchpad.adjust-lifecycle-provider">
+    </provider>
+    <provider name="com.google.firebase.provider.FirebaseInitProvider" exported="false" authorities="com.studioadept.launchpad.firebaseinitprovider" initOrder="100" directBootAware="true">
+    </provider>
+    <service name="androidx.work.impl.background.systemalarm.SystemAlarmService" enabled="@0x7F050003" exported="false" directBootAware="false">
+    </service>
+    <service name="androidx.work.impl.background.systemjob.SystemJobService" permission="android.permission.BIND_JOB_SERVICE" enabled="@0x7F050005" exported="true" directBootAware="false">
+    </service>
+    <service name="androidx.work.impl.foreground.SystemForegroundService" enabled="@0x7F050004" exported="false" directBootAware="false">
+    </service>
+    <receiver name="androidx.work.impl.utils.ForceStopRunnable$BroadcastReceiver" enabled="true" exported="false" directBootAware="false">
+    </receiver>
+    <receiver name="androidx.work.impl.background.systemalarm.ConstraintProxy$BatteryChargingProxy" enabled="false" exported="false" directBootAware="false">
+      <intent-filter>
+        <action name="android.intent.action.ACTION_POWER_CONNECTED">
+        </action>
+        <action name="android.intent.action.ACTION_POWER_DISCONNECTED">
+        </action>
+      </intent-filter>
+    </receiver>
+    <receiver name="androidx.work.impl.background.systemalarm.ConstraintProxy$BatteryNotLowProxy" enabled="false" exported="false" directBootAware="false">
+      <intent-filter>
+        <action name="android.intent.action.BATTERY_OKAY">
+        </action>
+        <action name="android.intent.action.BATTERY_LOW">
+        </action>
+      </intent-filter>
+    </receiver>
+    <receiver name="androidx.work.impl.background.systemalarm.ConstraintProxy$StorageNotLowProxy" enabled="false" exported="false" directBootAware="false">
+      <intent-filter>
+        <action name="android.intent.action.DEVICE_STORAGE_LOW">
+        </action>
+        <action name="android.intent.action.DEVICE_STORAGE_OK">
+        </action>
+      </intent-filter>
+    </receiver>
+    <receiver name="androidx.work.impl.background.systemalarm.ConstraintProxy$NetworkStateProxy" enabled="false" exported="false" directBootAware="false">
+      <intent-filter>
+        <action name="android.net.conn.CONNECTIVITY_CHANGE">
+        </action>
+      </intent-filter>
+    </receiver>
+    <receiver name="androidx.work.impl.background.systemalarm.RescheduleReceiver" enabled="false" exported="false" directBootAware="false">
+      <intent-filter>
+        <action name="android.intent.action.BOOT_COMPLETED">
+        </action>
+        <action name="android.intent.action.TIME_SET">
+        </action>
+        <action name="android.intent.action.TIMEZONE_CHANGED">
+        </action>
+      </intent-filter>
+    </receiver>
+    <receiver name="androidx.work.impl.background.systemalarm.ConstraintProxyUpdateReceiver" enabled="@0x7F050003" exported="false" directBootAware="false">
+      <intent-filter>
+        <action name="androidx.work.impl.background.systemalarm.UpdateProxies">
+        </action>
+      </intent-filter>
+    </receiver>
+    <receiver name="androidx.work.impl.diagnostics.DiagnosticsReceiver" permission="android.permission.DUMP" enabled="true" exported="true" directBootAware="false">
+      <intent-filter>
+        <action name="androidx.work.diagnostics.REQUEST_DIAGNOSTICS">
+        </action>
+      </intent-filter>
+    </receiver>
+    <activity theme="@0x01030007" name="com.vungle.ads.internal.ui.VungleActivity" launchMode="1" configChanges="0x00000FA0" hardwareAccelerated="true">
+    </activity>
+    <provider name="com.vungle.ads.VungleProvider" exported="false" authorities="com.studioadept.launchpad.vungle-provider" initOrder="102">
+    </provider>
+    <uses-library name="com.amazon.privacypass" required="false">
+    </uses-library>
+    <uses-library name="android.ext.adservices" required="false">
+    </uses-library>
+    <uses-library name="androidx.window.extensions" required="false">
+    </uses-library>
+    <uses-library name="androidx.window.sidecar" required="false">
+    </uses-library>
+    <activity theme="@0x01030010" name="com.facebook.ads.AudienceNetworkActivity" exported="false" configChanges="0x00000DA0">
+    </activity>
+    <provider name="com.facebook.ads.AudienceNetworkContentProvider" exported="false" authorities="com.studioadept.launchpad.AudienceNetworkContentProvider">
+    </provider>
+    <meta-data name="com.google.android.gms.version" value="@0x7F0B000D">
+    </meta-data>
+    <receiver name="androidx.profileinstaller.ProfileInstallReceiver" permission="android.permission.DUMP" enabled="true" exported="true" directBootAware="false">
+      <intent-filter>
+        <action name="androidx.profileinstaller.action.INSTALL_PROFILE">
+        </action>
+      </intent-filter>
+      <intent-filter>
+        <action name="androidx.profileinstaller.action.SKIP_FILE">
+        </action>
+      </intent-filter>
+      <intent-filter>
+        <action name="androidx.profileinstaller.action.SAVE_PROFILE">
+        </action>
+      </intent-filter>
+      <intent-filter>
+        <action name="androidx.profileinstaller.action.BENCHMARK_OPERATION">
+        </action>
+      </intent-filter>
+    </receiver>
+    <service name="com.google.android.datatransport.runtime.backends.TransportBackendDiscovery" exported="false">
+      <meta-data name="backend:com.google.android.datatransport.cct.CctBackendFactory" value="cct">
+      </meta-data>
+    </service>
+    <service name="com.google.android.datatransport.runtime.scheduling.jobscheduling.JobInfoSchedulerService" permission="android.permission.BIND_JOB_SERVICE" exported="false">
+    </service>
+    <receiver name="com.google.android.datatransport.runtime.scheduling.jobscheduling.AlarmManagerSchedulerBroadcastReceiver" exported="false">
+    </receiver>
+    <activity theme="@0x7F14017B" name="com.mobilefuse.sdk.ad.rendering.splashad.MobileFuseSplashAdActivity" configChanges="0x000004B0" hardwareAccelerated="true">
+    </activity>
+    <activity name="com.smaato.sdk.ng.consent.UserConsentActivity">
+    </activity>
+    <activity name="com.smaato.sdk.ng.interstitial.activity.MraidInterstitialActivity" screenOrientation="3" configChanges="0x00000D80" resizeableActivity="true">
+    </activity>
+    <activity name="com.smaato.sdk.ng.interstitial.activity.VastInterstitialActivity" screenOrientation="3" configChanges="0x00000D80" resizeableActivity="true">
+    </activity>
+    <activity name="com.smaato.sdk.ng.rewarded.activity.MraidRewardedActivity" screenOrientation="3" configChanges="0x00000D80" resizeableActivity="true">
+    </activity>
+    <activity name="com.smaato.sdk.ng.rewarded.activity.VastRewardedActivity" screenOrientation="3" configChanges="0x00000D80" resizeableActivity="true">
+    </activity>
+    <activity name="com.smaato.sdk.ng.contentinfo.AdFeedbackActivity" exported="false" configChanges="0x000005A0">
+    </activity>
+    <activity theme="@0x7F140135" name="com.smaato.sdk.ng.utils.browser.BrowserActivity" exported="false" configChanges="0x00000DA0">
+    </activity>
+    <service name="androidx.room.MultiInstanceInvalidationService" exported="false" directBootAware="true">
+    </service>
+    <activity name="com.fyber.inneractive.sdk.activities.InneractiveInternalBrowserActivity" screenOrientation="13" configChanges="0x00000DA0" hardwareAccelerated="true">
+    </activity>
+    <activity theme="@0x01030007" name="com.fyber.inneractive.sdk.activities.InneractiveFullscreenAdActivity" configChanges="0x00000DA0" hardwareAccelerated="true">
+    </activity>
+    <activity theme="@0x01030007" name="com.fyber.inneractive.sdk.activities.InneractiveRichMediaVideoPlayerActivityCore" configChanges="0x00000DA0" hardwareAccelerated="true">
+    </activity>
+    <activity theme="@0x01030010" name="com.fyber.inneractive.sdk.activities.InternalStoreWebpageActivity" excludeFromRecents="true" screenOrientation="4" configChanges="0x00000DA0">
+    </activity>
+    <activity name="com.fyber.inneractive.sdk.activities.FyberReportAdActivity" screenOrientation="13" configChanges="0x00000DA0" hardwareAccelerated="true">
+    </activity>
+    <activity theme="@0x01030006" name="com.ironsource.sdk.controller.ControllerActivity" configChanges="0x00000480" hardwareAccelerated="true">
+    </activity>
+    <activity theme="@0x01030010" name="com.ironsource.sdk.controller.InterstitialActivity" configChanges="0x00000480" hardwareAccelerated="true">
+    </activity>
+    <activity theme="@0x01030010" name="com.ironsource.sdk.controller.OpenUrlActivity" configChanges="0x00000480" hardwareAccelerated="true">
+    </activity>
+    <activity theme="@0x01030010" name="com.unity3d.ironsourceads.internal.services.InlineStoreActivity" configChanges="0x00000480" hardwareAccelerated="true">
+    </activity>
+    <activity theme="@0x01030006" name="com.ironsource.mediationsdk.testSuite.TestSuiteActivity" exported="false" configChanges="0x00000480" hardwareAccelerated="true">
+      <meta-data name="android.webkit.WebView.EnableSafeBrowsing" value="true">
+      </meta-data>
+    </activity>
+    <provider name="com.ironsource.lifecycle.IronsourceLifecycleProvider" exported="false" authorities="com.studioadept.launchpad.IronsourceLifecycleProvider">
+    </provider>
+    <provider name="com.ironsource.lifecycle.LevelPlayActivityLifecycleProvider" exported="false" authorities="com.studioadept.launchpad.LevelPlayActivityLifecycleProvider">
+    </provider>
+    <activity theme="@0x7F1402FF" name="com.google.android.play.core.common.PlayCoreDialogWrapperActivity" exported="false" stateNotNeeded="true">
+    </activity>
+    <activity theme="@0x01030005" name="sg.bigo.ads.ad.splash.AdSplashActivity" screenOrientation="1">
+    </activity>
+    <activity theme="@0x01030005" name="sg.bigo.ads.ad.splash.LandscapeAdSplashActivity" screenOrientation="0">
+    </activity>
+    <provider name="sg.bigo.ads.controller.provider.BigoAdsProvider" exported="false" authorities="com.studioadept.launchpad.BigoAdsProvider">
+    </provider>
+    <activity name="sg.bigo.ads.controller.form.AdFormActivity" windowSoftInputMode="0x00000020">
+    </activity>
+    <activity theme="@0x010300F0" name="sg.bigo.ads.api.AdActivity" screenOrientation="1" configChanges="0x00000480" windowSoftInputMode="0x00000003">
+    </activity>
+    <activity theme="@0x7F140131" name="sg.bigo.ads.api.PopupAdActivity" screenOrientation="1" configChanges="0x00000480" windowSoftInputMode="0x00000003">
+    </activity>
+    <activity theme="@0x01030075" name="sg.bigo.ads.api.LandingStyleableActivity" screenOrientation="3" configChanges="0x00000480" windowSoftInputMode="0x00000003">
+    </activity>
+    <activity theme="@0x010300F0" name="sg.bigo.ads.api.LandscapeAdActivity" screenOrientation="0" configChanges="0x00000480" windowSoftInputMode="0x00000003">
+    </activity>
+    <activity theme="@0x010300F0" name="sg.bigo.ads.api.CompanionAdActivity" screenOrientation="1" configChanges="0x00000480" windowSoftInputMode="0x00000003">
+    </activity>
+    <activity theme="@0x010300F0" name="sg.bigo.ads.api.LandscapeCompanionAdActivity" screenOrientation="0" configChanges="0x00000480" windowSoftInputMode="0x00000003">
+    </activity>
+    <activity theme="@0x01030007" name="sg.bigo.ads.core.mraid.MraidVideoActivity" screenOrientation="1" configChanges="0x000004A0">
+    </activity>
+    <provider name="com.mbridge.msdk.config.component.status.MBComponentLifecycleProvider" exported="false" authorities="com.studioadept.launchpad.mbcomponentlifcycleprovider">
+    </provider>
+    <activity theme="@0x01030010" name="com.mbridge.msdk.config.activity.MBRewardVideoActivity" exported="false" configChanges="0x40000FB4">
+    </activity>
+    <activity theme="@0x7F14052A" name="com.mbridge.msdk.activity.MBCommonActivity" exported="false" configChanges="0x00000090">
+    </activity>
+    <activity name="com.mbridge.msdk.out.LoadingActivity">
+    </activity>
+    <activity theme="@0x01030010" name="com.mbridge.msdk.reward.player.MBRewardVideoActivity" configChanges="0x000004A0">
+    </activity>
+    <receiver name="com.mbridge.msdk.foundation.same.broadcast.NetWorkChangeReceiver" exported="true">
+      <intent-filter>
+        <action name="android.net.conn.CONNECTIVITY_CHANGE">
+        </action>
+      </intent-filter>
+    </receiver>
+    <activity name="net.pubnative.lite.sdk.consent.UserConsentActivity">
+    </activity>
+    <activity name="net.pubnative.lite.sdk.interstitial.activity.MraidInterstitialActivity" screenOrientation="3" configChanges="0x00000D80" resizeableActivity="true">
+    </activity>
+    <activity name="net.pubnative.lite.sdk.interstitial.activity.VastInterstitialActivity" screenOrientation="3" configChanges="0x00000D80" resizeableActivity="true">
+    </activity>
+    <activity name="net.pubnative.lite.sdk.rewarded.activity.MraidRewardedActivity" screenOrientation="3" configChanges="0x00000D80" resizeableActivity="true">
+    </activity>
+    <activity name="net.pubnative.lite.sdk.rewarded.activity.VastRewardedActivity" screenOrientation="3" configChanges="0x00000D80" resizeableActivity="true">
+    </activity>
+    <activity name="net.pubnative.lite.sdk.contentinfo.AdFeedbackActivity" exported="false" configChanges="0x000005A0">
+    </activity>
+    <activity theme="@0x7F140135" name="net.pubnative.lite.sdk.utils.browser.BrowserActivity" exported="false" configChanges="0x00000DA0">
+    </activity>
+    <activity theme="@0x7F140190" name="com.ogury.ad.interstitial.ui.InterstitialActivity" exported="false" configChanges="0x00000480">
+    </activity>
+    <activity theme="@0x7F140190" name="com.ogury.ad.interstitial.ui.InterstitialAndroid8TransparentActivity" exported="false" configChanges="0x00000480">
+    </activity>
+    <activity theme="@0x7F14018F" name="com.ogury.ad.interstitial.ui.InterstitialAndroid8RotableActivity" exported="false" configChanges="0x00000480">
+    </activity>
+    <receiver name="com.ogury.core.internal.LogEnablerReceiver" enabled="true" exported="true">
+      <intent-filter>
+        <action name="com.ogury.sdk.intent.ENABLE_LOGS">
+        </action>
+      </intent-filter>
+    </receiver>
+    <activity name="com.pairip.licensecheck.LicenseActivity" exported="false">
+    </activity>
+    <meta-data name="com.android.vending.splits.required" value="true">
+    </meta-data>
+    <meta-data name="com.android.stamp.source" value="https://play.google.com/store">
+    </meta-data>
+    <meta-data name="com.android.stamp.type" value="STAMP_TYPE_DISTRIBUTION_APK">
+    </meta-data>
+    <meta-data name="com.android.vending.splits" resource="@0x7F160007">
+    </meta-data>
+    <meta-data name="com.android.vending.derived.apk.id" value="3">
+    </meta-data>
+  </application>
+</manifest>

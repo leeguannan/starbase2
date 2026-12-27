@@ -1,0 +1,105 @@
+/* UI VARIANT 1 · MARQUEE (proposal 2026-10-22, round 2: "too bloated and too casual: keep the same level of detail and
+   similar corner radii; the ticket-looking button is a nice accent"). Depth 1 of 3: the look only.
+   Every box keeps its place, height, radius and font (Chakra Petch / JetBrains Mono, caps, the same letter spacing); only
+   the materials change, from a server rack to a cinema foyer:
+   - Keys: warm charcoal faces with a dark lip (the KEYCAPS build, re-tinted), brass gold where the game had teal
+     (the open tab, the VENUE key, the avatar ring, savings bars, the goal line).
+   - Every price key is a TICKET STUB: a small half-round notch in each short side; a locked card's UNLOCK sits on the stub
+     behind a perforation. The CLAIM key of the popups is a ticket too.
+   - Bookings fill with gold seats instead of green boxes; NEW tags in velvet red.
+   Override sheet only: loads after index.html's <style>; never touches the variables the scene reads at boot (--ink*,
+   --line*, --out, --teal ...), so the board looks exactly as now. The ui-kit screens pick up the --k-* keys.
+   Colours: every colour below is a palette variable; this block is BRASS, and palettes/*.css (loaded after this sheet,
+   and after 2 / 3) redefine the same variables for the other palettes. */
+:root {
+  /* accent (the game's teal): face, its lip, the ink on it, its rim on dark, a soft fill, the flash, the lit nav slot */
+  --m-acc: #e9b949; --m-acc-lip: #8c6516; --m-acc-ink: #241800; --m-acc-rim: #6e5522;
+  --m-acc-soft: rgba(233, 185, 73, 0.16); --m-acc-flash: #fff0c8; --m-acc-bg: #15110a;
+  --m-red: #e0405a; --m-red-ink: #fff;   /* NEW tags */
+  --m-title: #f3ebe0;   /* the venue name */
+  --m-line: #241e1c; --m-line-2: #352c29; --m-ink-3: #7a6f69;
+  --m-panel: #0d0b0a; --m-plate: rgba(13, 11, 10, 0.94); --m-seat: #241e1c; --m-seat-cur: #3a301f;
+  --k-face: linear-gradient(180deg, #221d1c, #1b1716); --k-rim: #322a27; --k-lip: #0d0a0a; --k-hi: inset 0 1px 0 rgba(255, 236, 214, 0.05);
+  --k-off: #2b2422; --k-off-lip: #130f0e;
+  --k-go-face: linear-gradient(180deg, #1a221b, #151b16); --k-go-rim: #27432f; --k-go-lip: #07100a; --k-go-key-lip: #1f7d49;
+  --k-tl-face: linear-gradient(180deg, #2a2215, #221b11); --k-tl-rim: #4d3d1d; --k-tl-lip: #0f0b05; --k-tl-key-lip: var(--m-acc-lip);
+  /* a ticket stub: a 4 px half-round bite out of each short side (mask; the key's lip is drawn inside it) */
+  --m-stub: radial-gradient(circle 4px at 0 50%, transparent 3.6px, #000 4px) left / 51% 100% no-repeat,
+            radial-gradient(circle 4px at 100% 50%, transparent 3.6px, #000 4px) right / 51% 100% no-repeat;
+  --m-stub-lg: radial-gradient(circle 7px at 0 50%, transparent 6.6px, #000 7px) left / 51% 100% no-repeat,
+               radial-gradient(circle 7px at 100% 50%, transparent 6.6px, #000 7px) right / 51% 100% no-repeat;
+}
+
+/* ---------- HUD ---------- */
+#hud { border-bottom-color: var(--m-line); }
+.avatar { border-color: var(--m-acc-rim); color: var(--m-acc); background: var(--k-tl-face); box-shadow: 0 2px 0 var(--k-tl-lip), var(--k-hi); }
+.who-bench svg { color: var(--m-acc); }
+.hud-m .rig { color: var(--m-title); }
+
+/* x2 INCOME */
+#adBoost .ab-c { border-color: var(--m-acc); color: var(--m-acc); background: var(--k-tl-face); }
+#adBoost .ab-x, #adBoost .ab-l { color: var(--m-acc); }
+
+/* ---------- bookings: gold seats filling ---------- */
+#jobs { border-top-color: var(--m-line); }
+.jb-h .jn { color: var(--m-acc); }
+.jb-grid i { box-shadow: inset 0 0 0 1px var(--m-line-2); }
+.jb-grid i b { background: var(--m-acc); }
+.jb-grid i.f { box-shadow: inset 0 0 0 1px var(--m-acc-lip); }
+.jb-grid i.cur { box-shadow: inset 0 0 0 1px var(--m-acc); }
+.jb-grid i b::after { background: var(--m-acc-flash); }
+.jb-grid i.nt::before { background: var(--m-ink-3); }
+
+/* ---------- status + goal ---------- */
+#statusBar { border-top-color: var(--m-line); }
+#statusSep { background: var(--m-line-2); }
+#goalTag.ready, #goalTag.tip { background: var(--m-acc); color: var(--m-acc-ink); }
+#goalLine { background: var(--m-acc); }
+
+/* ---------- tabs: the open one brass ---------- */
+.tab.on { background: var(--m-acc); color: var(--m-acc-ink); box-shadow: inset 0 -1px 0 var(--m-acc-lip), inset 0 1px 0 rgba(255, 255, 255, 0.3); }
+.tab::after { background: var(--m-acc); }
+.tab .tnew { background: var(--m-red); color: var(--m-red-ink); }
+.tab .dot.new { background: var(--m-red); }
+.tab.on .dot.can { background: #155c30; }
+.tab.on .dot.hot { background: #7a2a06; }
+.tab.on .dot.new { background: #7a1022; }
+
+/* ---------- cards ---------- */
+.c-name .uc { color: var(--m-acc); }
+.card.qgoal .c-name::before { background: var(--m-acc); }
+.card .ribbon.newr { background: var(--m-red); color: var(--m-red-ink); }
+/* the price key: a ticket stub (lip inside the mask: a 2 px darker band along its foot) */
+.c-price { -webkit-mask: var(--m-stub); mask: var(--m-stub); box-shadow: inset 0 -2px 0 var(--k-off-lip), var(--k-hi); }
+.card:active .c-price { box-shadow: inset 0 -1px 0 var(--k-off-lip); }
+.card.can .c-price, .card.lockd.can .c-price { box-shadow: inset 0 -2px 0 var(--k-go-key-lip), inset 0 1px 0 rgba(255, 255, 255, 0.3); }
+.card.can:active .c-price { box-shadow: inset 0 -1px 0 var(--k-go-key-lip); }
+.card.max .c-price { -webkit-mask: none; mask: none; }
+/* UNLOCK on the stub, the price on the ticket, a perforation between them */
+.c-price .pk { align-self: stretch; display: flex; align-items: center; margin-right: 7px; padding-right: 7px; border-right: 1px dashed currentColor; opacity: 0.8; }
+.c-prog { -webkit-mask: var(--m-stub); mask: var(--m-stub); }
+.c-prog i { background: var(--m-acc-soft); box-shadow: inset 0 -2px 0 var(--m-acc); }
+.card.lockd .c-price { box-shadow: inset 0 0 0 1px var(--line-2); }
+.card.lockd.can.early .c-price { box-shadow: inset 0 -2px 0 var(--k-off-lip); }
+/* MOVE UP / goal cards: brass instead of teal */
+.card.goal { background: var(--k-tl-face); box-shadow: 0 3px 0 var(--k-tl-lip), var(--k-hi), inset 0 0 0 1px var(--k-tl-rim); }
+.card.goal .c-price { box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.5); }
+.card.goal.can .c-price { background: var(--m-acc); color: var(--m-acc-ink); box-shadow: inset 0 -2px 0 var(--m-acc-lip), inset 0 1px 0 rgba(255, 255, 255, 0.3); }
+.card.goal.reach:not(.can) { box-shadow: 0 3px 0 var(--k-tl-lip), inset 0 0 0 1.5px var(--m-acc); }
+
+/* ---------- nav ---------- */
+#nav { border-top-color: var(--m-line); }
+.nav-item.on { color: var(--m-acc); background: var(--m-acc-bg); }
+.nav-item.on::before { background: var(--m-acc); }
+.nav-item .ndot.done { background: var(--m-acc); }
+.nav-item.main { color: var(--m-acc); }
+.nav-item.main.on { color: var(--m-acc-ink); }
+.nav-item.main.on::after { background: var(--m-acc); box-shadow: 0 3px 0 var(--m-acc-lip), inset 0 1px 0 rgba(255, 255, 255, 0.3); }
+@keyframes navarr { 0%, 100% { color: #5d666f; transform: none; } 30% { color: var(--m-acc); transform: translateY(-3px); } }
+
+/* ---------- popups ---------- */
+#popup .pop { background: var(--m-panel); border-color: var(--m-acc); }
+.pop-cta { -webkit-mask: var(--m-stub-lg); mask: var(--m-stub-lg); box-shadow: inset 0 -3px 0 var(--k-go-key-lip), inset 0 1px 0 rgba(255, 255, 255, 0.3); }
+.pop-cta:active { box-shadow: inset 0 -1px 0 var(--k-go-key-lip); }
+.oc-modal { border-color: var(--m-line-2); }
+.oc-btn.teal { color: var(--m-acc); }

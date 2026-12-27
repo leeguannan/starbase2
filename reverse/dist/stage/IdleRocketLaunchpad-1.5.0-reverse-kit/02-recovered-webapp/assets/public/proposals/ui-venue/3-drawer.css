@@ -1,0 +1,84 @@
+@import url('https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700&display=swap');
+/* UI VARIANT 3 · SHOWTIME DRAWER (proposal 2026-10-22, round 2). Depth 3 of 3: loads AFTER 1-marquee.css (its look), with
+   3-drawer.js (behaviour). Same detail and radii as the game; the board is the screen and the cards come up when asked:
+   - The cards live in a drawer, shut by default: under the board there are only the bookings row, a handle, the stage tabs
+     and the nav. A tap on a tab opens the drawer on that stage (the camera pans there); a tap on the open tab or the
+     handle shuts it. The board is ~640 px of 844 shut (466 now), ~510 open.
+   - Status + goal float on the board's bottom edge (they talk about the board), in a 6 px-radius plate.
+   - Each tab gets a small line icon in its stage's colour (ticket, big wheel, popcorn, bag), drawn like the nav icons.
+   - Barlow Condensed for the words (cinema signage), JetBrains Mono numbers; bookings as one 4 px row of seats. */
+:root {
+  --font-display: 'Barlow Condensed', 'Chakra Petch', ui-sans-serif, system-ui, sans-serif;
+  --st-gate: #ff9a4a; --st-attraction: #4fd8ff; --st-food: #ffd24a; --st-extra: #b99bff; --st-other: #8fe3b8;
+}
+
+/* ---------- HUD ---------- */
+#hud { border-bottom-color: transparent; }
+.hud-m .rig { font-size: 14px; letter-spacing: 0.2em; }
+.hud-m .lbl { font-size: 10px; letter-spacing: 0.14em; }
+.who-bench .bl { font-size: 9.5px; }
+
+/* ---------- bookings: one row of seats ---------- */
+#jobs { height: 30px; padding: 5px 12px 0; border-top: 0; }
+.jb-h { font-size: 12.5px !important; }
+.jb-h .jr .u { font-size: 10px; }
+.jb-h::before { bottom: -10px; }
+.jb-grid { margin-top: 4px; grid-template-columns: none; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); grid-template-rows: 4px; grid-auto-rows: 4px; gap: 2px; }
+.jb-grid i { border-radius: 1px; box-shadow: none; background: var(--m-seat); }
+.jb-grid i.f, .jb-grid i.cur { box-shadow: none; }
+.jb-grid i b { inset: 0; border-radius: 1px; }
+.jb-grid i.cur { background: var(--m-seat-cur); }
+.jb-grid i.nt::before { left: -2px; top: -2px; bottom: -2px; width: 1px; }
+
+/* ---------- status + goal: a plate on the board's bottom edge (3-drawer.js moves #statusBar into #sim) ---------- */
+#sim > #statusBar { position: absolute; z-index: 4; left: 8px; right: 8px; bottom: 6px; height: 30px; padding: 0 9px 0 6px; border: 0; border-radius: 6px;
+  background: var(--m-plate); box-shadow: inset 0 0 0 1px var(--m-line-2), 0 4px 12px rgba(0, 0, 0, 0.6); overflow: hidden; }
+#statusBar .pill { font-size: 9.5px; letter-spacing: 0.06em; }
+#statusBar .pill::after { inset: -6px -4px -6px -6px; }
+#goalBtn::after { top: -6px; bottom: -6px; }
+#goalTag { font-size: 10px; }
+#goalText { font-size: 13.5px; letter-spacing: 0.03em; } #goalText.tip { font-size: 13px; letter-spacing: 0.01em; }
+#goalLine { left: 6px; right: 6px; height: 1.5px; }
+
+/* ---------- the drawer: handle, tabs, cards, nav ---------- */
+#v3Grab { position: relative; flex: 0 0 auto; height: 16px; margin-top: 4px; padding: 0; border: 0; border-radius: 10px 10px 0 0; background: var(--m-panel);
+  box-shadow: inset 0 1px 0 var(--m-line-2), 0 -8px 18px rgba(0, 0, 0, 0.7); display: grid; place-items: center; }
+#v3Grab i { display: block; width: 30px; height: 3px; border-radius: 2px; background: var(--m-line-2); transition: background 0.15s; }
+#v3Grab:active i { background: var(--m-acc); }
+#v3Grab::after { content: ''; position: absolute; left: 0; right: 0; top: -12px; bottom: 0; }
+#tabs { margin: 0; padding: 0 12px; height: 47px; background: var(--m-panel); }
+.tab { --sc: var(--st-other); display: flex; align-items: center; justify-content: center; gap: 5px; padding: 0 4px; font-size: 13px; letter-spacing: 0.14em; }
+#tabs.dense .tab { font-size: 12.5px; letter-spacing: 0.08em; gap: 4px; }
+.tab[data-tab="gate"] { --sc: var(--st-gate); } .tab[data-tab="attraction"] { --sc: var(--st-attraction); }
+.tab[data-tab="food"] { --sc: var(--st-food); } .tab[data-tab="extra"] { --sc: var(--st-extra); }
+.tab::before { content: ''; flex: none; width: 15px; height: 15px; margin-top: -1px; background: var(--sc);
+  -webkit-mask: var(--ic) center / contain no-repeat; mask: var(--ic) center / contain no-repeat;
+  --ic: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='1.8' stroke-linejoin='round'%3E%3Cpath d='M12 3l2.7 5.6 6.1.8-4.5 4.2 1.2 6.1L12 16.8l-5.5 2.9 1.2-6.1-4.5-4.2 6.1-.8z'/%3E%3C/svg%3E"); }
+.tab.ghost::before { display: none; }
+/* gate: a ticket */
+.tab[data-tab="gate"]::before { --ic: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='1.8' stroke-linejoin='round'%3E%3Cpath d='M3.5 7h17v3a2 2 0 0 0 0 4v3h-17v-3a2 2 0 0 0 0-4z'/%3E%3Cpath d='M15 7.5v1.6M15 11.2v1.6M15 14.9v1.6' stroke-linecap='round'/%3E%3C/svg%3E"); }
+/* attraction: a big wheel */
+.tab[data-tab="attraction"]::before { --ic: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='12' cy='10' r='6.8'/%3E%3Cpath d='M12 3.2v13.6M5.2 10h13.6M7.2 5.2l9.6 9.6M16.8 5.2l-9.6 9.6M8.5 21 12 10l3.5 11M7 21h10'/%3E%3C/svg%3E"); }
+/* food: a popcorn box */
+.tab[data-tab="food"]::before { --ic: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 9h14l-1.8 12H6.8z'/%3E%3Cpath d='M10 9l.5 12M14 9l-.5 12'/%3E%3Cpath d='M6.2 9a2.3 2.3 0 0 1 2.6-3.4 3 3 0 0 1 5.4-.5 2.4 2.4 0 0 1 3.6 3.9'/%3E%3C/svg%3E"); }
+/* the 4th stage (shop / souvenirs): a bag, as the nav's SHOP */
+.tab[data-tab="extra"]::before { --ic: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 8h14l-1.2 12H6.2z'/%3E%3Cpath d='M9 8V6.5a3 3 0 0 1 6 0V8'/%3E%3C/svg%3E"); }
+.tab.on::before { background: var(--m-acc-ink); }
+/* shut: no tab is "pressed in", the open stage keeps a brass underline */
+#app.v3-shut .tab.on { border-top: 0; background: var(--k-face); color: var(--ink-2); box-shadow: inset 0 -3px 0 var(--k-lip), var(--k-hi), inset 0 0 0 1px var(--k-rim), inset 0 -5px 0 -3px var(--m-acc); }
+#app.v3-shut .tab.on::before { background: var(--sc); }
+#app.v3-shut .tab.on .dot.can { background: var(--out); } #app.v3-shut .tab.on .dot.hot { background: var(--hot); } #app.v3-shut .tab.on .dot.new { background: var(--m-red); }
+
+#cards { background: var(--m-panel); }
+#app.v3-shut #cards { height: 0; padding-top: 0; padding-bottom: 0; overflow: hidden; }
+#app.v3-shut #cards > * { visibility: hidden; }
+#app:not(.v3-shut) #cards > * { animation: v3up 0.2s cubic-bezier(0.2, 0.8, 0.3, 1) both; }
+#app:not(.v3-shut) #cards > :nth-child(2) { animation-delay: 0.025s; } #app:not(.v3-shut) #cards > :nth-child(3) { animation-delay: 0.05s; }
+@keyframes v3up { from { opacity: 0; transform: translateY(10px); } }
+#app.v3-shut #tabs { padding-bottom: 8px; height: 55px; }
+#nav { border-top-color: var(--m-line); background: var(--m-panel); }
+.c-price .pk { font-family: var(--font-display); font-size: 11px; letter-spacing: 0.12em; }
+.c-name { font-size: 13px; letter-spacing: 0.08em; }
+.c-unit { font-size: 11.5px; letter-spacing: 0.02em; }
+.c-ben { font-size: 12.5px; }
+.card .ribbon { font-size: 8.5px; }

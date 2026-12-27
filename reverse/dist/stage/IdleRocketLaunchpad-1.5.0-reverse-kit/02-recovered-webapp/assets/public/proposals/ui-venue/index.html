@@ -1,0 +1,91 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Venue UI Variants</title>
+<!-- Venue UI proposals (2026-10-22, round 2: the game's own density and radii, a cinema look, ticket-stub price keys;
+     round 3: Marquee in more colours, the second row picks the palette for any depth, ?p=crimson|neon|royal|silver|midnight):
+     one look at three depths of change, over the live game in a phone frame. 1 is the look (1-marquee.css); 2 and 3 load it
+     and add their own sheet. 1 and 2 swap in place (same rig state across NOW / 1 / 2); 3 also runs 3-drawer.js (it moves
+     #statusBar and adds the drawer handle), so leaving 3 reloads the game. Needs http (same-origin
+     iframe): open through tools/serve.mjs (http://localhost:5178/proposals/ui-venue/), not file://. ?v=1|2|3 picks one. -->
+<style>
+  :root { color-scheme: dark; --bg: #0d0b0c; --ink: #f3ece6; --ink-2: #b3a79f; --line: #33292a; --gold: #ffc847; }
+  html, body { margin: 0; height: 100%; background: var(--bg); color: var(--ink); font: 600 13px/1.4 system-ui, sans-serif; }
+  body { display: flex; flex-direction: column; align-items: center; gap: 12px; padding: 12px 16px 16px; box-sizing: border-box; }
+  .bar { display: flex; gap: 6px; flex-wrap: wrap; justify-content: center; }
+  .bar button { height: 36px; padding: 0 14px; border-radius: 18px; border: 1px solid var(--line); background: #1a1516; color: var(--ink-2); font: 700 12px/1 system-ui; letter-spacing: 0.04em; cursor: pointer; }
+  .bar button.on { background: var(--gold); border-color: var(--gold); color: #2b1a00; }
+  .bar.pal button { height: 28px; padding: 0 11px; font-size: 11px; }
+  .bar.pal button.on { background: transparent; color: var(--gold); }
+  .bar.pal.off { visibility: hidden; }
+  .note { max-width: 420px; min-height: 4.2em; text-align: center; color: var(--ink-2); font-weight: 500; }
+  .note b { color: var(--ink); }
+  .phone { flex: 1 1 auto; width: min(390px, 100%); max-height: 844px; min-height: 560px; border: 1px solid var(--line); border-radius: 18px; overflow: hidden; background: #000; }
+  .phone iframe { display: block; width: 100%; height: 100%; border: 0; }
+</style>
+</head>
+<body>
+  <div class="bar" id="bar">
+    <button data-k="">NOW</button>
+    <button data-k="1">1 · MARQUEE</button>
+    <button data-k="2">2 · COUNTER</button>
+    <button data-k="3">3 · DRAWER</button>
+  </div>
+  <div class="bar pal" id="pal">
+    <button data-p="">BRASS</button>
+    <button data-p="crimson">CRIMSON</button>
+    <button data-p="neon">NEON</button>
+    <button data-p="royal">ROYAL</button>
+    <button data-p="silver">SILVER</button>
+    <button data-p="midnight">MIDNIGHT</button>
+  </div>
+  <div class="note" id="note"></div>
+  <div class="phone"><iframe id="game" src="../../index.html" title="Idle Tycoon"></iframe></div>
+<script>
+const V = {
+  '': { css: [], js: '', note: 'The game as built: MARQUEE in BRASS is in index.html since 2026-10-22 (1 adds nothing over it; the palettes still re-tint it).' },
+  1: { css: ['1-marquee.css'], js: '', note: '<b>Depth 1: the look only.</b> Same boxes, sizes, radii and fonts. A cinema palette instead of teal (pick one below); every price key is a ticket stub (UNLOCK on the stub, behind a perforation); bookings fill with seats in the accent colour.' },
+  2: { css: ['1-marquee.css', '2-counter.css'], js: '', note: '<b>Depth 2: + layout, CSS only.</b> Board +40 px: bookings become one row of seats, the controls sit on one counter panel, tabs / cards / nav at the game\'s compact sizes. Words in Barlow Condensed (cinema signage).' },
+  3: { css: ['1-marquee.css', '3-drawer.css'], js: '3-drawer.js', note: '<b>Depth 3: + behaviour.</b> The cards live in a drawer: shut, the board gets ~624 px of 844 (466 now). Tap a tab to open it, the open tab or the handle to shut it. Status sits on the board; tabs get stage icons.' },
+};
+// the Marquee colour palettes (palettes/*.css redefine 1-marquee.css's colour variables; '' is its own BRASS)
+const PALS = ['', 'crimson', 'neon', 'royal', 'silver', 'midnight'];
+const frame = document.getElementById('game'), bar = document.getElementById('bar'), note = document.getElementById('note'), pal = document.getElementById('pal');
+const q = new URLSearchParams(location.search);
+let cur = q.get('v') || '', curP = q.get('p') || '';
+if (!(cur in V)) cur = '';
+if (!PALS.includes(curP)) curP = '';
+let ranJs = false;   // 3-drawer.js changed the DOM: only a reload undoes it
+function apply() {
+  for (const b of bar.children) b.classList.toggle('on', b.dataset.k === cur);
+  for (const b of pal.children) b.classList.toggle('on', b.dataset.p === curP);
+  pal.classList.toggle('off', !cur);
+  note.innerHTML = V[cur].note;
+  const u = new URL(location.href);
+  if (cur) u.searchParams.set('v', cur); else u.searchParams.delete('v');
+  if (curP) u.searchParams.set('p', curP); else u.searchParams.delete('p');
+  history.replaceState(null, '', u);
+  let d; try { d = frame.contentDocument; } catch (e) { d = null; }
+  if (!d || !d.head || d.readyState !== 'complete') return;
+  if (ranJs && !V[cur].js) { ranJs = false; frame.contentWindow.location.reload(); return; }
+  d.querySelectorAll('link.uiVariant').forEach((l) => l.remove());
+  for (const f of V[cur].css.concat(cur && curP ? ['palettes/' + curP + '.css'] : [])) {
+    const l = d.createElement('link'); l.rel = 'stylesheet'; l.className = 'uiVariant'; l.href = new URL(f, location.href).href; d.head.appendChild(l);
+  }
+  if (V[cur].js && !ranJs) {
+    ranJs = true;
+    const s = d.createElement('script'); s.src = new URL(V[cur].js, location.href).href; d.head.appendChild(s);
+  }
+  // tab labels are measured once per render: re-fit them for the new fonts once they load
+  const w = frame.contentWindow;
+  d.fonts.ready.then(() => setTimeout(() => { try { if (w.fitTabLabels && w.GS && w.GS.tabStrip) w.fitTabLabels(); } catch (e) {} }, 60));
+}
+bar.addEventListener('click', (e) => { const b = e.target.closest('button'); if (!b) return; cur = b.dataset.k; apply(); });
+pal.addEventListener('click', (e) => { const b = e.target.closest('button'); if (!b) return; curP = b.dataset.p; apply(); });
+frame.addEventListener('load', () => { ranJs = false; apply(); });
+apply();
+</script>
+</body>
+</html>

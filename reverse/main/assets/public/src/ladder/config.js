@@ -1,0 +1,1 @@
+"use strict";(function(){const e=typeof OCG<"u"?OCG:globalThis.OCG=globalThis.OCG||{};e.LADDER={steps:[{sku:"ladder_1",name:"ORBIT SUPPLY",value:3,gems:1700,packs:10,legendary:2},{sku:"ladder_2",name:"DEEP SPACE SUPPLY",value:4,gems:3500,packs:30,legendary:12}],hours:72,shows:2,restHours:12,delayMin:10,gemsBelow:150,waitHours:12}})();

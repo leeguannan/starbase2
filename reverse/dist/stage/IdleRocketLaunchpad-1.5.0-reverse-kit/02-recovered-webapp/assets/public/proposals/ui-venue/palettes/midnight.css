@@ -1,0 +1,14 @@
+/* MARQUEE palette: MIDNIGHT · a night-blue theatre with champagne gold: navy-tinted keys, a pale gold accent, NEW tags in red.
+   Loads after 1-marquee.css (and 2-counter.css / 3-drawer.css); only redefines 1-marquee.css's colour variables. */
+:root {
+  --m-acc: #f0c867; --m-acc-lip: #8a6a22; --m-acc-ink: #221800; --m-acc-rim: #6b5a2c;
+  --m-acc-soft: rgba(240, 200, 103, 0.16); --m-acc-flash: #fff1c9; --m-acc-bg: #0d1220;
+  --m-red: #ff4f64; --m-red-ink: #fff;
+  --m-title: #eef1f8;
+  --m-line: #1a2030; --m-line-2: #29324a; --m-ink-3: #6c7590;
+  --m-panel: #090c15; --m-plate: rgba(9, 12, 21, 0.94); --m-seat: #1b2235; --m-seat-cur: #3a3524;
+  --k-face: linear-gradient(180deg, #1b2131, #161b29); --k-rim: #2a3249; --k-lip: #06080e; --k-hi: inset 0 1px 0 rgba(225, 235, 255, 0.05);
+  --k-off: #232a3c; --k-off-lip: #0d1019;
+  --k-go-face: linear-gradient(180deg, #16231e, #121c18); --k-go-rim: #26443a; --k-go-lip: #06100c;
+  --k-tl-face: linear-gradient(180deg, #262418, #1f1d14); --k-tl-rim: #4e4426; --k-tl-lip: #0b0a06;
+}

@@ -1,0 +1,14 @@
+/* MARQUEE palette: ROYAL · a plum velvet curtain: plum-tinted keys, a lilac accent, NEW tags in brass.
+   Loads after 1-marquee.css (and 2-counter.css / 3-drawer.css); only redefines 1-marquee.css's colour variables. */
+:root {
+  --m-acc: #b48cff; --m-acc-lip: #5b3a99; --m-acc-ink: #1b0b35; --m-acc-rim: #5b4385;
+  --m-acc-soft: rgba(180, 140, 255, 0.17); --m-acc-flash: #e9dcff; --m-acc-bg: #110b1a;
+  --m-red: #e3b24a; --m-red-ink: #241800;
+  --m-title: #f1ecf8;
+  --m-line: #221c2a; --m-line-2: #352c41; --m-ink-3: #776e86;
+  --m-panel: #0c0a10; --m-plate: rgba(12, 10, 16, 0.94); --m-seat: #251e2e; --m-seat-cur: #3a2c52;
+  --k-face: linear-gradient(180deg, #221c2b, #1b1622); --k-rim: #342b3f; --k-lip: #0a080d; --k-hi: inset 0 1px 0 rgba(240, 230, 255, 0.05);
+  --k-off: #2b2433; --k-off-lip: #120e16;
+  --k-go-face: linear-gradient(180deg, #1a221c, #151b17); --k-go-rim: #27432f; --k-go-lip: #07100a;
+  --k-tl-face: linear-gradient(180deg, #221a33, #1b1529); --k-tl-rim: #45346b; --k-tl-lip: #0b0811;
+}

@@ -1,0 +1,998 @@
+{
+ "rarity": {
+  "common": {
+   "id": "common",
+   "label": "COMMON",
+   "color": "#b9c4ce",
+   "crew0": 0.05,
+   "crew1": 0.01,
+   "tag0": 0.03,
+   "tag1": 0.006,
+   "disc0": 0.0,
+   "disc1": 0.0,
+   "coll": 0.002,
+   "dupGems": 1
+  },
+  "rare": {
+   "id": "rare",
+   "label": "RARE",
+   "color": "#5b9dff",
+   "crew0": 0.1,
+   "crew1": 0.019,
+   "tag0": 0.065,
+   "tag1": 0.012,
+   "disc0": 0.0,
+   "disc1": 0.0,
+   "coll": 0.004,
+   "dupGems": 2
+  },
+  "epic": {
+   "id": "epic",
+   "label": "EPIC",
+   "color": "#b583ff",
+   "crew0": 0.12,
+   "crew1": 0.02,
+   "tag0": 0.08,
+   "tag1": 0.013,
+   "disc0": 0.04,
+   "disc1": 0.004,
+   "coll": 0.008,
+   "dupGems": 5
+  },
+  "legendary": {
+   "id": "legendary",
+   "label": "LEGENDARY",
+   "color": "#f2c94c",
+   "crew0": 0.18,
+   "crew1": 0.03,
+   "tag0": 0.12,
+   "tag1": 0.018,
+   "disc0": 0.08,
+   "disc1": 0.007,
+   "coll": 0.016,
+   "dupGems": 10
+  }
+ },
+ "bon": [
+  {
+   "lv": 0,
+   "bp": 0,
+   "dept": 0,
+   "night": 0.0,
+   "nightMin": 0,
+   "build": 0.0,
+   "stamp": 0
+  },
+  {
+   "lv": 1,
+   "bp": 1,
+   "dept": 1,
+   "night": 0.0,
+   "nightMin": 0,
+   "build": 0.0,
+   "stamp": 1
+  },
+  {
+   "lv": 2,
+   "bp": 1,
+   "dept": 1,
+   "night": 0.03,
+   "nightMin": 15,
+   "build": 0.03,
+   "stamp": 1
+  },
+  {
+   "lv": 3,
+   "bp": 1,
+   "dept": 1,
+   "night": 0.06,
+   "nightMin": 30,
+   "build": 0.06,
+   "stamp": 1
+  }
+ ],
+ "perks": {
+  "cr-volkova": {
+   "key": "coreRoom",
+   "label": "BAY +2"
+  },
+  "cr-zielinska": {
+   "key": "clockCap",
+   "label": "PAYS +10%"
+  },
+  "cr-achebe": {
+   "key": "memStall",
+   "label": "BUILD +20%"
+  },
+  "cr-takahashi": {
+   "key": "halfThrottle",
+   "label": "LAUNCH +20%"
+  },
+  "cr-kowalczyk": {
+   "key": "psuCap",
+   "label": "RECOVERY +15%"
+  },
+  "cr-okoro": {
+   "key": "noDrops",
+   "label": "CATCH +5%"
+  }
+ },
+ "sys": {
+  "cores": {
+   "role": "FLIGHT DIRECTOR",
+   "roles": "FLIGHT DIRECTORS",
+   "stat": "ALL SPEED",
+   "how": "Flight directors speed up every timer on the site."
+  },
+  "clock": {
+   "role": "BROKER",
+   "roles": "BROKERS",
+   "stat": "PAYOUTS",
+   "how": "Every payout is a little bigger."
+  },
+  "memory": {
+   "role": "ENGINEER",
+   "roles": "ENGINEERS",
+   "stat": "BUILD SPEED",
+   "how": "Engineers build rockets faster."
+  },
+  "cooling": {
+   "role": "LAUNCH TECH",
+   "roles": "LAUNCH TECHS",
+   "stat": "COUNTDOWN",
+   "how": "Launch techs run the countdown faster."
+  },
+  "power": {
+   "role": "RECOVERY DIVER",
+   "roles": "RECOVERY DIVERS",
+   "stat": "RECOVERY",
+   "how": "Divers get more out of every booster caught."
+  },
+  "uplink": {
+   "role": "CARGO HANDLER",
+   "roles": "CARGO HANDLERS",
+   "stat": "CARGO",
+   "how": "Handlers make cargo faster."
+  }
+ },
+ "tags": [
+  "ROOKIE",
+  "HEAVY",
+  "VETERAN",
+  "NIGHT",
+  "TEST",
+  "GROUND",
+  "COMMS",
+  "GLOBAL",
+  "DEEP",
+  "ELITE",
+  "CLASSIFIED"
+ ],
+ "pe": {
+  "pixelpal": [
+   "ROOKIE",
+   "GROUND"
+  ],
+  "lexa": [
+   "VETERAN",
+   "CLASSIFIED"
+  ],
+  "nova": [
+   "NIGHT",
+   "ROOKIE"
+  ],
+  "mediq": [
+   "DEEP",
+   "VETERAN"
+  ],
+  "orbitbank": [
+   "ELITE",
+   "GROUND"
+  ],
+  "rovewise": [
+   "TEST",
+   "ROOKIE"
+  ],
+  "chirpwell": [
+   "GROUND",
+   "NIGHT"
+  ],
+  "archiva": [
+   "VETERAN",
+   "COMMS"
+  ],
+  "patchbay": [
+   "HEAVY",
+   "CLASSIFIED"
+  ],
+  "civicgrid": [
+   "GLOBAL",
+   "ROOKIE"
+  ],
+  "helphive": [
+   "TEST",
+   "ELITE"
+  ],
+  "quillbridge": [
+   "NIGHT",
+   "VETERAN"
+  ],
+  "antfarm": [
+   "TEST",
+   "HEAVY"
+  ],
+  "mixwell": [
+   "GLOBAL",
+   "GROUND"
+  ],
+  "deepharbor": [
+   "CLASSIFIED",
+   "DEEP"
+  ],
+  "routemule": [
+   "VETERAN",
+   "GLOBAL"
+  ],
+  "blipchat": [
+   "ROOKIE",
+   "GROUND"
+  ],
+  "casevault": [
+   "ELITE",
+   "COMMS"
+  ],
+  "manuforge": [
+   "DEEP",
+   "VETERAN"
+  ],
+  "skydispatch": [
+   "TEST",
+   "GROUND"
+  ],
+  "tidemark": [
+   "DEEP",
+   "COMMS"
+  ],
+  "desklight": [
+   "ROOKIE",
+   "HEAVY"
+  ],
+  "reelcast": [
+   "COMMS",
+   "NIGHT"
+  ],
+  "noctua": [
+   "COMMS",
+   "CLASSIFIED"
+  ],
+  "verdant": [
+   "CLASSIFIED",
+   "GLOBAL"
+  ],
+  "quickcart": [
+   "NIGHT",
+   "GROUND"
+  ],
+  "ticketly": [
+   "ROOKIE",
+   "GROUND"
+  ],
+  "vidcap": [
+   "COMMS",
+   "GROUND"
+  ],
+  "codeforge": [
+   "HEAVY",
+   "GROUND"
+  ],
+  "aerolink": [
+   "TEST",
+   "ROOKIE"
+  ],
+  "dailywire": [
+   "VETERAN",
+   "GLOBAL"
+  ],
+  "helixbio": [
+   "DEEP",
+   "VETERAN"
+  ],
+  "lumenly": [
+   "COMMS",
+   "NIGHT"
+  ],
+  "tessera": [
+   "COMMS",
+   "CLASSIFIED"
+  ],
+  "atlasgo": [
+   "TEST",
+   "ROOKIE"
+  ],
+  "quanta": [
+   "ELITE",
+   "CLASSIFIED"
+  ],
+  "civicone": [
+   "ROOKIE",
+   "GLOBAL"
+  ],
+  "tutorly": [
+   "CLASSIFIED",
+   "DEEP"
+  ],
+  "orionlab": [
+   "CLASSIFIED",
+   "HEAVY"
+  ],
+  "kestrel": [
+   "COMMS",
+   "DEEP"
+  ],
+  "meridian": [
+   "COMMS",
+   "TEST"
+  ],
+  "novahealth": [
+   "DEEP",
+   "GROUND"
+  ],
+  "ledgerly": [
+   "ELITE",
+   "VETERAN"
+  ],
+  "pixelforge": [
+   "NIGHT",
+   "ROOKIE"
+  ],
+  "clausewise": [
+   "VETERAN",
+   "CLASSIFIED"
+  ],
+  "signalops": [
+   "HEAVY",
+   "GROUND"
+  ],
+  "halcyon": [
+   "ROOKIE",
+   "NIGHT"
+  ],
+  "polaris": [
+   "GROUND",
+   "GLOBAL"
+  ],
+  "sentinel": [
+   "HEAVY",
+   "CLASSIFIED"
+  ]
+ },
+ "md": {
+  "mynah-8b kestrel-flash wrench-7b loom-13b ledger-13b babel-12b prism-11b heron-14b sage-14b courier-8b glint-12b ember-7b owl-9b cantor-20b": 1,
+  "mynah-70b wrench-34b loom-70b ledger-70b babel-72b prism-90b heron-70b sage-120b courier-70b owl-70b kestrel-turbo scribe-110b": 2,
+  "monolith zenith helix vanguard panorama sovereign": 3
+ },
+ "crew": [
+  {
+   "slug": "okafor",
+   "name": "VERA NOVAK",
+   "sys": "cores",
+   "r": 0,
+   "tags": [
+    "VETERAN",
+    "ELITE"
+   ],
+   "bio": "Calls a go before you ask."
+  },
+  {
+   "slug": "petersen",
+   "name": "OTTO BRANDT",
+   "sys": "cores",
+   "r": 0,
+   "tags": [
+    "VETERAN",
+    "GROUND"
+   ],
+   "bio": "Has never missed a window."
+  },
+  {
+   "slug": "nguyen",
+   "name": "MAI TRAN",
+   "sys": "cores",
+   "r": 0,
+   "tags": [
+    "HEAVY",
+    "GLOBAL"
+   ],
+   "bio": "Runs three consoles at once."
+  },
+  {
+   "slug": "iyer",
+   "name": "ASHA MENON",
+   "sys": "cores",
+   "r": 0,
+   "tags": [
+    "VETERAN",
+    "NIGHT"
+   ],
+   "bio": "Reads telemetry like a book."
+  },
+  {
+   "slug": "tanaka",
+   "name": "KEN ODA",
+   "sys": "cores",
+   "r": 1,
+   "tags": [
+    "TEST",
+    "CLASSIFIED"
+   ],
+   "bio": "Holds the count with one finger."
+  },
+  {
+   "slug": "abara",
+   "name": "ZED ABARA",
+   "sys": "cores",
+   "r": 1,
+   "tags": [
+    "HEAVY",
+    "DEEP"
+   ],
+   "bio": "Turns a scrub into a launch."
+  },
+  {
+   "slug": "lindqvist",
+   "name": "INGRID HOLM",
+   "sys": "cores",
+   "r": 1,
+   "tags": [
+    "NIGHT",
+    "GLOBAL"
+   ],
+   "bio": "Calm on every channel."
+  },
+  {
+   "slug": "nowak",
+   "name": "PIOTR LASKA",
+   "sys": "cores",
+   "r": 2,
+   "tags": [
+    "HEAVY",
+    "COMMS"
+   ],
+   "bio": "Keeps the whole site on the clock."
+  },
+  {
+   "slug": "morales",
+   "name": "DIEGO RUIZ",
+   "sys": "cores",
+   "r": 2,
+   "tags": [
+    "DEEP",
+    "GROUND"
+   ],
+   "bio": "Twenty launches, not one late."
+  },
+  {
+   "slug": "volkova",
+   "name": "NADIA VOLK",
+   "sys": "cores",
+   "r": 3,
+   "tags": [
+    "NIGHT",
+    "VETERAN",
+    "ROOKIE"
+   ],
+   "bio": "The voice every crew trusts."
+  },
+  {
+   "slug": "carter",
+   "name": "MILES CARTER",
+   "sys": "clock",
+   "r": 0,
+   "tags": [
+    "COMMS",
+    "ELITE"
+   ],
+   "bio": "Sells a seat on every flight."
+  },
+  {
+   "slug": "sato",
+   "name": "YUKI SATO",
+   "sys": "clock",
+   "r": 0,
+   "tags": [
+    "ELITE",
+    "GLOBAL"
+   ],
+   "bio": "Gets paid before the rocket lands."
+  },
+  {
+   "slug": "rossi",
+   "name": "LUCA ROSSI",
+   "sys": "clock",
+   "r": 0,
+   "tags": [
+    "ELITE",
+    "ROOKIE"
+   ],
+   "bio": "Knows what every payload is worth."
+  },
+  {
+   "slug": "mensah",
+   "name": "KOFI MENSAH",
+   "sys": "clock",
+   "r": 0,
+   "tags": [
+    "TEST",
+    "ROOKIE"
+   ],
+   "bio": "Signs a client between launches."
+  },
+  {
+   "slug": "kapoor",
+   "name": "PRIYA KAPOOR",
+   "sys": "clock",
+   "r": 1,
+   "tags": [
+    "COMMS",
+    "NIGHT"
+   ],
+   "bio": "Doubles the bid in one call."
+  },
+  {
+   "slug": "halvorsen",
+   "name": "ERIK HALVOR",
+   "sys": "clock",
+   "r": 1,
+   "tags": [
+    "VETERAN",
+    "CLASSIFIED"
+   ],
+   "bio": "Prices orbit by the gram."
+  },
+  {
+   "slug": "dubois",
+   "name": "CLAIRE DUBOIS",
+   "sys": "clock",
+   "r": 2,
+   "tags": [
+    "COMMS",
+    "HEAVY"
+   ],
+   "bio": "Makes every launch a headline."
+  },
+  {
+   "slug": "liu",
+   "name": "WEI LIU",
+   "sys": "clock",
+   "r": 2,
+   "tags": [
+    "ELITE",
+    "DEEP"
+   ],
+   "bio": "Fills the manifest a month out."
+  },
+  {
+   "slug": "zielinska",
+   "name": "OLA ZIELINSKA",
+   "sys": "clock",
+   "r": 3,
+   "tags": [
+    "ROOKIE",
+    "GROUND",
+    "TEST"
+   ],
+   "bio": "Could sell a ticket to the Moon."
+  },
+  {
+   "slug": "hassan",
+   "name": "SAMI HASSAN",
+   "sys": "memory",
+   "r": 0,
+   "tags": [
+    "NIGHT",
+    "HEAVY"
+   ],
+   "bio": "Welds a stage before lunch."
+  },
+  {
+   "slug": "silva",
+   "name": "ANA SILVA",
+   "sys": "memory",
+   "r": 0,
+   "tags": [
+    "VETERAN",
+    "GLOBAL"
+   ],
+   "bio": "Never drops a bolt."
+  },
+  {
+   "slug": "obrien",
+   "name": "LIAM OBRIEN",
+   "sys": "memory",
+   "r": 0,
+   "tags": [
+    "ROOKIE",
+    "GROUND"
+   ],
+   "bio": "Keeps the line moving."
+  },
+  {
+   "slug": "zhang",
+   "name": "LI ZHANG",
+   "sys": "memory",
+   "r": 0,
+   "tags": [
+    "ELITE",
+    "NIGHT"
+   ],
+   "bio": "Knows every part number."
+  },
+  {
+   "slug": "mbaye",
+   "name": "AMADOU MBAYE",
+   "sys": "memory",
+   "r": 1,
+   "tags": [
+    "TEST",
+    "COMMS"
+   ],
+   "bio": "Runs two bays at once."
+  },
+  {
+   "slug": "fischer",
+   "name": "LENA FISCHER",
+   "sys": "memory",
+   "r": 1,
+   "tags": [
+    "ROOKIE",
+    "CLASSIFIED"
+   ],
+   "bio": "Stacks a rocket in an hour."
+  },
+  {
+   "slug": "park",
+   "name": "JUN PARK",
+   "sys": "memory",
+   "r": 2,
+   "tags": [
+    "GLOBAL",
+    "CLASSIFIED"
+   ],
+   "bio": "Never lets the line jam."
+  },
+  {
+   "slug": "kovac",
+   "name": "IVA KOVAC",
+   "sys": "memory",
+   "r": 2,
+   "tags": [
+    "GROUND",
+    "DEEP"
+   ],
+   "bio": "Has the whole blueprint in her head."
+  },
+  {
+   "slug": "achebe",
+   "name": "OBI ACHEBE",
+   "sys": "memory",
+   "r": 3,
+   "tags": [
+    "ELITE",
+    "VETERAN",
+    "COMMS"
+   ],
+   "bio": "Builds rockets like a river flows."
+  },
+  {
+   "slug": "jensen",
+   "name": "NILS JENSEN",
+   "sys": "cooling",
+   "r": 0,
+   "tags": [
+    "VETERAN",
+    "COMMS"
+   ],
+   "bio": "T minus ten, nine, done."
+  },
+  {
+   "slug": "alsayed",
+   "name": "RAMI ALSAYED",
+   "sys": "cooling",
+   "r": 0,
+   "tags": [
+    "GROUND",
+    "TEST"
+   ],
+   "bio": "Fuels with both hands."
+  },
+  {
+   "slug": "roux",
+   "name": "ELISE ROUX",
+   "sys": "cooling",
+   "r": 0,
+   "tags": [
+    "ROOKIE",
+    "NIGHT"
+   ],
+   "bio": "Opens the valves on the second."
+  },
+  {
+   "slug": "ogundipe",
+   "name": "TAYO OGUNDIPE",
+   "sys": "cooling",
+   "r": 0,
+   "tags": [
+    "ELITE",
+    "GROUND"
+   ],
+   "bio": "A nod, and it flies."
+  },
+  {
+   "slug": "yamada",
+   "name": "HANA YAMADA",
+   "sys": "cooling",
+   "r": 1,
+   "tags": [
+    "DEEP",
+    "NIGHT"
+   ],
+   "bio": "Clears the pad in a minute."
+  },
+  {
+   "slug": "moreno",
+   "name": "SOFIA MORENO",
+   "sys": "cooling",
+   "r": 1,
+   "tags": [
+    "CLASSIFIED",
+    "HEAVY"
+   ],
+   "bio": "Spots a leak at ten paces."
+  },
+  {
+   "slug": "naidoo",
+   "name": "THABO NAIDOO",
+   "sys": "cooling",
+   "r": 1,
+   "tags": [
+    "GLOBAL",
+    "NIGHT"
+   ],
+   "bio": "Runs two pads. Go from both."
+  },
+  {
+   "slug": "eriksson",
+   "name": "FREJA ERIKS",
+   "sys": "cooling",
+   "r": 2,
+   "tags": [
+    "COMMS",
+    "TEST"
+   ],
+   "bio": "Never holds the count."
+  },
+  {
+   "slug": "wojcik",
+   "name": "MAREK WOJCIK",
+   "sys": "cooling",
+   "r": 2,
+   "tags": [
+    "DEEP",
+    "CLASSIFIED"
+   ],
+   "bio": "Calm at ignition."
+  },
+  {
+   "slug": "takahashi",
+   "name": "REI TAKAHASHI",
+   "sys": "cooling",
+   "r": 3,
+   "tags": [
+    "NIGHT",
+    "GLOBAL",
+    "VETERAN"
+   ],
+   "bio": "The count moves when she nods."
+  },
+  {
+   "slug": "muller",
+   "name": "JONAS MULLER",
+   "sys": "power",
+   "r": 0,
+   "tags": [
+    "ELITE",
+    "ROOKIE"
+   ],
+   "bio": "Back from the sea with every bolt."
+  },
+  {
+   "slug": "adeyemi",
+   "name": "SADE ADEYEMI",
+   "sys": "power",
+   "r": 0,
+   "tags": [
+    "GROUND",
+    "COMMS"
+   ],
+   "bio": "Knows every booster by name."
+  },
+  {
+   "slug": "garcia",
+   "name": "MARCO GARCIA",
+   "sys": "power",
+   "r": 0,
+   "tags": [
+    "GROUND",
+    "ROOKIE"
+   ],
+   "bio": "First in the water, every time."
+  },
+  {
+   "slug": "berg",
+   "name": "ASTRID BERG",
+   "sys": "power",
+   "r": 0,
+   "tags": [
+    "GROUND",
+    "CLASSIFIED"
+   ],
+   "bio": "Tows a booster home in a storm."
+  },
+  {
+   "slug": "chatterjee",
+   "name": "RAVI CHATTERJEE",
+   "sys": "power",
+   "r": 1,
+   "tags": [
+    "VETERAN",
+    "COMMS"
+   ],
+   "bio": "Turns scrap into spares."
+  },
+  {
+   "slug": "petrov",
+   "name": "IGOR PETROV",
+   "sys": "power",
+   "r": 1,
+   "tags": [
+    "GLOBAL",
+    "NIGHT"
+   ],
+   "bio": "Dives deeper than the rest."
+  },
+  {
+   "slug": "falana",
+   "name": "BISI FALANA",
+   "sys": "power",
+   "r": 2,
+   "tags": [
+    "HEAVY",
+    "TEST"
+   ],
+   "bio": "Saves the engines first."
+  },
+  {
+   "slug": "nakamura",
+   "name": "SHO NAKAMURA",
+   "sys": "power",
+   "r": 2,
+   "tags": [
+    "ELITE",
+    "DEEP"
+   ],
+   "bio": "Reads the waves like a map."
+  },
+  {
+   "slug": "kowalczyk",
+   "name": "ANNA KOWAL",
+   "sys": "power",
+   "r": 3,
+   "tags": [
+    "ROOKIE",
+    "VETERAN",
+    "TEST"
+   ],
+   "bio": "The diver the fleet asks for."
+  },
+  {
+   "slug": "kim",
+   "name": "MINJI KIM",
+   "sys": "uplink",
+   "r": 0,
+   "tags": [
+    "COMMS",
+    "TEST"
+   ],
+   "bio": "Packs a crate in a blink."
+  },
+  {
+   "slug": "holm",
+   "name": "DAG HOLM",
+   "sys": "uplink",
+   "r": 0,
+   "tags": [
+    "ROOKIE",
+    "GROUND"
+   ],
+   "bio": "Never loses a crate."
+  },
+  {
+   "slug": "osei",
+   "name": "KWAME OSEI",
+   "sys": "uplink",
+   "r": 0,
+   "tags": [
+    "CLASSIFIED",
+    "TEST"
+   ],
+   "bio": "Opens a second line without asking."
+  },
+  {
+   "slug": "rao",
+   "name": "NEHA RAO",
+   "sys": "uplink",
+   "r": 0,
+   "tags": [
+    "HEAVY",
+    "COMMS"
+   ],
+   "bio": "Labels, seals, loads."
+  },
+  {
+   "slug": "cohen",
+   "name": "NOA COHEN",
+   "sys": "uplink",
+   "r": 1,
+   "tags": [
+    "GLOBAL",
+    "ROOKIE"
+   ],
+   "bio": "Runs the busiest dock on the coast."
+  },
+  {
+   "slug": "ndiaye",
+   "name": "AWA NDIAYE",
+   "sys": "uplink",
+   "r": 1,
+   "tags": [
+    "VETERAN",
+    "DEEP"
+   ],
+   "bio": "Never needs to count twice."
+  },
+  {
+   "slug": "isaksen",
+   "name": "SVEN ISAKSEN",
+   "sys": "uplink",
+   "r": 2,
+   "tags": [
+    "NIGHT",
+    "VETERAN"
+   ],
+   "bio": "Sends a whole warehouse your way."
+  },
+  {
+   "slug": "marquez",
+   "name": "LUZ MARQUEZ",
+   "sys": "uplink",
+   "r": 2,
+   "tags": [
+    "ELITE",
+    "NIGHT"
+   ],
+   "bio": "Packs a satellite with care."
+  },
+  {
+   "slug": "okoro",
+   "name": "EMEKA OKORO",
+   "sys": "uplink",
+   "r": 3,
+   "tags": [
+    "ELITE",
+    "GROUND",
+    "GLOBAL"
+   ],
+   "bio": "A million crates through one door."
+  }
+ ]
+}

@@ -1,0 +1,90 @@
+/* UI SKIN B · CONTROL TRAY (proposal, 2026-10-08): the controls live on their own layer.
+   Everything you press (goal strip, tabs, cards, nav) sits on one lighter slate tray with rounded top corners, like a phone
+   sheet pulled up over the rig. The rig stays pure black + neon; the tray is matte and filled, so the split between "the
+   machine" and "my controls" is one clear edge. Cards are flat filled tiles, prices are pill buttons (green = buy now).
+   Override sheet only: loads after index.html's <style>, changes no layout height (cards 106 / row 128 / tabs 47). */
+:root {
+  --tr-bg: #11161c; --tr-edge: #2c3540; --tr-tile: #1d242d; --tr-tile-hi: #252e38; --tr-well: #0a0d11;
+  --tr-pill: #2c353f; --tr-go: #46e08a; --tr-go-ink: #00230f;
+}
+
+/* ---------- the tray ---------- */
+#statusBar { background: var(--tr-bg); border-top: 0; border-radius: 18px 18px 0 0; box-shadow: inset 0 1px 0 var(--tr-edge); }
+#statusBar::before { border-radius: 18px 18px 0 0; }
+#jobs { border-bottom: 0; }
+#tabs { margin: 0; padding: 0 12px; background: var(--tr-bg); }
+#cards { background: var(--tr-bg); }
+#nav { background: var(--tr-bg); border-top: 1px solid #1c232b; }
+
+/* ---------- upgrade cards: filled tiles, a pill button at the bottom ---------- */
+.card {
+  border: 0; border-radius: 12px; background: var(--tr-tile);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.05), 0 2px 0 rgba(0, 0, 0, 0.35);
+  transition: transform 0.09s, background-color 0.09s;
+}
+.card:active { transform: scale(0.96); background: var(--tr-tile-hi); }
+.card .c-body { padding: 8px 9px 0; }
+.c-lv { color: var(--ink-3); }
+.c-price {
+  margin: 0 7px 7px; height: 26px; border: 0; border-radius: 13px; background: var(--tr-pill); color: var(--ink-2);
+  font-weight: 600;
+}
+.card.can { border: 0; background: var(--tr-tile); }
+.card.can .c-price, .card.lockd.can .c-price, .card.goal.can .c-price { border: 0; background: var(--tr-go); color: var(--tr-go-ink); font-weight: 700; }
+.card.max .c-price { background: transparent; color: var(--ink-3); box-shadow: inset 0 0 0 1px var(--tr-pill); }
+/* savings bar: the pill fills up from the left while you save (the text stays on top) */
+.c-prog { left: 7px; right: 7px; bottom: 7px; height: 26px; border-radius: 13px; z-index: 1; background: transparent; pointer-events: none; }
+.c-prog i { background: rgba(99, 211, 220, 0.22); }
+.c-price .pk { margin-right: 4px; letter-spacing: 0.08em; }
+/* locked: an empty, dashed slot cut into the tray */
+.card.lockd { border: 1.5px dashed #3a4450; background: var(--tr-well); box-shadow: none; }
+.card.lockd .c-price { background: transparent; color: var(--ink-3); box-shadow: inset 0 0 0 1px #2c353f; }
+.card.lockd .c-price .pk { color: var(--ink-3); }
+.card.lockd.bn:not(.can) { border-style: solid; border-color: #3a4450; }
+.card.lockd.can { border: 0; background: var(--tr-tile); box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.05); }
+.card.lockd.can .c-price .pk { color: var(--tr-go-ink); }
+.card.lockd.can.early { background: var(--tr-tile); }
+.card.lockd.can.early .c-price { background: var(--tr-pill); color: var(--ink); }
+.card.lockd.can.early .c-price .pk { color: var(--ink-2); }
+/* MOVE UP: a teal tile; the footer is a progress well until it is FREE */
+.card.goal { border: 0; background: #14282c; }
+.card.goal .c-price { background: var(--tr-well); color: var(--teal); }
+.card.goal.can { background: #14282c; }
+.card.goal.can .c-price { background: var(--teal); color: #00161a; }
+.card.goal.reach:not(.can) { border: 0; box-shadow: inset 0 0 0 1.5px var(--teal); }
+.card.bn::before { top: 0; left: 12px; right: 12px; height: 2px; }
+.card .ribbon { border-radius: 8px; }
+.card .ribbon.bnr { background: var(--tr-bg); border-radius: 3px; }
+.card::after { border-radius: 15px; }
+
+/* ---------- tabs: a segmented control set into the tray ---------- */
+#tabs { gap: 7px; }
+.tabgrp { border: 0; border-radius: 12px; background: var(--tr-well); padding: 4px; gap: 4px; }
+.tab { border: 0; border-radius: 9px; color: var(--ink-3); }
+.tab:first-child { border-left: 0; }
+.tab.on { background: var(--teal); color: #00161a; box-shadow: 0 1px 3px rgba(0, 0, 0, 0.5); }
+.tab::after { border-radius: 9px; }
+.tab.ghost { background: transparent; }
+.ucyc { border: 0; border-radius: 12px; background: var(--tr-tile); box-shadow: inset 0 0 0 1.5px #28545b; }
+
+/* ---------- status strip ---------- */
+#statusBar .pill { border-radius: 9px; }
+
+/* ---------- nav: part of the tray; the open screen gets a teal pill behind its icon ---------- */
+.nav-item { color: var(--ink-3); }
+.nav-item.on { background: transparent; }
+.nav-item.on::before { display: none; }
+.nav-item.main::after { inset: 5px 8px; border: 0; border-radius: 14px; background: var(--tr-tile); box-shadow: inset 0 0 0 1.5px #28545b; }
+.nav-item.main.on::after { background: var(--teal); box-shadow: none; }
+
+/* ---------- buttons over the scene: same tray material, so they read as controls, not parts ---------- */
+.avatar { border: 0; background: var(--tr-tile); box-shadow: inset 0 0 0 1.5px #28545b; }
+#adBoost { padding: 0 10px 0 0; border-radius: 18px; background: var(--tr-bg); box-shadow: inset 0 0 0 1px var(--tr-edge), 0 2px 6px rgba(0, 0, 0, 0.6); }
+#adBoost .ab-c { border: 0; background: var(--teal); color: #00161a; }
+#adBoost.on .ab-c { background: var(--out); color: #00230f; }
+#adBoost .ab-t { text-shadow: none; }
+
+@media (max-height: 740px) {
+  .c-price { height: 24px; margin-bottom: 6px; }
+  .c-prog { bottom: 6px; height: 24px; }
+}

@@ -1,0 +1,149 @@
+/* UI SKIN C · ARCADE (proposal, 2026-10-08): casual-game controls, loud on purpose.
+   Each upgrade card is a colour-coded game card: the system's colour (the same hue as its station in the rig: CLOCK orange,
+   PSU yellow, COOLING cyan, MEMORY violet, UPLINK blue, CORES green) washes its top, an icon sits before its name, and the
+   price is a glossy candy button with a lip; an affordable button breathes a soft glow (opacity only, one layer per card).
+   Nothing in the rig is filled or glossy, so nothing in the rig can be mistaken for a button.
+   Override sheet only: loads after index.html's <style>, changes no layout height (cards 106 / row 128 / tabs 47). */
+:root {
+  --ic-cores: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect x='6' y='6' width='12' height='12' rx='2'/%3E%3Crect x='9.5' y='9.5' width='5' height='5' rx='1' fill='%23000'/%3E%3Cpath d='M9 2.5v3M15 2.5v3M9 18.5v3M15 18.5v3M2.5 9h3M2.5 15h3M18.5 9h3M18.5 15h3'/%3E%3C/svg%3E");
+  --ic-clock: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M2 12c2.5-7 5-7 7.5 0s5 7 7.5 0 3-5 5-3'/%3E%3C/svg%3E");
+  --ic-cooling: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='12' cy='12' r='2'/%3E%3Cpath d='M12 10c-1-4 0-7 3-7 2 0 2 3-1 6M14 12c4-1 7 0 7 3 0 2-3 2-6-1M12 14c1 4 0 7-3 7-2 0-2-3 1-6M10 12c-4 1-7 0-7-3 0-2 3-2 6 1'/%3E%3C/svg%3E");
+  --ic-power: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M13.5 2 4.5 13.5h6.5L10 22l9-11.5h-6.5z' fill='%23000'/%3E%3C/svg%3E");
+  --ic-uplink: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M12 3v11M7 9.5l5 5 5-5M4.5 20h15'/%3E%3C/svg%3E");
+  --ic-memory: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect x='3' y='6.5' width='18' height='10' rx='1.5'/%3E%3Cpath d='M7 16.5v3M10.3 16.5v3M13.7 16.5v3M17 16.5v3M7 9.5v4M11 9.5v4M15 9.5v4'/%3E%3C/svg%3E");
+  --ic-unit: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect x='4' y='4' width='16' height='16' rx='3.5'/%3E%3Cpath d='M12 8.5v7M8.5 12h7'/%3E%3C/svg%3E");
+  --ic-moveUp: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 13.5l6-6 6 6M6 19.5l6-6 6 6'/%3E%3C/svg%3E");
+  --ic-lock: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect x='5' y='10.5' width='14' height='10' rx='2' fill='%23000'/%3E%3Cpath d='M8 10.5V8a4 4 0 0 1 8 0v2.5'/%3E%3C/svg%3E");
+  --ar-face: #141920; --ar-rim: rgba(255, 255, 255, 0.09);
+  --ar-go-1: #8dffc0; --ar-go-2: #3fe086; --ar-go-3: #20b866; --ar-go-lip: #0f6e3a;
+  --ar-off-1: #4a5461; --ar-off-2: #353d47; --ar-off-lip: #1c2128;
+  --ar-tl-1: #9df3f8; --ar-tl-2: #5fd2db; --ar-tl-3: #34aeb8; --ar-tl-lip: #17666d;
+}
+/* the system colours (unknown / later-site cards fall back to slate) */
+.card { --cc: #7d8996; --cw: rgba(125, 137, 150, 0.22); }
+#card-cores, #card-gpuNext, #card-hallRow { --cc: #46e08a; --cw: rgba(70, 224, 138, 0.26); --ic: var(--ic-cores); }
+#card-clock { --cc: #ff8a3d; --cw: rgba(255, 122, 46, 0.30); --ic: var(--ic-clock); }
+#card-cooling { --cc: #4fd8ff; --cw: rgba(79, 216, 255, 0.26); --ic: var(--ic-cooling); }
+#card-power { --cc: #ffe066; --cw: rgba(255, 224, 102, 0.24); --ic: var(--ic-power); }
+#card-uplink { --cc: #6aa7ff; --cw: rgba(91, 157, 255, 0.30); --ic: var(--ic-uplink); }
+#card-memory { --cc: #b49aff; --cw: rgba(169, 139, 255, 0.30); --ic: var(--ic-memory); }
+#card-unit { --cc: #63d3dc; --cw: rgba(99, 211, 220, 0.26); --ic: var(--ic-unit); }
+#card-moveUp { --cc: #63d3dc; --cw: rgba(99, 211, 220, 0.30); --ic: var(--ic-moveUp); }
+
+/* ---------- upgrade cards ---------- */
+.card {
+  border: 0; border-radius: 14px;
+  background: linear-gradient(180deg, var(--cw) 0%, rgba(0, 0, 0, 0) 58%), var(--ar-face);
+  box-shadow: inset 0 0 0 1.5px var(--ar-rim), inset 0 2px 0 rgba(255, 255, 255, 0.07), 0 4px 0 #090b0e;
+  transition: transform 0.08s;
+}
+.card:active { transform: translateY(2px) scale(0.97); }
+.card .c-body { padding: 7px 8px 0; }
+.c-name { gap: 4px; }
+.c-name::after { content: ''; order: -1; flex: 0 0 auto; width: 13px; height: 13px; background: var(--cc); -webkit-mask: var(--ic) center / contain no-repeat; mask: var(--ic) center / contain no-repeat; }
+.card:not([id]) .c-name::after, .card.lockd .c-name::after { display: none; }
+.c-name .uc { color: var(--cc); }
+.c-lv { color: var(--ink-2); }
+.c-delta .now { color: var(--ink); }
+.c-price {
+  position: relative; margin: 0 6px 7px; height: 27px; border: 0; border-radius: 10px; color: #b7c0ca; font-weight: 700;
+  background: linear-gradient(180deg, var(--ar-off-1) 0%, var(--ar-off-2) 52%, #2c333c 53%, #2a3139 100%);
+  box-shadow: 0 3px 0 var(--ar-off-lip), inset 0 1px 0 rgba(255, 255, 255, 0.18);
+  text-shadow: 0 1px 0 rgba(0, 0, 0, 0.5);
+}
+.card.can { border: 0; background: linear-gradient(180deg, var(--cw) 0%, rgba(0, 0, 0, 0) 58%), var(--ar-face); }
+.card.can .c-price, .card.lockd.can .c-price, .card.goal.can .c-price {
+  border: 0; color: #fff; text-shadow: 0 1px 0 #0b6a35, 0 0 6px rgba(0, 60, 25, 0.6);
+  background: linear-gradient(180deg, var(--ar-go-1) 0%, var(--ar-go-2) 50%, var(--ar-go-3) 51%, #1fae5f 100%);
+  box-shadow: 0 3px 0 var(--ar-go-lip), inset 0 1px 0 rgba(255, 255, 255, 0.6);
+}
+/* the breathing glow: a pseudo layer under the button, only its opacity animates */
+.card.can .c-price::after { content: ''; position: absolute; inset: -3px; z-index: -1; border-radius: 13px; box-shadow: 0 0 12px 2px rgba(70, 224, 138, 0.55); opacity: 0; animation: arglow 1.6s ease-in-out infinite; will-change: opacity; pointer-events: none; }
+.card.can .c-price { z-index: 0; }
+@keyframes arglow { 50% { opacity: 1; } }
+.card:active .c-price { transform: translateY(2px); box-shadow: 0 1px 0 var(--ar-off-lip); }
+.card.can:active .c-price { box-shadow: 0 1px 0 var(--ar-go-lip), inset 0 1px 0 rgba(255, 255, 255, 0.6); }
+.card.max .c-price { background: transparent; box-shadow: inset 0 0 0 1.5px var(--ar-rim); color: var(--cc); text-shadow: none; }
+/* savings bar: fills the price button from the left */
+.c-prog { left: 6px; right: 6px; bottom: 7px; height: 27px; border-radius: 10px; z-index: 1; background: transparent; pointer-events: none; }
+.c-prog i { background: linear-gradient(180deg, rgba(141, 255, 192, 0.30), rgba(32, 184, 102, 0.30)); box-shadow: inset -2px 0 0 var(--ar-go-2); }
+/* locked: a face-down card, a padlock stamped in its corner */
+.card.lockd { border: 0; background: repeating-linear-gradient(135deg, #10141a 0 7px, #0c1014 7px 14px); box-shadow: inset 0 0 0 1.5px rgba(255, 255, 255, 0.07), 0 4px 0 #07090b; }
+.card.lockd::before { content: ''; position: absolute; right: 8px; top: 8px; width: 14px; height: 14px; background: var(--cc); opacity: 0.85; -webkit-mask: var(--ic) center / contain no-repeat; mask: var(--ic) center / contain no-repeat; }
+.card.lockd.bn::before { right: 8px; left: auto; top: 8px; height: 14px; border-radius: 0; background: var(--cc); }
+.card.lockd .c-name { color: var(--ink); }
+.card.lockd .c-price .pk { opacity: 0.8; }
+.c-price .pk { margin-right: 4px; letter-spacing: 0.08em; }
+.card.lockd.bn:not(.can) { box-shadow: inset 0 0 0 1.5px var(--hot), 0 4px 0 #07090b; }
+.card.lockd.can { background: linear-gradient(180deg, var(--cw) 0%, rgba(0, 0, 0, 0) 58%), var(--ar-face); }
+.card.lockd.can.early { background: linear-gradient(180deg, var(--cw) 0%, rgba(0, 0, 0, 0) 58%), var(--ar-face); }
+.card.lockd.can.early .c-price { background: linear-gradient(180deg, var(--ar-off-1) 0%, var(--ar-off-2) 52%, #2c333c 53%, #2a3139 100%); box-shadow: 0 3px 0 var(--ar-off-lip), inset 0 1px 0 rgba(255, 255, 255, 0.18); color: #fff; text-shadow: 0 1px 0 rgba(0, 0, 0, 0.5); }
+.card.lockd.can.early .c-price::after { display: none; }
+/* MOVE UP: the big teal goal card, its button candy-teal once FREE */
+.card.goal { border: 0; background: linear-gradient(160deg, rgba(99, 211, 220, 0.32) 0%, rgba(169, 139, 255, 0.16) 55%, rgba(0, 0, 0, 0) 100%), var(--ar-face); }
+.card.goal .c-price { background: rgba(0, 0, 0, 0.45); box-shadow: inset 0 1px 3px rgba(0, 0, 0, 0.7); color: var(--teal); text-shadow: none; }
+.card.goal.can { background: linear-gradient(160deg, rgba(99, 211, 220, 0.32) 0%, rgba(169, 139, 255, 0.16) 55%, rgba(0, 0, 0, 0) 100%), var(--ar-face); }
+.card.goal.can .c-price { background: linear-gradient(180deg, var(--ar-tl-1) 0%, var(--ar-tl-2) 50%, var(--ar-tl-3) 51%, #2fa6b0 100%); box-shadow: 0 3px 0 var(--ar-tl-lip), inset 0 1px 0 rgba(255, 255, 255, 0.6); color: #00161a; text-shadow: 0 1px 0 rgba(255, 255, 255, 0.35); }
+.card.goal.reach:not(.can) { border: 0; box-shadow: inset 0 0 0 2px var(--teal), 0 4px 0 #090b0e; }
+.card.goal .c-name { color: #fff; }
+.card.bn:not(.lockd)::before { top: 0; left: 14px; right: 14px; height: 3px; border-radius: 0 0 3px 3px; }
+.card .ribbon { border-radius: 8px; height: 16px; line-height: 16px; box-shadow: 0 2px 0 rgba(0, 0, 0, 0.5); }
+.card .ribbon.newr { background: linear-gradient(180deg, #ff7d93, #ff3d5e); }
+.card .ribbon.bnr { background: var(--hot); color: #000; height: 12px; line-height: 12px; border-radius: 6px; box-shadow: none; }
+.card::after { border-radius: 17px; }
+
+/* ---------- tabs: candy pills ---------- */
+#tabs { gap: 7px; }
+.tabgrp { border: 0; border-radius: 14px; overflow: visible; gap: 5px; background: transparent; align-items: flex-start; }
+.tab {
+  height: calc(100% - 4px); border: 0; border-radius: 13px; color: #c3ccd6; text-shadow: 0 1px 0 rgba(0, 0, 0, 0.6);
+  background: linear-gradient(180deg, #2e3640 0%, #232a32 52%, #1f252c 53%, #1d232a 100%);
+  box-shadow: 0 4px 0 #0c0f13, inset 0 1px 0 rgba(255, 255, 255, 0.12);
+}
+.tab:first-child { border-left: 0; }
+.tab.on {
+  color: #00161a; text-shadow: 0 1px 0 rgba(255, 255, 255, 0.35);
+  background: linear-gradient(180deg, var(--ar-tl-1) 0%, var(--ar-tl-2) 50%, var(--ar-tl-3) 51%, #2fa6b0 100%);
+  box-shadow: 0 4px 0 var(--ar-tl-lip), inset 0 1px 0 rgba(255, 255, 255, 0.6);
+}
+.tab:active { transform: translateY(2px); }
+.tab::after { border-radius: 13px; }
+.tab .dot { top: 6px; right: 8px; width: 8px; height: 8px; box-shadow: 0 0 0 2px #1d232a; }
+.tab.on .dot.can { background: #fff; box-shadow: 0 0 0 2px var(--ar-tl-3); }
+.tab.ghost { background: transparent; box-shadow: inset 0 0 0 1.5px #232a33; }
+.ucyc {
+  height: calc(100% - 4px); align-self: flex-start; border: 0; border-radius: 13px; color: #fff;
+  background: linear-gradient(180deg, #2e3640 0%, #232a32 52%, #1f252c 53%, #1d232a 100%); box-shadow: 0 4px 0 #0c0f13, inset 0 1px 0 rgba(255, 255, 255, 0.12);
+}
+.ucyc .ud i { background: #4a5461; }
+.ucyc .ud i.on { background: var(--teal); }
+
+/* ---------- status strip ---------- */
+#statusBar .pill { border-radius: 9px; box-shadow: 0 2px 0 rgba(0, 0, 0, 0.6), inset 0 1px 0 rgba(255, 255, 255, 0.45); }
+
+/* ---------- nav: chunky icons, RIG a candy-teal tile ---------- */
+#nav { background: #090b0e; border-top: 1px solid #1a1f26; }
+.nav-item { color: #6f7984; }
+.nav-item svg { width: 24px; height: 24px; }
+.nav-item.on { background: transparent; }
+.nav-item.on::before { display: none; }
+.nav-item.main { color: #fff; }
+.nav-item.main::after { inset: 4px 8px 8px; border: 0; border-radius: 15px; background: linear-gradient(180deg, #2e3640 0%, #232a32 52%, #1f252c 53%, #1d232a 100%); box-shadow: 0 4px 0 #0c0f13, inset 0 1px 0 rgba(255, 255, 255, 0.12); }
+.nav-item.main.on { color: #00161a; }
+.nav-item.main.on::after { background: linear-gradient(180deg, var(--ar-tl-1) 0%, var(--ar-tl-2) 50%, var(--ar-tl-3) 51%, #2fa6b0 100%); box-shadow: 0 4px 0 var(--ar-tl-lip), inset 0 1px 0 rgba(255, 255, 255, 0.6); }
+.nav-item.main svg, .nav-item.main span { position: relative; top: -2px; }
+.nav-item.main:active::after { transform: translateY(3px); }
+
+/* ---------- buttons over the scene ---------- */
+.avatar { border: 0; color: var(--teal); background: linear-gradient(180deg, #2e3640 0%, #232a32 52%, #1f252c 53%, #1d232a 100%); box-shadow: 0 3px 0 #0c0f13, inset 0 1px 0 rgba(255, 255, 255, 0.12), inset 0 0 0 1.5px rgba(99, 211, 220, 0.5); }
+.avatar:active { transform: translateY(2px); }
+#adBoost .ab-c { width: 34px; height: 34px; border: 0; color: #fff; background: linear-gradient(180deg, #ffd27a 0%, #ffb23e 50%, #f39a1d 51%, #e88c12 100%); box-shadow: 0 3px 0 #8a4f00, inset 0 1px 0 rgba(255, 255, 255, 0.6); }
+#adBoost .ab-c svg { filter: drop-shadow(0 1px 0 #8a4f00); }
+#adBoost .ab-x, #adBoost .ab-l { color: var(--tok); }
+#adBoost .ab-t { padding: 3px 7px 4px; border-radius: 8px; background: rgba(0, 0, 0, 0.8); }
+
+@media (max-height: 740px) {
+  .c-price { height: 24px; margin-bottom: 6px; }
+  .c-prog { bottom: 6px; height: 24px; }
+}
+@media (prefers-reduced-motion: reduce) { .card.can .c-price::after { animation: none; opacity: 0.6; } }

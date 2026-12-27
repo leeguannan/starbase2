@@ -1,0 +1,107 @@
+/* UI SKIN A · KEYCAPS (proposal, 2026-10-08): every control is a physical key.
+   The rig is drawn with thin neon lines on black; controls get the opposite: a lit, filled face with a darker lip under it
+   (the key's side), so they read as pressable objects sitting ON the screen, not as part of the machine. The price is its
+   own key inside the card (green when you can buy), a press pushes the key down into its lip.
+   Override sheet only: loads after index.html's <style>, changes no layout height (cards 106 / row 128 / tabs 47). */
+:root {
+  --k-face-t: #252d37; --k-face-b: #1b2129; --k-rim: #303945; --k-lip: #0f1318;
+  --k-go-t: #62f3a3; --k-go-b: #3ed27f; --k-go-lip: #1c7f48; --k-go-ink: #00230f;
+  --k-off: #2a323c; --k-off-lip: #161a20;
+  --k-tl-t: #7fe6ee; --k-tl-b: #4fc3cc; --k-tl-lip: #1f7a82; --k-tl-ink: #00161a;
+}
+
+/* ---------- upgrade cards ---------- */
+.card {
+  border: 0; border-radius: 10px;
+  background: linear-gradient(180deg, var(--k-face-t), var(--k-face-b));
+  box-shadow: 0 4px 0 var(--k-lip), inset 0 1px 0 rgba(255, 255, 255, 0.08), inset 0 0 0 1px var(--k-rim);
+  transition: transform 0.07s, box-shadow 0.07s;
+}
+.card:active { transform: translateY(3px); box-shadow: 0 1px 0 var(--k-lip), inset 0 1px 0 rgba(255, 255, 255, 0.08), inset 0 0 0 1px var(--k-rim); }
+.card .c-body { padding-top: 7px; }
+.c-lv { color: var(--ink-2); }
+.c-price {
+  margin: 0 6px 7px; height: 26px; border: 0; border-radius: 6px;
+  background: var(--k-off); box-shadow: 0 3px 0 var(--k-off-lip), inset 0 1px 0 rgba(255, 255, 255, 0.06); color: var(--ink-2);
+  font-weight: 600; transition: transform 0.07s, box-shadow 0.07s;
+}
+.card:active .c-price { transform: translateY(1px); box-shadow: 0 2px 0 var(--k-off-lip); }
+/* affordable: the face warms green, the price key lights */
+.card.can { border: 0; background: linear-gradient(180deg, #213a2e, #1a2a22); box-shadow: 0 4px 0 #0b1a12, inset 0 1px 0 rgba(255, 255, 255, 0.08), inset 0 0 0 1px #2f5a43; }
+.card.can .c-price, .card.lockd.can .c-price, .card.goal.can .c-price {
+  border: 0; color: var(--k-go-ink); font-weight: 700;
+  background: linear-gradient(180deg, var(--k-go-t), var(--k-go-b)); box-shadow: 0 3px 0 var(--k-go-lip), inset 0 1px 0 rgba(255, 255, 255, 0.45);
+}
+.card.can:active .c-price { box-shadow: 0 1px 0 var(--k-go-lip), inset 0 1px 0 rgba(255, 255, 255, 0.45); transform: translateY(2px); }
+/* maxed: the key is gone, a flat label */
+.card.max .c-price { background: transparent; box-shadow: inset 0 0 0 1px var(--k-rim); color: var(--ink-3); }
+/* savings bar: the price key itself charges up (a translucent fill over it, the text stays on top) */
+.c-prog { left: 6px; right: 6px; bottom: 7px; height: 26px; border-radius: 6px; z-index: 1; background: transparent; pointer-events: none; }
+.c-prog i { background: rgba(99, 211, 220, 0.2); box-shadow: inset 0 -2px 0 var(--teal); }
+.c-price .pk { margin-right: 4px; letter-spacing: 0.08em; }
+/* locked system: no key yet, a dashed slot where it will go */
+.card.lockd { border: 1.5px dashed #3c4651; background: #0c0f13; box-shadow: none; }
+.card.lockd .c-price { background: transparent; box-shadow: inset 0 0 0 1px #2a323c; color: var(--ink-3); }
+.card.lockd.bn:not(.can) { border-style: solid; border-color: #3c4651; }
+.card.lockd.can { border: 0; background: linear-gradient(180deg, #213a2e, #1a2a22); box-shadow: 0 4px 0 #0b1a12, inset 0 1px 0 rgba(255, 255, 255, 0.08), inset 0 0 0 1px #2f5a43; }
+.card.lockd.can.early { background: linear-gradient(180deg, var(--k-face-t), var(--k-face-b)); box-shadow: 0 4px 0 var(--k-lip), inset 0 1px 0 rgba(255, 255, 255, 0.08), inset 0 0 0 1px var(--k-rim); }
+.card.lockd.can.early .c-price { background: var(--k-off); box-shadow: 0 3px 0 var(--k-off-lip); color: var(--ink); font-weight: 600; }
+/* MOVE UP: a teal key; its footer is a progress readout (recessed) until it is FREE */
+.card.goal { border: 0; background: linear-gradient(180deg, #17333a, #11252a); box-shadow: 0 4px 0 #071417, inset 0 1px 0 rgba(255, 255, 255, 0.08), inset 0 0 0 1px #24505a; }
+.card.goal .c-price { background: rgba(0, 0, 0, 0.4); box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.6); color: var(--teal); }
+.card.goal.can { background: linear-gradient(180deg, #17333a, #11252a); }
+.card.goal.can .c-price { background: linear-gradient(180deg, var(--k-tl-t), var(--k-tl-b)); box-shadow: 0 3px 0 var(--k-tl-lip), inset 0 1px 0 rgba(255, 255, 255, 0.45); color: var(--k-tl-ink); }
+.card.goal.reach:not(.can) { border: 0; box-shadow: 0 4px 0 #071417, inset 0 0 0 1.5px var(--teal); }
+/* BOTTLENECK edge sits on the face; ribbons become small keys too */
+.card.bn::before { top: 0; left: 10px; right: 10px; height: 2px; }
+.card .ribbon { border-radius: 4px; box-shadow: 0 2px 0 rgba(0, 0, 0, 0.55); }
+.card .ribbon.bnr { background: #1b2129; box-shadow: inset 0 0 0 1px var(--hot); }
+.card::after { border-radius: 13px; }
+
+/* ---------- tabs: a row of keys, the open one pressed in and lit ---------- */
+#tabs { gap: 7px; }
+.tabgrp { border: 0; border-radius: 0; overflow: visible; gap: 6px; align-items: flex-start; }
+.tab {
+  height: calc(100% - 4px); border: 0; border-radius: 8px; color: var(--ink-2);
+  background: linear-gradient(180deg, var(--k-face-t), var(--k-face-b)); box-shadow: 0 4px 0 var(--k-lip), inset 0 1px 0 rgba(255, 255, 255, 0.08), inset 0 0 0 1px var(--k-rim);
+  transition: transform 0.07s, box-shadow 0.07s;
+}
+.tab:first-child { border-left: 0; }
+.tab:active { transform: translateY(2px); box-shadow: 0 2px 0 var(--k-lip), inset 0 0 0 1px var(--k-rim); }
+.tab.on {
+  transform: translateY(3px); color: var(--k-tl-ink);
+  background: linear-gradient(180deg, var(--k-tl-t), var(--k-tl-b)); box-shadow: 0 1px 0 var(--k-tl-lip), inset 0 1px 0 rgba(255, 255, 255, 0.45);
+}
+.tab::after { border-radius: 8px; }
+.tab.ghost { background: transparent; box-shadow: inset 0 0 0 1.5px #232a33; }
+.ucyc {
+  height: calc(100% - 4px); align-self: flex-start; border: 0; border-radius: 8px; color: var(--teal);
+  background: linear-gradient(180deg, #17333a, #11252a); box-shadow: 0 4px 0 #071417, inset 0 1px 0 rgba(255, 255, 255, 0.08), inset 0 0 0 1px #24505a;
+  transition: transform 0.07s, box-shadow 0.07s;
+}
+.ucyc:active { transform: translateY(3px); box-shadow: 0 1px 0 #071417, inset 0 0 0 1px #24505a; }
+
+/* ---------- status strip pill + goal reward ---------- */
+#statusBar .pill { border-radius: 5px; box-shadow: 0 2px 0 rgba(0, 0, 0, 0.6), inset 0 1px 0 rgba(255, 255, 255, 0.35); }
+
+/* ---------- nav: RIG is the big lit key, the rest sit on a dark deck ---------- */
+#nav { background: #07090c; border-top: 1px solid #1a1f26; }
+.nav-item.on { background: transparent; }
+.nav-item.on::before { display: none; }
+.nav-item.main::after { inset: 4px 8px 8px; border: 0; border-radius: 11px; background: linear-gradient(180deg, #17333a, #11252a); box-shadow: 0 4px 0 #071417, inset 0 1px 0 rgba(255, 255, 255, 0.08), inset 0 0 0 1px #24505a; }
+.nav-item.main.on::after { background: linear-gradient(180deg, var(--k-tl-t), var(--k-tl-b)); box-shadow: 0 4px 0 var(--k-tl-lip), inset 0 1px 0 rgba(255, 255, 255, 0.45); }
+.nav-item.main:active::after { transform: translateY(3px); box-shadow: 0 1px 0 var(--k-tl-lip); }
+.nav-item.main svg, .nav-item.main span { position: relative; top: -2px; }
+
+/* ---------- buttons that float over the scene: HUD avatar, x2 INCOME ---------- */
+.avatar { border: 0; background: linear-gradient(180deg, #17333a, #11252a); box-shadow: 0 3px 0 #071417, inset 0 1px 0 rgba(255, 255, 255, 0.08), inset 0 0 0 1px #2c6670; }
+.avatar:active { transform: translateY(2px); }
+#adBoost .ab-c { border: 0; color: var(--k-tl-ink); background: linear-gradient(180deg, var(--k-tl-t), var(--k-tl-b)); box-shadow: 0 3px 0 var(--k-tl-lip), inset 0 1px 0 rgba(255, 255, 255, 0.45); }
+#adBoost:active .ab-c { transform: translateY(2px); box-shadow: 0 1px 0 var(--k-tl-lip); }
+#adBoost.on .ab-c { color: var(--k-go-ink); background: linear-gradient(180deg, var(--k-go-t), var(--k-go-b)); box-shadow: 0 3px 0 var(--k-go-lip); }
+#adBoost .ab-t { padding: 3px 6px 4px; border-radius: 5px; background: rgba(0, 0, 0, 0.75); }
+
+@media (max-height: 740px) {
+  .c-price { height: 24px; margin-bottom: 6px; }
+  .c-prog { bottom: 6px; height: 24px; }
+}

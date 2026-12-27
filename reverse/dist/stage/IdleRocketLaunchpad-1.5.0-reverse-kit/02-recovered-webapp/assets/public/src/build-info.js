@@ -1,0 +1,1 @@
+(function(n){n.OC=n.OC||{},n.OC.BUILD={version:"1.5.0",build:"19",commit:"e57479d",channel:"store",label:"1.5.0 (19)"}})(window);

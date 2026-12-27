@@ -1,0 +1,1 @@
+"use strict";(function(){if(typeof wu!="function")return;const e=wu;wu=function(t){const n=e.apply(this,arguments);if(t&&t.fw&&typeof t.fw=="object"&&n&&n.fw===void 0)try{n.fw=JSON.parse(JSON.stringify(t.fw))}catch{}return n}})();

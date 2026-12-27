@@ -1,0 +1,25 @@
+{
+	"appId": "com.studioadept.launchpad",
+	"appName": "Idle Rocket Launchpad",
+	"webDir": "www",
+	"backgroundColor": "#222222",
+	"loggingBehavior": "none",
+	"ios": {
+		"contentInset": "never",
+		"backgroundColor": "#222222"
+	},
+	"plugins": {
+		"SplashScreen": {
+			"launchAutoHide": false,
+			"backgroundColor": "#222222",
+			"showSpinner": false
+		},
+		"LocalNotifications": {
+			"smallIcon": "ic_stat_notify",
+			"iconColor": "#63D3DC"
+		},
+		"FirebaseMessaging": {
+			"presentationOptions": []
+		}
+	}
+}

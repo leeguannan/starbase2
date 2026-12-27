@@ -1,0 +1,410 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>AGENCY operations: screen options</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@600;700&family=JetBrains+Mono:wght@400;600;800&display=swap">
+<style>
+/* TERRAFORMING and DISCOVERY mockups (docs/agency-operations-plan.md). The base styles are copied from ../agency/index.html. */
+:root{--bg:#040814;--panel:#070d1a;--card:#060b16;--line:#14203a;--line2:#213252;--line3:#3a5175;--ink:#e9edf2;--ink2:#a3b3c9;--ink3:#6b7f9e;--ink4:#34425c;
+  --acc:#58d6ff;--go:#46e08a;--red:#e0405a;--ex:#b48cff;--ag:#ffb23e;--gem:#58d6ff;--title:#e6f3ff;
+  --fd:'Chakra Petch',ui-sans-serif,system-ui,sans-serif;--fm:'JetBrains Mono',ui-monospace,Consolas,monospace;
+  --cut:polygon(8px 0,100% 0,100% calc(100% - 8px),calc(100% - 8px) 100%,0 100%,0 8px)}
+*{box-sizing:border-box}
+body{margin:0;background:#01030a;color:var(--ink);font-family:var(--fd);padding:24px 24px 60px}
+h1{font:700 22px/1.2 var(--fd);letter-spacing:.16em;margin:0 0 4px;color:var(--title)}
+h2{font:700 16px/1.2 var(--fd);letter-spacing:.16em;margin:44px 0 4px;color:var(--ag)}
+p.note{font:400 13px/1.5 var(--fm);color:var(--ink2);margin:0 0 16px;max-width:900px}
+.row{display:flex;gap:22px;flex-wrap:wrap}
+.opt{width:375px}
+.cap{font:700 14px/1.3 var(--fd);letter-spacing:.1em;color:var(--title);margin:10px 2px 3px}
+.cap b{color:var(--ag)}
+.sub{font:400 12px/1.45 var(--fm);color:var(--ink2);margin:0 2px}
+.ph{width:375px;height:740px;background:var(--bg);position:relative;overflow:hidden;border:1px solid var(--line2);border-radius:18px;
+  background-image:repeating-linear-gradient(90deg,rgba(88,214,255,.03) 0 1px,transparent 1px 16px),repeating-linear-gradient(0deg,rgba(88,214,255,.03) 0 1px,transparent 1px 16px)}
+.mono{font-family:var(--fm)}
+/* keys */
+.key{position:absolute;height:44px;display:flex;align-items:center;gap:7px;padding:0 12px 0 10px;background:linear-gradient(180deg,#0f1a2e,#0a1222);
+  box-shadow:inset 0 0 0 1px var(--kr,#22385c);clip-path:var(--cut);color:var(--kc,var(--ink));white-space:nowrap}
+.key .x{font:700 12px/1 var(--fd);letter-spacing:.1em;display:block}
+.key .l{font:600 9px/1 var(--fm);color:var(--ink2);display:block;margin-top:3px}
+.key svg{width:18px;height:18px;flex:0 0 auto}
+.dot{position:absolute;width:11px;height:11px;border-radius:50%;background:var(--red);box-shadow:0 0 0 2px #000;z-index:4}
+.btn{height:34px;padding:0 14px;display:inline-flex;align-items:center;justify-content:center;font:700 12px/1 var(--fd);letter-spacing:.12em;clip-path:var(--cut);
+  background:linear-gradient(180deg,#0f1a2e,#0a1222);box-shadow:inset 0 0 0 1px #22385c;color:var(--ink);white-space:nowrap}
+.btn.go{background:var(--go);color:#00230f;box-shadow:none}
+.btn.ag{background:var(--ag);color:#2a1700;box-shadow:none}
+.btn.big{height:46px;font-size:14px;width:100%}
+.btn.sm{height:28px;padding:0 10px;font-size:11px}
+.btn.off{color:var(--ink3)}
+/* map backdrop */
+.hud{height:62px;border-bottom:1px solid #1f3a5c;display:flex;align-items:center;justify-content:space-between;padding:0 12px;background:linear-gradient(180deg,#071022,#040814)}
+.hud .n{font:700 13px/1 var(--fd);letter-spacing:.22em;color:var(--title)}
+.hud .i{font:800 14px/1 var(--fm);color:var(--go);margin-top:6px}
+.hud .c{font:800 14px/1 var(--fm);color:var(--go);padding:9px 10px;box-shadow:inset 0 0 0 1px #1d4a3b;background:#061512;clip-path:var(--cut)}
+.pl{position:absolute;top:124px;left:0;right:0;text-align:center;font:700 26px/1 var(--fd);letter-spacing:.34em;color:var(--title)}
+.globe{position:absolute;left:28px;top:170px;width:320px;height:320px;border-radius:50%;background:radial-gradient(circle at 38% 34%,#16345f,#0a1830 62%,#050c1c);box-shadow:inset 0 0 0 1px #2c5a94,0 0 40px rgba(60,140,255,.15)}
+.globe svg{width:100%;height:100%}
+.site{position:absolute;left:12px;right:12px;bottom:66px;height:100px;border:1px solid var(--line2);background:var(--card);padding:10px 12px}
+.site .t{font:700 14px/1 var(--fd);letter-spacing:.14em}
+.site .m{font:800 12px/1 var(--fm);color:var(--go);margin-top:8px}
+.site .y{margin-top:10px;height:30px;background:#0b1426;display:grid;place-items:center;font:700 11px/1 var(--fd);letter-spacing:.2em;color:var(--ink3)}
+.nav{position:absolute;left:0;right:0;bottom:0;height:56px;border-top:1px solid var(--line);display:grid;grid-template-columns:repeat(5,1fr);background:#040814}
+.nav i{display:grid;place-items:center;position:relative}
+.nav i::before{content:'';width:18px;height:14px;border:1.5px solid var(--ink3);border-radius:3px}
+.nav i.on{background:#0a1a2c;box-shadow:inset 0 2px 0 var(--acc)}
+.nav i.on::before{border-color:var(--acc)}
+.pill{position:absolute;top:74px;left:131px;height:30px;padding:0 12px;display:flex;align-items:center;font:700 11px/1 var(--fd);letter-spacing:.14em;color:var(--ink3);box-shadow:inset 0 0 0 1px var(--line2);clip-path:var(--cut)}
+.cx{position:absolute;top:70px;right:10px;width:34px;height:34px;border:1px solid var(--line2);display:grid;place-items:center;color:var(--ink2);font:400 16px/1 var(--fm)}
+/* modal */
+.scrim{position:absolute;inset:0;background:rgba(0,0,0,.72)}
+.modal{position:absolute;left:16px;right:16px;background:#071226;border:1px solid #3ccdff;border-radius:10px;box-shadow:0 0 0 1px rgba(60,205,255,.25),0 12px 40px rgba(0,0,0,.6)}
+.mh{padding:18px 48px 14px;text-align:center;font:700 16px/1 var(--fd);letter-spacing:.2em;border-bottom:1px solid var(--line2);margin:0 14px;position:relative}
+.mh .mx{position:absolute;right:-2px;top:10px;width:30px;height:30px;border:1px solid var(--line3);display:grid;place-items:center;font:400 14px/1 var(--fm);color:var(--ink2);border-radius:4px}
+.mb{padding:12px 14px 14px}
+.lead{font:400 11px/1.5 var(--fm);color:var(--ink2);text-align:center;margin:0 0 10px;letter-spacing:.04em}
+.lead b{color:var(--ag);font-weight:600}
+.foot{display:flex;justify-content:space-between;margin-top:12px;font:700 11px/1 var(--fd);letter-spacing:.16em;color:var(--ink3)}
+/* cards and rows */
+.cd{border:1px solid var(--line2);background:var(--card);padding:10px;margin-bottom:8px;position:relative}
+.cd.hl{border-color:#6e5522;background:#120e06}
+.rw{display:flex;align-items:center;gap:10px}
+.gr{flex:1;min-width:0}
+.nm{font:700 13px/1.1 var(--fd);letter-spacing:.08em;color:var(--title);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.mt{font:400 10px/1.3 var(--fm);color:var(--ink2);margin-top:4px}
+.mt b{color:var(--go);font-weight:600}.mt u{color:var(--ag);text-decoration:none}
+.em{width:40px;height:44px;flex:0 0 auto}
+.em.lg{width:58px;height:64px}
+.tag{font:600 10px/1 var(--fm);color:var(--ag);letter-spacing:.06em}
+.lv{font:800 10px/1 var(--fm);color:#001a24;background:var(--acc);padding:3px 5px;margin-left:6px}
+.sec{font:700 13px/1 var(--fd);letter-spacing:.16em;color:var(--ink2);margin:12px 0 8px;display:flex;justify-content:space-between;align-items:center}
+.sec span{font:600 10px/1 var(--fm);color:var(--ink3);letter-spacing:.04em}
+.bar{height:6px;background:#0b1426;box-shadow:inset 0 0 0 1px var(--line2);position:relative}
+.bar i{position:absolute;left:0;top:0;bottom:0;background:var(--acc)}
+.bar.ag i{background:var(--ag)}
+/* agency screen */
+.sh{height:64px;padding:14px 14px 0;display:flex;justify-content:space-between}
+.sh .t{font:700 22px/1 var(--fd);letter-spacing:.14em;color:var(--title)}
+.sh .s{font:600 10px/1 var(--fm);color:var(--ink3);letter-spacing:.14em;margin-top:6px}
+.sh .x{width:34px;height:34px;border:1px solid var(--line2);border-radius:8px;display:grid;place-items:center;color:var(--ink2);font:400 14px/1 var(--fm)}
+.body{padding:0 12px}
+.tabs{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin:10px 0}
+.tabs b{height:34px;display:grid;place-items:center;font:700 11px/1 var(--fd);letter-spacing:.14em;color:var(--ink3);box-shadow:inset 0 0 0 1px var(--line2);clip-path:var(--cut);position:relative}
+.tabs b.on{background:#0d2233;color:var(--acc);box-shadow:inset 0 0 0 1px #22506e}
+.comms{position:absolute;left:0;right:0;bottom:0;height:54px;border-top:1px solid #22506e;background:#06121c;display:flex;align-items:center;gap:10px;padding:0 12px}
+.comms .c{font:700 11px/1 var(--fd);letter-spacing:.16em;color:var(--acc)}
+.comms .m{flex:1;font:400 11px/1.2 var(--fm);color:var(--ink2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.comms .m b{color:var(--ink);font-weight:600}
+.un{font:800 10px/1 var(--fm);background:var(--red);color:#fff;padding:4px 6px;border-radius:9px}
+.trk{position:relative;height:46px;margin:12px 6px 0}
+.trk .ln{position:absolute;left:0;right:0;top:8px;height:3px;background:#12203a}
+.trk .fl{position:absolute;left:0;top:8px;height:3px;background:var(--ag)}
+.trk em{position:absolute;top:2px;width:15px;height:15px;margin-left:-7px;border-radius:50%;background:#0b1426;box-shadow:inset 0 0 0 1.5px var(--line3);font:600 8px/1 var(--fm);font-style:normal;color:var(--ink3)}
+.trk em.d{background:var(--ag);box-shadow:none}
+.trk em span{position:absolute;top:21px;left:50%;transform:translateX(-50%);letter-spacing:.04em}
+.trk em.d span{color:var(--ag)}
+.hero{height:150px;margin:0 -12px;position:relative;border-top:1px solid var(--line);border-bottom:1px solid var(--line);background:linear-gradient(180deg,#050b1a,#08142a);overflow:hidden}
+.hero svg{position:absolute;inset:0;width:100%;height:100%}
+.hero .ht{position:absolute;left:14px;top:12px;font:700 11px/1 var(--fd);letter-spacing:.2em;color:var(--ag)}
+.hero .hd{position:absolute;left:14px;top:30px;font:700 22px/1 var(--fd);letter-spacing:.2em;color:var(--title)}
+.hero .hp{position:absolute;right:14px;top:14px;font:800 12px/1 var(--fm);color:var(--ink2)}
+.tiles{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px}
+.tile{border:1px solid var(--line2);background:var(--card);padding:10px;height:104px;position:relative}
+.tile .k{font:700 11px/1 var(--fd);letter-spacing:.14em;color:var(--ink2)}
+.tile .v{font:800 20px/1 var(--fm);color:var(--title);margin-top:12px}
+.tile .d{font:400 10px/1.3 var(--fm);color:var(--ink2);margin-top:6px}
+.tile.hl{border-color:#6e5522;background:#120e06}
+.chat{font:400 11px/1.5 var(--fm);color:var(--ink2)}
+.chat b{color:var(--ink);font-weight:600}.chat i{color:var(--ink3);font-style:normal}
+
+/* the remaining screens */
+.av{width:32px;height:32px;border-radius:50%;flex:0 0 auto;display:grid;place-items:center;font:700 13px/1 var(--fd);color:var(--c,#58d6ff);box-shadow:inset 0 0 0 1.5px var(--c,#58d6ff);background:#0a1222}
+.av.sm{width:22px;height:22px;font-size:10px}
+.rb{font:800 8px/1 var(--fm);letter-spacing:.08em;padding:3px 4px;margin-left:6px;color:#2a1700;background:var(--ag);vertical-align:middle}
+.rb.dp{background:none;color:var(--ag);box-shadow:inset 0 0 0 1px #6e5522}
+.od{width:7px;height:7px;border-radius:50%;background:var(--go);display:inline-block;margin-right:5px}
+.od.off{background:var(--ink4)}
+.mr{display:flex;align-items:center;gap:9px;padding:8px 10px;border:1px solid var(--line2);background:var(--card);margin-bottom:5px}
+.mr.me{border-color:#22506e;background:#06121c}
+.mr .xp{font:800 12px/1 var(--fm);color:var(--title);text-align:right}
+.mr .xp small{display:block;font:400 9px/1 var(--fm);color:var(--ink3);margin-top:4px}
+.rk{font:800 12px/1 var(--fm);color:var(--ink3);width:20px;flex:0 0 auto}
+.chips{display:flex;gap:6px;margin-bottom:8px}
+.chip{font:700 10px/1 var(--fd);letter-spacing:.12em;padding:7px 10px;color:var(--ink3);box-shadow:inset 0 0 0 1px var(--line2)}
+.chip.on2{color:var(--acc);box-shadow:inset 0 0 0 1px #22506e;background:#0d2233}
+.pod{display:flex;align-items:flex-end;justify-content:center;gap:8px;margin:4px 0 12px}
+.pod>div{flex:1;text-align:center;border:1px solid var(--line2);background:var(--card);padding:8px 4px}
+.pod .p1{border-color:#6e5522;background:#120e06;padding-bottom:20px}
+.pod .n{font:700 11px/1.2 var(--fd);letter-spacing:.06em;margin-top:6px;color:var(--title)}
+.pod .v{font:800 10px/1 var(--fm);color:var(--ag);margin-top:4px}
+.gl{position:relative;padding-left:34px}
+.gl::before{content:'';position:absolute;left:13px;top:10px;bottom:20px;width:2px;background:var(--line2)}
+.gn{position:absolute;left:4px;width:20px;height:20px;border-radius:50%;background:#0b1426;box-shadow:inset 0 0 0 1.5px var(--line3);margin-top:12px;display:grid;place-items:center;font:800 8px/1 var(--fm);color:var(--ink3)}
+.gn.d{background:var(--ag);box-shadow:none;color:#2a1700}
+.gc{border:1px solid var(--line2);background:var(--card);padding:9px 10px;margin-bottom:6px;display:flex;justify-content:space-between;align-items:center;gap:8px}
+.gc.d{border-color:#6e5522;background:#120e06}
+.gc.lk .nm{color:var(--ink3)}
+.st{font:800 9px/1 var(--fm);letter-spacing:.08em;color:var(--go);white-space:nowrap}
+.st.lk{color:var(--ink3)}
+.sheet{position:absolute;left:0;right:0;bottom:0;background:#071226;border-top:1px solid #3ccdff;border-radius:14px 14px 0 0;display:flex;flex-direction:column}
+.sheet .sh2{display:flex;justify-content:space-between;align-items:center;padding:12px 14px 10px;border-bottom:1px solid var(--line2)}
+.sheet .sh2 b{font:700 15px/1 var(--fd);letter-spacing:.2em;color:var(--acc)}
+.sheet .sh2 span{font:600 10px/1 var(--fm);color:var(--ink3)}
+.feed{flex:1;padding:10px 12px;overflow:hidden;display:flex;flex-direction:column;justify-content:flex-end;gap:7px}
+.msg{display:flex;gap:8px;align-items:flex-start;font:400 12px/1.4 var(--fm);color:var(--ink)}
+.msg .who{font:700 11px/1 var(--fd);letter-spacing:.06em;color:var(--ink2);margin-bottom:3px}
+.msg.sys{color:var(--ink3);font-size:11px;justify-content:center;text-align:center}
+.inp{display:flex;gap:8px;padding:10px 12px;border-top:1px solid var(--line2);align-items:center}
+.fld{flex:1;height:38px;border:1px solid var(--line3);background:#040814;padding:0 10px;display:flex;align-items:center;font:400 12px/1 var(--fm);color:var(--ink3)}
+.fld.v{color:var(--ink);font-weight:600}
+.menu{position:absolute;right:16px;border:1px solid var(--line3);background:#0a1222;box-shadow:0 8px 24px rgba(0,0,0,.6);z-index:5}
+.menu div{padding:10px 16px;font:700 11px/1 var(--fd);letter-spacing:.14em;color:var(--ink);border-bottom:1px solid var(--line)}
+.menu div.r{color:var(--red)}
+.lbl{font:700 10px/1 var(--fd);letter-spacing:.16em;color:var(--ink3);margin:12px 0 6px}
+.egrid{display:grid;grid-template-columns:repeat(6,1fr);gap:6px}
+.egrid span{border:1px solid var(--line2);display:grid;place-items:center;padding:4px 0}
+.egrid span.s{border-color:var(--ag);background:#120e06}
+.egrid svg{width:30px;height:33px}
+.sw{display:flex;gap:6px}.sw i{width:26px;height:26px;border:2px solid transparent}.sw i.s{border-color:#fff}
+.tog{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+.zone{font:800 9px/1 var(--fm);letter-spacing:.1em;color:var(--ag);text-align:center;margin:6px 0;display:flex;align-items:center;gap:8px}
+.zone::before,.zone::after{content:'';flex:1;height:1px;background:#6e5522}
+
+.egrid span{position:relative}
+.egrid span.pm{border-color:#8c6516;background:#120e06;padding-bottom:16px}
+.egrid span.pm b{position:absolute;left:0;right:0;bottom:0;font:800 9px/15px var(--fm);text-align:center;color:#001a24;background:var(--gem)}
+.egrid span.pm b.own{background:none;color:var(--go)}
+.egrid span.pm.lk svg{opacity:.55}
+
+.tf-top{padding:12px 14px 8px;display:flex;justify-content:space-between;align-items:flex-start}
+.tf-top .t{font:700 20px/1 var(--fd);letter-spacing:.14em;color:var(--go)}
+.tf-top .s{font:600 10px/1 var(--fm);color:var(--ink2);letter-spacing:.1em;margin-top:6px}
+.tf-top .s b{color:var(--title)}
+.xb{width:34px;height:34px;border:1px solid var(--line2);border-radius:8px;display:grid;place-items:center;color:var(--ink2);font:400 14px/1 var(--fm)}
+.score{display:flex;align-items:center;gap:8px;padding:0 14px 8px;font:800 13px/1 var(--fm)}
+.score .a{color:var(--ag)}.score .b{color:var(--ex)}
+.score .sb{flex:1;height:8px;background:#0b1426;display:flex;box-shadow:inset 0 0 0 1px var(--line2)}
+.score .sb i{background:var(--ag)}.score .sb u{background:var(--ex);margin-left:auto}
+.score small{font:600 9px/1 var(--fm);color:var(--ink3);display:block;margin-top:3px;letter-spacing:.06em}
+.tfp{position:absolute;left:0;right:0;bottom:0;border-top:1px solid #22506e;background:#06121c;padding:10px 12px 12px}
+.chg{display:flex;gap:4px;align-items:center;font:600 10px/1 var(--fm);color:var(--ink2)}
+.chg i{width:10px;height:14px;background:var(--go);clip-path:polygon(3px 0,100% 0,100% calc(100% - 3px),calc(100% - 3px) 100%,0 100%,0 3px)}
+.chg i.e{background:#12203a}
+.lg{display:flex;gap:10px;flex-wrap:wrap;font:600 9px/1 var(--fm);color:var(--ink2);padding:0 14px;margin-top:2px}
+.lg span.k::before{content:'';display:inline-block;width:9px;height:9px;margin-right:4px;vertical-align:-1px;background:var(--c);box-shadow:inset 0 0 0 1px var(--s)}
+.opb{border:1px solid var(--b,#22506e);background:var(--g,#06121c);padding:9px 10px;margin-bottom:8px;display:flex;align-items:center;gap:10px}
+.opb .ic{width:34px;height:34px;flex:0 0 auto}
+.tm{font:800 13px/1 var(--fm);color:var(--title);white-space:nowrap}
+.ob-t{font:800 30px/1 var(--fm);fill:#e6f3ff}
+.stg{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin:10px 0}
+.stg div{padding:7px 4px;text-align:center;box-shadow:inset 0 0 0 1px var(--line2);font:700 10px/1.2 var(--fd);letter-spacing:.12em;color:var(--ink3)}
+.stg div small{display:block;font:600 8px/1 var(--fm);margin-top:4px;letter-spacing:.06em}
+.stg div.d{color:var(--go);box-shadow:inset 0 0 0 1px #1f4d43}.stg div.n{color:var(--acc);box-shadow:inset 0 0 0 1px #22506e;background:#0d2233}
+.pzh{padding:12px 14px 6px}.pzh .t{font:700 18px/1 var(--fd);letter-spacing:.16em;color:var(--acc)}
+.pzh .s{font:400 11px/1.5 var(--fm);color:var(--ink2);margin-top:8px}
+.plot{margin:8px 12px;border:1px solid var(--line2);background:#050a16;position:relative}
+.plot svg{display:block;width:100%}
+.plot .ax{position:absolute;left:8px;top:6px;font:600 9px/1 var(--fm);color:var(--ink3);letter-spacing:.06em}
+.sl{margin:14px 14px 0}.sl .l{display:flex;justify-content:space-between;font:700 10px/1 var(--fd);letter-spacing:.14em;color:var(--ink2);margin-bottom:8px}
+.sl .l b{font:800 11px/1 var(--fm);color:var(--title)}
+.sl .tr{height:6px;background:#0b1426;box-shadow:inset 0 0 0 1px var(--line2);position:relative}
+.sl .tr i{position:absolute;left:0;top:0;bottom:0;background:#22506e}
+.sl .tr u{position:absolute;top:-9px;width:16px;height:24px;margin-left:-8px;background:var(--acc);clip-path:polygon(4px 0,100% 0,100% calc(100% - 4px),calc(100% - 4px) 100%,0 100%,0 4px)}
+.pzf{position:absolute;left:12px;right:12px;bottom:14px}
+.fpr{margin:6px 12px 0;display:grid;grid-template-columns:62px 1fr;gap:8px;align-items:center;font:700 10px/1 var(--fd);letter-spacing:.12em;color:var(--ink2)}
+.fpr svg.fp{display:block;width:100%;height:20px;background:#0a1222;box-shadow:inset 0 0 0 1px var(--line2)}
+.rar{font:800 11px/1 var(--fm);letter-spacing:.2em}
+.pgrid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.pc{border:1px solid var(--rc,var(--line2));background:var(--card);padding:8px 4px;text-align:center}
+.pc svg{width:54px;height:54px}.pc .n{font:700 10px/1.2 var(--fd);letter-spacing:.06em;color:var(--title);margin-top:5px}
+.pc .r{font:800 8px/1 var(--fm);letter-spacing:.12em;margin-top:4px;color:var(--rc)}
+</style>
+</head>
+<body>
+<h1>TERRAFORMING AND DISCOVERY: SCREEN OPTIONS</h1>
+<p class="note">Mockups for docs/agency-operations-plan.md, in the game's own colours, fonts and key shapes. Static pictures, not game code. Names, numbers and rewards are examples.</p>
+<div id="out"></div>
+<script>
+const I = {
+  ag: v => '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">' + [
+    '<circle cx="12" cy="8" r="3"/><path d="M6.500 19c0-3.300 2.400-5.500 5.500-5.500s5.500 2.200 5.500 5.500"/><circle cx="4.600" cy="10" r="2.100"/><path d="M1.200 17.500c0-2.200 1.300-3.800 3.200-4.100"/><circle cx="19.400" cy="10" r="2.100"/><path d="M22.800 17.500c0-2.200-1.300-3.800-3.200-4.100"/>',
+    '<circle cx="5" cy="9" r="2.300"/><circle cx="12" cy="9" r="2.300"/><circle cx="19" cy="9" r="2.300"/><path d="M1.500 18c0-2.400 1.500-4 3.500-4s3.500 1.600 3.500 4M8.500 18c0-2.400 1.500-4 3.500-4s3.500 1.600 3.500 4M15.500 18c0-2.400 1.500-4 3.500-4s3.500 1.600 3.500 4"/>',
+    '<circle cx="12" cy="12" r="10"/><circle cx="12" cy="9" r="2.200"/><path d="M8.500 16.500c0-2.100 1.500-3.500 3.500-3.500s3.500 1.400 3.500 3.500"/><circle cx="6.300" cy="11" r="1.400"/><circle cx="17.700" cy="11" r="1.400"/>',
+  ][v || 0] + '</svg>',
+  ex: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="9"/><path d="M15.500 8.500l-2 5-5 2 2-5z"/></svg>`,
+  sc: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="2.500"/></svg>`,
+};
+const EM = (c1, c2, g, lg) => `<svg class="em${lg?' lg':''}" viewBox="0 0 40 44"><path d="M20 1l17 6v15c0 10-7 17-17 21C10 39 3 32 3 22V7z" fill="${c1}" stroke="${c2}" stroke-width="1.500"/>${g}</svg>`;
+const E1 = lg => EM('#2a1c05', '#ffb23e', '<path d="M20 10l3 7 7 1-5 5 1 7-6-3.500-6 3.500 1-7-5-5 7-1z" fill="#ffb23e"/>', lg);
+const E2 = lg => EM('#071f2c', '#58d6ff', '<circle cx="20" cy="21" r="7" fill="none" stroke="#58d6ff" stroke-width="2"/><ellipse cx="20" cy="21" rx="13" ry="4" fill="none" stroke="#58d6ff" stroke-width="1.500" transform="rotate(-20 20 21)"/>', lg);
+const E3 = lg => EM('#1b0f33', '#b48cff', '<path d="M20 9c4 4 5 9 3 15h-6c-2-6-1-11 3-15zM15 25l-3 5 5-1M25 25l3 5-5-1" fill="#b48cff"/>', lg);
+const GLOBE = `<div class="globe"><svg viewBox="0 0 320 320" fill="none" stroke="#3f7fd0" stroke-opacity=".35"><ellipse cx="160" cy="160" rx="159" ry="60"/><ellipse cx="160" cy="160" rx="159" ry="115"/><ellipse cx="160" cy="160" rx="60" ry="159"/><ellipse cx="160" cy="160" rx="115" ry="159"/><path d="M1 160h318M160 1v318"/><path d="M70 110q30-30 70-10t30 50-40 40-50-10-10-70zM200 170q40-10 60 20t-20 60-50-20 10-60z" fill="#2c66b8" fill-opacity=".35" stroke="#5aa0ff" stroke-opacity=".5"/></svg></div>`;
+const MAP = inner => `<div class="ph"><div class="hud"><div><div class="n">ORBIT DEPOT</div><div class="i">$160M/min</div></div><div class="c">$6.70B</div></div>
+  <div class="pill">STAR MAP</div><div class="cx">✕</div><div class="pl">EARTH</div>${GLOBE}
+  <div class="key" style="left:10px;bottom:178px;--kc:var(--ex);--kr:rgba(180,140,255,.45)">${I.ex}<span><span class="x">EXPEDITIONS</span><span class="l">READY</span></span></div>
+  <div class="key" style="right:10px;bottom:178px;--kc:#63d3dc;--kr:#22506e">${I.sc}<span class="x">SCAN</span></div>
+  ${inner}
+  <div class="site"><div class="t">ORBIT DEPOT</div><div class="m">$7.60M/min</div><div class="y">YOU ARE HERE</div></div>
+  <div class="nav"><i></i><i class="on"><span class="dot" style="top:8px;right:18px"></span></i><i></i><i></i><i></i></div></div>`;
+const AGKEY = (style, sub, dot) => `<div class="key" style="${style};--kc:var(--ag);--kr:rgba(255,178,62,.5)">${I.ag()}<span><span class="x">AGENCY</span>${sub ? `<span class="l">${sub}</span>` : ''}</span></div>${dot || ''}`;
+const OPT = (ph, cap, sub) => `<div class="opt">${ph}<div class="cap">${cap}</div><div class="sub">${sub}</div></div>`;
+
+const HEAD = `<div class="sh"><div><div class="t">AGENCY</div><div class="s">MAP · EARTH</div></div><div class="x">✕</div></div>`;
+const IDC = `<div class="cd" style="margin-bottom:0"><div class="rw">${E1()}<div class="gr"><div class="nm" style="font-size:15px">NOVA AGENCY<span class="lv">LV 7</span></div><div class="mt"><span class="tag">[NOVA]</span> · 18/30 · rank #14 this week</div><div class="bar" style="margin-top:7px"><i style="width:58%"></i></div></div><span class="btn sm">RANKING</span></div></div>`;
+const TABS = `<div class="tabs"><b class="on">HOME</b><b>MEMBERS</b><b>GRANTS</b></div>`;
+const COMMS = `<div class="comms"><span class="c">COMMS</span><span class="m"><b>Kai:</b> sent you a MECHANIC, Ana</span><span class="un">2</span></div>`;
+const AV = (n, c, sm) => `<span class="av${sm ? ' sm' : ''}" style="--c:${c}">${n[0]}</span>`;
+const DROP = `<div class="cd hl"><div class="rw"><div class="gr"><div class="nm">SUPPLY DROP</div><div class="mt">4 gems · 1 scan charge · 12% crew pack</div></div><span class="btn go">CLAIM</span></div></div>`;
+
+// ---------- shared: planets, the hex board ----------
+const RC = { C: '#b9c4ce', R: '#5b9dff', E: '#b583ff', L: '#f2c94c' }, RN = { C: 'COMMON', R: 'RARE', E: 'EPIC', L: 'LEGENDARY' };
+let gid = 0;
+const PLANET = (c1, c2, ring, band) => { const id = 'pg' + (++gid); return `<svg viewBox="0 0 60 60"><defs><radialGradient id="${id}" cx=".35" cy=".3"><stop offset="0" stop-color="${c1}"/><stop offset="1" stop-color="${c2}"/></radialGradient><clipPath id="${id}c"><circle cx="30" cy="30" r="20"/></clipPath></defs>${ring ? '<ellipse cx="30" cy="30" rx="29" ry="7" fill="none" stroke="' + c1 + '" stroke-opacity=".6" stroke-width="2" transform="rotate(-18 30 30)"/>' : ''}<circle cx="30" cy="30" r="20" fill="url(#${id})"/><g clip-path="url(#${id}c)" fill="${c2}" fill-opacity=".45">${band ? '<rect x="8" y="22" width="44" height="4"/><rect x="8" y="33" width="44" height="6"/>' : '<path d="M14 24q8-8 16-2t12-2v8q-10 6-16 2t-12 4zM22 40q8-4 14 0t10-2v8H22z"/>'}</g></svg>`; };
+const P_OCEAN = () => PLANET('#7fd4ff', '#103a6e'), P_HOT = () => PLANET('#ffb46a', '#7a2a12', 0, 1), P_ICE = () => PLANET('#e6f3ff', '#5a7aa8'), P_GIANT = () => PLANET('#e8c48a', '#6b4a22', 1, 1), P_ROCK = () => PLANET('#c9a58f', '#4a342c'), P_LAVA = () => PLANET('#ff7a5a', '#3a0f12');
+// a pointy-top hex board, 7 columns by 9 rows: the player's agency at the bottom, the rival at the top
+const REW = { '6,1': 1, '7,5': 1, '5,3': 1, '4,0': 2, '4,6': 2, '3,2': 2, '5,5': 2, '3,4': 2, '4,3': 3, '1,1': 1, '2,5': 1, '1,4': 1 };
+function hexState(r, c) { const dm = (8 - r) + Math.abs(c - 3) * .62, dr = r + Math.abs(c - 3) * .62; if (dm < 2.7) return 'm'; if (dr < 2.3) return 'r'; if (dm < 3.75) return 'a'; return 'f'; }
+function HEXES(R, ox, oy, rows, mini) {
+  let s = ''; const W = Math.sqrt(3) * R;
+  for (const r of rows) for (let c = 0; c < 7; c++) {
+    if (r % 2 && c === 6) continue;
+    const x = ox + c * W + (r % 2 ? W / 2 : 0) + W / 2, y = oy + r * 1.5 * R + R, st = hexState(r, c), rw = REW[r + ',' + c];
+    let p = ''; for (let k = 0; k < 6; k++) { const a = Math.PI / 180 * (60 * k - 90); p += (k ? 'L' : 'M') + (x + (R - 1.5) * Math.cos(a)).toFixed(1) + ' ' + (y + (R - 1.5) * Math.sin(a)).toFixed(1); }
+    const fill = st === 'm' ? '#12402c' : st === 'r' ? '#2a1c4a' : '#0b1426', stroke = st === 'm' ? '#46e08a' : st === 'r' ? '#b48cff' : st === 'a' ? '#58d6ff' : '#213252';
+    s += `<path d="${p}Z" fill="${fill}" stroke="${stroke}" stroke-width="${st === 'a' ? 1.6 : 1}"${st === 'a' ? ' stroke-dasharray="4 3"' : ''}/>`;
+    if (mini) continue;
+    if (rw) s += `<text x="${x}" y="${y + (rw === 3 ? 6 : 4)}" text-anchor="middle" font-family="JetBrains Mono" font-weight="800" font-size="${rw === 3 ? 18 : 12}" fill="${st === 'm' || st === 'r' ? '#6b7f9e' : '#ffb23e'}">${st === 'm' ? '✓' : rw === 3 ? '★' : '◆'}</text>`;
+    if (r === 5 && c === 2) s += `<text x="${x}" y="${y + 4}" text-anchor="middle" font-family="JetBrains Mono" font-weight="800" font-size="10" fill="#58d6ff">2/3</text>`;
+    if (r === 8 && c === 3) s += `<text x="${x}" y="${y + 3}" text-anchor="middle" font-family="Chakra Petch" font-weight="700" font-size="8" fill="#46e08a">HOME</text>`;
+    if (r === 0 && c === 3) s += `<text x="${x}" y="${y + 3}" text-anchor="middle" font-family="Chakra Petch" font-weight="700" font-size="8" fill="#b48cff">RIVAL</text>`;
+  }
+  return s;
+}
+const ALLR = [0, 1, 2, 3, 4, 5, 6, 7, 8];
+const TFTOP = `<div class="tf-top"><div><div class="t">TERRAFORMING</div><div class="s">MARS · ENDS IN <b>14H 22M</b></div></div><div class="xb">✕</div></div>
+  <div class="score"><div class="a">21<small>NOVA</small></div><div class="sb"><i style="width:35%"></i><u style="width:28%"></u></div><div class="b" style="text-align:right">17<small>RING</small></div></div>`;
+const LEG = `<div class="lg"><span class="k" style="--c:#12402c;--s:#46e08a">yours</span><span class="k" style="--c:#2a1c4a;--s:#b48cff">rival</span><span class="k" style="--c:#0b1426;--s:#58d6ff">in reach</span><span style="color:var(--ag)">◆ reward · ★ big reward</span></div>`;
+const CHG = (n, of) => `<div class="chg">${Array.from({ length: of }, (_, i) => `<i${i < n ? '' : ' class="e"'}></i>`).join('')}<span style="margin-left:4px">${n} / ${of} · next in 1h 12m</span></div>`;
+const TFP = `<div class="tfp"><div class="rw"><div class="gr"><div class="nm">SECTOR E3 <span style="color:var(--ag);font-size:11px">◆ REWARD</span></div><div class="mt">5 gems + 1 scan charge for every member who took part</div><div class="bar ag" style="margin-top:7px"><i style="width:33%"></i></div><div class="mt">2 / 6 charges · RING has 1 here</div></div></div>
+  <div class="rw" style="margin-top:10px">${CHG(3, 4)}<span class="btn go" style="margin-left:auto">ADD CHARGE</span></div></div>`;
+const T1 = `<div class="ph">${TFTOP}${LEG}<svg viewBox="0 0 375 400" style="display:block;width:100%;margin-top:6px">${HEXES(25.5, 22, 4, ALLR)}</svg>${TFP}</div>`;
+const GLB = (R, ox, oy, rows) => { const n = ++gid; return `<defs><clipPath id="gc${n}"><circle cx="187" cy="190" r="170"/></clipPath><radialGradient id="gs${n}" cx=".5" cy=".5"><stop offset=".6" stop-color="#000" stop-opacity="0"/><stop offset="1" stop-color="#01030a" stop-opacity=".9"/></radialGradient></defs>
+  <circle cx="187" cy="190" r="170" fill="#3a1d14"/><g clip-path="url(#gc${n})">${HEXES(R, ox, oy, rows)}</g><circle cx="187" cy="190" r="170" fill="url(#gs${n})"/><circle cx="187" cy="190" r="170" fill="none" stroke="#7a4a3a"/>`; };
+const T2 = `<div class="ph">${TFTOP}${LEG}<svg viewBox="0 0 375 380" style="display:block;width:100%;margin-top:6px">${GLB(34, -24, -150, [3, 4, 5, 6, 7, 8])}<text x="187" y="376" text-anchor="middle" font-family="JetBrains Mono" font-size="9" fill="#6b7f9e">drag to turn the planet</text></svg>${TFP}</div>`;
+const T3 = `<div class="ph">${TFTOP}${LEG}<svg viewBox="0 0 375 380" style="display:block;width:100%;margin-top:6px">${GLB(34, -24, -150, [3, 4, 5, 6, 7, 8])}
+  <g transform="translate(276 4)"><rect width="95" height="112" fill="#040814" stroke="#22506e"/><g transform="translate(4 5) scale(.265)">${HEXES(25.5, 0, 0, ALLR, 1)}</g><rect x="3" y="44" width="89" height="65" fill="none" stroke="#58d6ff" stroke-dasharray="3 2"/></g></svg>${TFP}</div>`;
+const RWD = (t, v) => `<div class="cd" style="margin-bottom:6px;padding:8px 10px"><div class="rw"><div class="gr"><div class="nm" style="font-size:12px">${t}</div></div><span class="mt" style="margin:0;color:var(--title)">${v}</span></div></div>`;
+const TR = `<div class="ph">${GLOBE}<div class="scrim"></div><div class="modal" style="top:70px"><div class="mh" style="color:var(--go)">MARS TERRAFORMED<span class="mx">✕</span></div><div class="mb">
+  <div style="text-align:center;font:700 26px/1 var(--fd);letter-spacing:.2em;color:var(--title);margin:6px 0 4px">VICTORY</div>
+  <div class="score" style="padding:8px 0 12px"><div class="a">34<small>NOVA</small></div><div class="sb"><i style="width:56%"></i><u style="width:44%"></u></div><div class="b" style="text-align:right">27<small>RING</small></div></div>
+  <div class="sec" style="margin-top:0">YOUR REWARDS<span>you spent 11 charges</span></div>
+  ${RWD('VICTORY', '15 gems')}${RWD('6 REWARD SECTORS', '22 gems · 4 scan charges')}${RWD('THE BIG SECTOR ★', '1 CREW PACK')}${RWD('YOUR PART · 8 CHARGES', '5 gems')}
+  <div class="mt" style="text-align:center;margin:8px 0 12px">+ 1,200 AGENCY XP · next event THU 12:00 UTC</div><span class="btn go big">CLAIM ALL</span></div></div></div>`;
+const OPH = `<div class="ph">${HEAD}<div class="body">${IDC}${TABS}${DROP}
+  <div class="sec" style="margin-top:4px">OPERATIONS<span>agency events</span></div>
+  <div class="opb" style="--b:#1f4d43;--g:#061512"><svg class="ic" viewBox="0 0 34 34"><circle cx="17" cy="17" r="13" fill="#3a1d14" stroke="#7a4a3a"/><path d="M4 17a13 13 0 0 0 26 0q-13 6-26 0z" fill="#12402c" stroke="#46e08a" stroke-width=".8"/></svg><div class="gr"><div class="nm" style="color:var(--go)">TERRAFORMING · LIVE</div><div class="mt">MARS · 21 : 17 · you have 3 charges</div></div><div style="text-align:right"><div class="tm">14H 22M</div><span class="btn go sm" style="margin-top:5px">GO</span></div></div>
+  <div class="opb"><svg class="ic" viewBox="0 0 34 34" fill="none" stroke="#58d6ff" stroke-width="1.6"><circle cx="17" cy="17" r="13" stroke-opacity=".3"/><path d="M17 4a13 13 0 0 1 11.3 19.5"/><circle cx="17" cy="17" r="3" fill="#58d6ff" stroke="none"/></svg><div class="gr"><div class="nm" style="color:var(--acc)">DISCOVERY · SEARCHING</div><div class="mt">Stage 2 of 3: WOBBLE · you have 2 puzzles</div></div><div style="text-align:right"><div class="tm">9H 41M</div><span class="btn sm" style="margin-top:5px;color:var(--acc)">OPEN</span></div></div>
+  <div class="hero" style="height:86px"><div class="ht">JOINT MISSION · 3D LEFT</div><div class="hd">TO JUPITER</div><div class="hp">53%</div><div style="position:absolute;left:14px;right:14px;bottom:12px" class="bar ag"><i style="width:53%"></i></div></div>
+  <div class="sec">CREW CALLS<span>help 3 / 5 today</span></div>
+  </div>${COMMS}</div>`;
+
+// ---------- DISCOVERY ----------
+const STARS = (n, w, h) => { let s = '', a = 9; for (let i = 0; i < n; i++) { a = (a * 16807) % 2147483647; const x = a % w; a = (a * 16807) % 2147483647; const y = a % h; s += `<circle cx="${x}" cy="${y}" r="${(i % 5 ? .7 : 1.3)}" fill="#cfe0ff" fill-opacity="${i % 3 ? .5 : .9}"/>`; } return s; };
+const STG = `<div class="stg"><div class="d">TRANSIT<small>DETECTED</small></div><div class="n">WOBBLE<small>NOW</small></div><div>SPECTRUM<small>NEXT</small></div></div>`;
+const FEED = `<div class="cd chat" style="margin:0"><div><b>Kai</b> solved WOBBLE: <b style="color:var(--go)">−30 min</b></div><div><b>Ana</b> solved WOBBLE: <b style="color:var(--go)">−20 min</b></div><div><b>Rafa</b> solved TRANSIT: <b style="color:var(--go)">−30 min</b></div></div>`;
+const DHEAD = `<div class="sh"><div><div class="t" style="color:var(--acc)">DISCOVERY</div><div class="s">NOVA AGENCY · 23 PLANETS</div></div><div class="x">✕</div></div>`;
+const SOLVE = `<div class="rw" style="margin-top:10px"><div class="gr"><div class="mt" style="margin:0 0 5px">YOUR PUZZLES</div>${CHG(2, 3)}</div><span class="btn go" style="min-width:150px">SOLVE PUZZLE</span></div>`;
+const CATB = `<span class="btn big" style="margin-top:10px;color:var(--acc)">CATALOGUE · 23</span>`;
+const O1 = `<div class="ph">${DHEAD}<div class="body">
+  <svg viewBox="0 0 351 250" style="display:block;width:100%">${STARS(40, 351, 250)}<circle cx="175" cy="125" r="104" fill="none" stroke="#12203a" stroke-width="8"/><circle cx="175" cy="125" r="104" fill="none" stroke="#58d6ff" stroke-width="8" stroke-dasharray="392 653" transform="rotate(-90 175 125)"/>
+    <circle cx="175" cy="112" r="34" fill="#ffd27a" fill-opacity=".08"/><circle cx="175" cy="112" r="8" fill="#ffe9b8"/><text x="175" y="70" text-anchor="middle" font-family="JetBrains Mono" font-size="9" fill="#6b7f9e" letter-spacing="1">STAR NOVA-24</text>
+    <text x="175" y="176" text-anchor="middle" class="ob-t">9:41:08</text><text x="175" y="194" text-anchor="middle" font-family="JetBrains Mono" font-size="9" fill="#a3b3c9">UNTIL THE PLANET IS FOUND</text></svg>
+  ${STG}<div class="sec" style="margin-top:4px">TODAY<span>4h 10m cut by 6 members</span></div>${FEED}${SOLVE}${CATB}</div></div>`;
+const O2 = `<div class="ph">${DHEAD}<div style="position:relative;height:300px;border-top:1px solid var(--line);border-bottom:1px solid var(--line);background:linear-gradient(180deg,#050b1a,#0a1430)">
+    <svg viewBox="0 0 375 300" style="position:absolute;inset:0;width:100%;height:100%">${STARS(90, 375, 300)}<circle cx="210" cy="160" r="40" fill="#ffd27a" fill-opacity=".08"/><circle cx="210" cy="160" r="7" fill="#ffe9b8"/>
+      <g fill="none" stroke="#58d6ff"><circle cx="210" cy="160" r="30"/><path d="M210 116v20M210 184v20M166 160h20M234 160h20"/></g>
+      <text x="210" y="226" text-anchor="middle" font-family="JetBrains Mono" font-size="9" fill="#58d6ff" letter-spacing="1">STAR NOVA-24</text></svg>
+    <div style="position:absolute;left:12px;right:12px;top:10px"><div class="rw"><span class="mt" style="margin:0;letter-spacing:.1em">SEARCH</span><span class="tm" style="margin-left:auto;font-size:18px">9:41:08</span></div><div class="bar" style="margin-top:6px"><i style="width:60%"></i></div></div></div>
+  <div class="body">${STG}${FEED}${SOLVE}${CATB}</div></div>`;
+const SL = (name, val, pct) => `<div class="sl"><div class="l"><span>${name}</span><b>${val}</b></div><div class="tr"><i style="width:${pct}%"></i><u style="left:${pct}%"></u></div></div>`;
+const PZH = (t, txt) => `<div class="pzh"><div class="rw"><div class="t">${t}</div><span class="tm" style="margin-left:auto">9:41:08</span></div><div class="s">${txt}</div></div>`;
+const CONF = `<div class="pzf"><span class="btn go big">CONFIRM</span></div>`;
+const TRP = (() => { let s = '', a = 5; const rnd = () => { a = (a * 16807) % 2147483647; return a / 2147483647; }; for (let i = 0; i < 170; i++) { const ph = rnd(), dip = Math.abs(ph - .5) < .04 ? 62 : 0; s += `<circle cx="${(10 + ph * 331).toFixed(1)}" cy="${(46 + (rnd() - .5) * 22 + dip).toFixed(1)}" r="2" fill="#58d6ff"/>`; } return s; })();
+const PZ1 = `<div class="ph">${PZH('TRANSIT', 'The star dims each time the planet passes in front. Slide the period until the dips stack into one.')}
+  <div class="plot"><span class="ax">BRIGHTNESS</span><svg viewBox="0 0 351 170">${TRP}<path d="M0 150h351" stroke="#14203a"/></svg></div>${SL('PERIOD', '5.37 DAYS', 56)}${CONF}</div>`;
+const WBD = (() => { let s = '', a = 3; const rnd = () => { a = (a * 16807) % 2147483647; return a / 2147483647; }; for (let i = 0; i < 30; i++) { const x = 12 + i * 11.3; s += `<circle cx="${x.toFixed(1)}" cy="${(85 - 48 * Math.sin(i / 30 * 20 / 6.2 * 6.283) + (rnd() - .5) * 14).toFixed(1)}" r="3" fill="#58d6ff"/>`; } return s; })();
+const WBW = (() => { let p = ''; for (let i = 0; i <= 330; i += 3) p += (i ? 'L' : 'M') + (12 + i) + ' ' + (85 - 34 * Math.sin(i / 330 * 20 / 5.3 * 6.283)).toFixed(1); return p; })();
+const PZ2 = `<div class="ph">${PZH('WOBBLE', 'The planet tugs its star toward us and away. Set the wave so it runs through the dots.')}
+  <div class="plot"><span class="ax">STAR SPEED</span><svg viewBox="0 0 351 170"><path d="M0 85h351" stroke="#14203a"/><path d="${WBW}" fill="none" stroke="#ffb23e" stroke-width="2"/>${WBD}</svg></div>${SL('PERIOD', '5.30 DAYS', 47)}${SL('HEIGHT', '34 M/S', 52)}${CONF}</div>`;
+const GASL = [[[.2, .36, .63, .8], .085, 'WATER', .075], [[.28, .5, .71], -.06, 'OXYGEN', -.05], [[.17, .44, .57, .86], .04, 'METHANE', -.03]];
+const SPEC = `<svg viewBox="0 0 271 54" preserveAspectRatio="none" style="display:block;width:100%;height:54px"><defs><linearGradient id="spg"><stop offset="0" stop-color="#7F77DD"/><stop offset=".25" stop-color="#378ADD"/><stop offset=".5" stop-color="#1D9E75"/><stop offset=".75" stop-color="#EF9F27"/><stop offset="1" stop-color="#D85A30"/></linearGradient></defs><rect width="271" height="54" fill="url(#spg)"/>${GASL.map(g => g[0].map(l => `<rect x="${((l + g[1]) * 271 - 1.5).toFixed(1)}" width="3" height="54" fill="#000"/>`).join('')).join('')}</svg>`;
+const FPR = g => `<div class="fpr"><span>${g[2]}</span><svg class="fp" viewBox="0 0 271 20" preserveAspectRatio="none">${g[0].map(l => `<rect x="${((l + g[3]) * 271 - 1.5).toFixed(1)}" width="3" height="20" fill="#fff"/>`).join('')}</svg></div><div class="sl" style="margin:8px 12px 14px 82px"><div class="tr"><i style="width:${50 + g[3] * 400}%"></i><u style="left:${50 + g[3] * 400}%"></u></div></div>`;
+const PZ3 = `<div class="ph">${PZH('SPECTRUM', 'The planet\'s air leaves dark lines in the starlight. Slide each gas until its lines sit under dark lines.')}
+  <div class="fpr" style="margin-top:10px"><span>STARLIGHT</span>${SPEC}</div><div style="height:10px"></div>${GASL.map(FPR).join('')}${CONF}</div>`;
+const DV = `<div class="ph">${GLOBE}<div class="scrim"></div><div class="modal" style="top:56px"><div class="mh" style="color:var(--acc)">PLANET DISCOVERED<span class="mx">✕</span></div><div class="mb" style="text-align:center">
+  <div style="width:150px;margin:0 auto">${P_OCEAN()}</div><div class="rar" style="color:${RC.R}">RARE</div>
+  <div style="font:700 24px/1 var(--fd);letter-spacing:.16em;color:var(--title);margin:8px 0 6px">NOVA-17 b</div>
+  <div class="mt">OCEAN WORLD · 1.8 × EARTH · A YEAR OF 41 DAYS</div><div class="mt"><u>AIR: WATER, OXYGEN</u></div>
+  <div class="cd hl" style="margin:12px 0 8px;text-align:left"><div class="rw"><div class="gr"><div class="nm" style="font-size:12px">EVERY MEMBER GETS</div><div class="mt">A RARE planet</div></div><span class="mt" style="margin:0;color:var(--title)">8 gems · 1 scan charge</span></div></div>
+  <div class="rw" style="justify-content:center;gap:6px;margin-bottom:12px"><span class="mt" style="margin:0 4px 0 0">DISCOVERED BY</span>${AV('KAI', '#ffb23e', 1)}${AV('ANA', '#58d6ff', 1)}${AV('RAFA', '#b48cff', 1)}${AV('YOU', '#46e08a', 1)}<span class="mt" style="margin:0">+3</span></div>
+  <span class="btn go big">CLAIM</span></div></div></div>`;
+const PL = [[P_OCEAN, 'NOVA-17 b', 'R'], [P_HOT, 'NOVA-22 b', 'C'], [P_GIANT, 'NOVA-09 b', 'E'], [P_ICE, 'NOVA-21 b', 'C'], [P_ROCK, 'NOVA-20 b', 'C'], [P_LAVA, 'NOVA-14 b', 'R'], [P_HOT, 'NOVA-19 b', 'C'], [P_GIANT, 'NOVA-03 b', 'L'], [P_ROCK, 'NOVA-18 b', 'C']];
+const KT = ['OCEAN WORLD', 'HOT GIANT', 'RINGED GIANT', 'ICE WORLD', 'ROCK WORLD', 'LAVA WORLD', 'HOT GIANT', 'RINGED GIANT', 'ROCK WORLD'];
+const CHEAD = `<div class="sh"><div><div class="t" style="color:var(--acc)">CATALOGUE</div><div class="s">NOVA AGENCY · 23 PLANETS</div></div><div class="x">✕</div></div>
+  <div class="body"><div class="cd" style="border-color:#22506e"><div class="rw"><div class="gr"><div class="nm" style="font-size:12px">NEXT MILESTONE: 25 PLANETS</div><div class="bar" style="margin-top:7px"><i style="width:92%"></i></div></div><span class="mt" style="margin:0">23 / 25</span></div></div>`;
+const K1C = `<div class="ph">${CHEAD}<div class="pgrid">${PL.map(p => `<div class="pc" style="--rc:${RC[p[2]]}">${p[0]()}<div class="n">${p[1]}</div><div class="r">${RN[p[2]]}</div></div>`).join('')}</div></div></div>`;
+const K2C = `<div class="ph">${CHEAD}${PL.slice(0, 7).map((p, i) => `<div class="mr" style="border-color:${p[2] === 'C' ? 'var(--line2)' : RC[p[2]]}"><span style="width:40px;display:inline-grid">${p[0]()}</span><div class="gr"><div class="nm">${p[1]} <span class="rar" style="font-size:9px;color:${RC[p[2]]}">${RN[p[2]]}</span></div><div class="mt">${KT[i]} · found ${i + 1}d ago by ${4 + i % 4} members</div></div></div>`).join('')}</div></div>`;
+
+
+// ---------- the owner's picks (2026-12-10): T2 as a real sphere, O1, C1, planets unique across all agencies ----------
+// sectors on a sphere: latitude bands of tiles, staggered, drawn with the MAP globe's kind of projection (the far side is hidden)
+function SPHERE(cx, cy, R, rot, tilt) {
+  const D = Math.PI / 180, bands = [[-75, 3], [-50, 8], [-25, 11], [0, 12], [25, 11], [50, 8], [75, 3]], H = 12.5;
+  const pr = (lat, lon) => { const a = lat * D, b = (lon - rot) * D, x = Math.cos(a) * Math.sin(b), y = Math.sin(a), z = Math.cos(a) * Math.cos(b), t = tilt * D; return [cx + R * x, cy - R * (y * Math.cos(t) - z * Math.sin(t)), y * Math.sin(t) + z * Math.cos(t)]; };
+  const ang = (la1, lo1, la2, lo2) => Math.acos(Math.min(1, Math.sin(la1 * D) * Math.sin(la2 * D) + Math.cos(la1 * D) * Math.cos(la2 * D) * Math.cos((lo1 - lo2) * D))) / D;
+  const REWS = { '1,0': 1, '1,7': 1, '2,1': 1, '2,9': 2, '3,1': 2, '3,11': 2, '2,3': 2, '3,0': 3 };
+  let s = '', lab = '';
+  bands.forEach((bd, bi) => { const [lat, n] = bd, w = 360 / n; for (let i = 0; i < n; i++) {
+    const lon = (i + (bi % 2 ? .5 : 0)) * w - 20, c = pr(lat, lon); if (c[2] < .08) continue;
+    const dh = ang(lat, lon, -42, 0), dr = ang(lat, lon, 42, 180), st = dh < 50 ? 'm' : dr < 44 ? 'r' : dh < 72 ? 'a' : 'f', rw = REWS[bi + ',' + i];
+    const pts = [], g = .93; for (let k = 0; k <= 4; k++) pts.push([lat + H * g, lon - w / 2 * g + w * g * k / 4]); for (let k = 4; k >= 0; k--) pts.push([lat - H * g, lon - w / 2 * g + w * g * k / 4]);
+    const d = pts.map((p, k) => { const q = pr(p[0], p[1]); return (k ? 'L' : 'M') + q[0].toFixed(1) + ' ' + q[1].toFixed(1); }).join('') + 'Z';
+    const sh = .45 + .55 * c[2], fill = st === 'm' ? '#1c6b45' : st === 'r' ? '#4a3090' : '#5a2c1e', stroke = st === 'm' ? '#5cf0a0' : st === 'r' ? '#b48cff' : st === 'a' ? '#58d6ff' : '#8a5644';
+    s += `<path d="${d}" fill="${fill}" fill-opacity="${sh.toFixed(2)}" stroke="${stroke}" stroke-width="${st === 'a' ? 1.6 : .9}"${st === 'a' ? ' stroke-dasharray="4 3"' : ''}/>`;
+    if (c[2] < .3) continue;
+    if (rw) lab += `<text x="${c[0].toFixed(1)}" y="${(c[1] + (rw === 3 ? 6 : 4)).toFixed(1)}" text-anchor="middle" font-family="JetBrains Mono" font-weight="800" font-size="${rw === 3 ? 18 : 12}" fill="${st === 'm' ? '#bff5d6' : '#ffb23e'}">${st === 'm' ? '✓' : rw === 3 ? '★' : '◆'}</text>`;
+    if (bi === 1 && i === 1) lab += `<text x="${c[0].toFixed(1)}" y="${(c[1] + 3).toFixed(1)}" text-anchor="middle" font-family="Chakra Petch" font-weight="700" font-size="8" fill="#bff5d6">HOME</text>`;
+    if (bi === 2 && i === 10) lab += `<text x="${c[0].toFixed(1)}" y="${(c[1] + 4).toFixed(1)}" text-anchor="middle" font-family="JetBrains Mono" font-weight="800" font-size="10" fill="#58d6ff">2/3</text>`;
+  } });
+  const n = ++gid;
+  return `<defs><radialGradient id="sp${n}" cx=".36" cy=".3" r=".8"><stop offset="0" stop-color="#fff" stop-opacity=".16"/><stop offset=".55" stop-color="#000" stop-opacity="0"/><stop offset="1" stop-color="#01030a" stop-opacity=".85"/></radialGradient></defs>
+    <circle cx="${cx}" cy="${cy}" r="${R + 7}" fill="#ff8a5a" fill-opacity=".07"/><circle cx="${cx}" cy="${cy}" r="${R}" fill="#2a130d"/>${s}<circle cx="${cx}" cy="${cy}" r="${R}" fill="url(#sp${n})"/><circle cx="${cx}" cy="${cy}" r="${R}" fill="none" stroke="#a8644c" stroke-opacity=".7"/>${lab}`;
+}
+const T2F = (rot, tilt, hint) => `<div class="ph">${TFTOP}${LEG}<svg viewBox="0 0 375 380" style="display:block;width:100%;margin-top:6px">${STARS(30, 375, 380)}${SPHERE(187, 188, 168, rot, tilt)}<text x="187" y="374" text-anchor="middle" font-family="JetBrains Mono" font-size="9" fill="#6b7f9e">${hint}</text></svg>${TFP}</div>`;
+const DVU = DV.replace('<div class="mt"><u>AIR: WATER, OXYGEN</u></div>', '<div class="mt"><u>AIR: WATER, OXYGEN</u></div><div class="mt" style="margin-top:8px;color:var(--acc)">PLANET No. 4,812 IN THE GALAXY · ONE OF A KIND</div><div class="mt">First found by NOVA AGENCY · 2026-12-10</div>');
+const PICKS = `<h2>YOUR PICKS, WITH THE CHANGES</h2><p class="note">T2, O1 and C1. The terraforming planet is now a real sphere, drawn the way the MAP's planets are: sectors shrink toward the edge and the far side is hidden until you turn it. The reveal says the planet is the only one of its kind.</p><div class="row">` +
+  OPT(T2F(0, -20, 'drag to turn the planet'), '<b>T2</b> · THE GLOBE IN 3D, YOUR SIDE', 'Your home is on the near side. Sectors are tiles laid on the sphere.') +
+  OPT(T2F(100, -4, 'turned toward the rival'), '<b>T2</b> · TURNED A QUARTER', 'The same planet after a drag: your green on the left, the rival\'s violet coming into view on the right.') +
+  OPT(DVU, '<b>REVEAL</b> · UNIQUE PLANET', 'A galaxy-wide number and the agency that found it first, kept for good.') + `</div>
+  <h1 style="margin-top:70px;color:var(--ink3)">EARLIER OPTIONS</h1>`;
+
+document.getElementById('out').innerHTML = PICKS +
+  `<h2>TERRAFORMING · THE MAP</h2><p class="note">The planet during an event. Your agency holds the green sectors and starts at the bottom; the rival is violet. A sector with a dashed blue edge touches your territory, so you can put charges into it. The panel at the bottom shows the sector you tapped.</p><div class="row">` +
+  OPT(T1, '<b>T1</b> · FLAT BOARD', 'The whole planet at once, unrolled: you at the bottom, the rival at the top. Clearest for planning a direction. Looks least like a planet.') +
+  OPT(T2, '<b>T2</b> · GLOBE', 'The planet as a ball you drag to turn. Matches the MAP globe and shows the land turning green, but the rival\'s side is hidden until you turn it.') +
+  OPT(T3, '<b>T3</b> · GLOBE + OVERVIEW', 'The globe, with a small flat map of the whole planet in the corner that shows where you are looking.') +
+  `</div><h2>TERRAFORMING · RESULT, AND THE ROWS ON HOME</h2><p class="note">One design each. HOME gets an OPERATIONS block with a row for each feature; the JOINT MISSION becomes a short bar while they are there.</p><div class="row">` +
+  OPT(TR, '<b>RESULT</b>', 'Shown once after the event. A loss looks the same with DEFEAT and a smaller first row.') +
+  OPT(OPH, '<b>HOME</b> · OPERATIONS ROWS', 'TERRAFORMING shows only on event days. DISCOVERY is always there with the search timer.') +
+  `</div><h2>DISCOVERY · THE OBSERVATORY</h2><p class="note">The agency's one search, its shared timer, and the key that opens the next puzzle.</p><div class="row">` +
+  OPT(O1, '<b>O1</b> · TIMER RING', 'The countdown is the centre of the screen, as a ring around the star. Who cut how much is listed below.') +
+  OPT(O2, '<b>O2</b> · TELESCOPE VIEW', 'A sky with the target star in a reticle, the timer as a bar above it. More atmosphere, a smaller timer.') +
+  `</div><h2>DISCOVERY · THE THREE PUZZLES</h2><p class="note">The puzzles you approved, in the game's style. Blue slider knobs, one green CONFIRM, the search timer in the corner.</p><div class="row">` +
+  OPT(PZ1, '<b>TRANSIT</b>', 'One slider. Shown solved: the dips have stacked into one.') + OPT(PZ2, '<b>WOBBLE</b>', 'Two sliders. Shown part-way: the amber wave does not fit the dots yet.') + OPT(PZ3, '<b>SPECTRUM</b>', 'A slider under each gas, white lines, no decoys, no hint while sliding. Shown part-way: WATER and OXYGEN are close, METHANE is off.') +
+  `</div><h2>DISCOVERY · THE REVEAL AND THE CATALOGUE</h2><p class="note">The reveal is one design. The catalogue has two.</p><div class="row">` +
+  OPT(DV, '<b>REVEAL</b>', 'The rarity, the planet, what the puzzles found out, the reward for every member, and who solved puzzles.') +
+  OPT(K1C, '<b>C1</b> · CATALOGUE, GRID', 'Planet pictures in a grid with a rarity frame. Shows many at once; details on a tap.') + OPT(K2C, '<b>C2</b> · CATALOGUE, LIST', 'One row per planet with its type, age and how many members found it.') + `</div>`;
+</script>
+</body>
+</html>

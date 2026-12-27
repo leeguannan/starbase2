@@ -1,0 +1,414 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>AGENCY: screen options</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@600;700&family=JetBrains+Mono:wght@400;600;800&display=swap">
+<style>
+/* AGENCY mockups (docs/agency-plan.md). Static pictures in the game's style, for the owner to pick from. Not game code. */
+:root{--bg:#040814;--panel:#070d1a;--card:#060b16;--line:#14203a;--line2:#213252;--line3:#3a5175;--ink:#e9edf2;--ink2:#a3b3c9;--ink3:#6b7f9e;--ink4:#34425c;
+  --acc:#58d6ff;--go:#46e08a;--red:#e0405a;--ex:#b48cff;--ag:#ffb23e;--gem:#58d6ff;--title:#e6f3ff;
+  --fd:'Chakra Petch',ui-sans-serif,system-ui,sans-serif;--fm:'JetBrains Mono',ui-monospace,Consolas,monospace;
+  --cut:polygon(8px 0,100% 0,100% calc(100% - 8px),calc(100% - 8px) 100%,0 100%,0 8px)}
+*{box-sizing:border-box}
+body{margin:0;background:#01030a;color:var(--ink);font-family:var(--fd);padding:24px 24px 60px}
+h1{font:700 22px/1.2 var(--fd);letter-spacing:.16em;margin:0 0 4px;color:var(--title)}
+h2{font:700 16px/1.2 var(--fd);letter-spacing:.16em;margin:44px 0 4px;color:var(--ag)}
+p.note{font:400 13px/1.5 var(--fm);color:var(--ink2);margin:0 0 16px;max-width:900px}
+.row{display:flex;gap:22px;flex-wrap:wrap}
+.opt{width:375px}
+.cap{font:700 14px/1.3 var(--fd);letter-spacing:.1em;color:var(--title);margin:10px 2px 3px}
+.cap b{color:var(--ag)}
+.sub{font:400 12px/1.45 var(--fm);color:var(--ink2);margin:0 2px}
+.ph{width:375px;height:740px;background:var(--bg);position:relative;overflow:hidden;border:1px solid var(--line2);border-radius:18px;
+  background-image:repeating-linear-gradient(90deg,rgba(88,214,255,.03) 0 1px,transparent 1px 16px),repeating-linear-gradient(0deg,rgba(88,214,255,.03) 0 1px,transparent 1px 16px)}
+.mono{font-family:var(--fm)}
+/* keys */
+.key{position:absolute;height:44px;display:flex;align-items:center;gap:7px;padding:0 12px 0 10px;background:linear-gradient(180deg,#0f1a2e,#0a1222);
+  box-shadow:inset 0 0 0 1px var(--kr,#22385c);clip-path:var(--cut);color:var(--kc,var(--ink));white-space:nowrap}
+.key .x{font:700 12px/1 var(--fd);letter-spacing:.1em;display:block}
+.key .l{font:600 9px/1 var(--fm);color:var(--ink2);display:block;margin-top:3px}
+.key svg{width:18px;height:18px;flex:0 0 auto}
+.dot{position:absolute;width:11px;height:11px;border-radius:50%;background:var(--red);box-shadow:0 0 0 2px #000;z-index:4}
+.btn{height:34px;padding:0 14px;display:inline-flex;align-items:center;justify-content:center;font:700 12px/1 var(--fd);letter-spacing:.12em;clip-path:var(--cut);
+  background:linear-gradient(180deg,#0f1a2e,#0a1222);box-shadow:inset 0 0 0 1px #22385c;color:var(--ink);white-space:nowrap}
+.btn.go{background:var(--go);color:#00230f;box-shadow:none}
+.btn.ag{background:var(--ag);color:#2a1700;box-shadow:none}
+.btn.big{height:46px;font-size:14px;width:100%}
+.btn.sm{height:28px;padding:0 10px;font-size:11px}
+.btn.off{color:var(--ink3)}
+/* map backdrop */
+.hud{height:62px;border-bottom:1px solid #1f3a5c;display:flex;align-items:center;justify-content:space-between;padding:0 12px;background:linear-gradient(180deg,#071022,#040814)}
+.hud .n{font:700 13px/1 var(--fd);letter-spacing:.22em;color:var(--title)}
+.hud .i{font:800 14px/1 var(--fm);color:var(--go);margin-top:6px}
+.hud .c{font:800 14px/1 var(--fm);color:var(--go);padding:9px 10px;box-shadow:inset 0 0 0 1px #1d4a3b;background:#061512;clip-path:var(--cut)}
+.pl{position:absolute;top:124px;left:0;right:0;text-align:center;font:700 26px/1 var(--fd);letter-spacing:.34em;color:var(--title)}
+.globe{position:absolute;left:28px;top:170px;width:320px;height:320px;border-radius:50%;background:radial-gradient(circle at 38% 34%,#16345f,#0a1830 62%,#050c1c);box-shadow:inset 0 0 0 1px #2c5a94,0 0 40px rgba(60,140,255,.15)}
+.globe svg{width:100%;height:100%}
+.site{position:absolute;left:12px;right:12px;bottom:66px;height:100px;border:1px solid var(--line2);background:var(--card);padding:10px 12px}
+.site .t{font:700 14px/1 var(--fd);letter-spacing:.14em}
+.site .m{font:800 12px/1 var(--fm);color:var(--go);margin-top:8px}
+.site .y{margin-top:10px;height:30px;background:#0b1426;display:grid;place-items:center;font:700 11px/1 var(--fd);letter-spacing:.2em;color:var(--ink3)}
+.nav{position:absolute;left:0;right:0;bottom:0;height:56px;border-top:1px solid var(--line);display:grid;grid-template-columns:repeat(5,1fr);background:#040814}
+.nav i{display:grid;place-items:center;position:relative}
+.nav i::before{content:'';width:18px;height:14px;border:1.5px solid var(--ink3);border-radius:3px}
+.nav i.on{background:#0a1a2c;box-shadow:inset 0 2px 0 var(--acc)}
+.nav i.on::before{border-color:var(--acc)}
+.pill{position:absolute;top:74px;left:131px;height:30px;padding:0 12px;display:flex;align-items:center;font:700 11px/1 var(--fd);letter-spacing:.14em;color:var(--ink3);box-shadow:inset 0 0 0 1px var(--line2);clip-path:var(--cut)}
+.cx{position:absolute;top:70px;right:10px;width:34px;height:34px;border:1px solid var(--line2);display:grid;place-items:center;color:var(--ink2);font:400 16px/1 var(--fm)}
+/* modal */
+.scrim{position:absolute;inset:0;background:rgba(0,0,0,.72)}
+.modal{position:absolute;left:16px;right:16px;background:#071226;border:1px solid #3ccdff;border-radius:10px;box-shadow:0 0 0 1px rgba(60,205,255,.25),0 12px 40px rgba(0,0,0,.6)}
+.mh{padding:18px 48px 14px;text-align:center;font:700 16px/1 var(--fd);letter-spacing:.2em;border-bottom:1px solid var(--line2);margin:0 14px;position:relative}
+.mh .mx{position:absolute;right:-2px;top:10px;width:30px;height:30px;border:1px solid var(--line3);display:grid;place-items:center;font:400 14px/1 var(--fm);color:var(--ink2);border-radius:4px}
+.mb{padding:12px 14px 14px}
+.lead{font:400 11px/1.5 var(--fm);color:var(--ink2);text-align:center;margin:0 0 10px;letter-spacing:.04em}
+.lead b{color:var(--ag);font-weight:600}
+.foot{display:flex;justify-content:space-between;margin-top:12px;font:700 11px/1 var(--fd);letter-spacing:.16em;color:var(--ink3)}
+/* cards and rows */
+.cd{border:1px solid var(--line2);background:var(--card);padding:10px;margin-bottom:8px;position:relative}
+.cd.hl{border-color:#6e5522;background:#120e06}
+.rw{display:flex;align-items:center;gap:10px}
+.gr{flex:1;min-width:0}
+.nm{font:700 13px/1.1 var(--fd);letter-spacing:.08em;color:var(--title);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.mt{font:400 10px/1.3 var(--fm);color:var(--ink2);margin-top:4px}
+.mt b{color:var(--go);font-weight:600}.mt u{color:var(--ag);text-decoration:none}
+.em{width:40px;height:44px;flex:0 0 auto}
+.em.lg{width:58px;height:64px}
+.tag{font:600 10px/1 var(--fm);color:var(--ag);letter-spacing:.06em}
+.lv{font:800 10px/1 var(--fm);color:#001a24;background:var(--acc);padding:3px 5px;margin-left:6px}
+.sec{font:700 13px/1 var(--fd);letter-spacing:.16em;color:var(--ink2);margin:12px 0 8px;display:flex;justify-content:space-between;align-items:center}
+.sec span{font:600 10px/1 var(--fm);color:var(--ink3);letter-spacing:.04em}
+.bar{height:6px;background:#0b1426;box-shadow:inset 0 0 0 1px var(--line2);position:relative}
+.bar i{position:absolute;left:0;top:0;bottom:0;background:var(--acc)}
+.bar.ag i{background:var(--ag)}
+/* agency screen */
+.sh{height:64px;padding:14px 14px 0;display:flex;justify-content:space-between}
+.sh .t{font:700 22px/1 var(--fd);letter-spacing:.14em;color:var(--title)}
+.sh .s{font:600 10px/1 var(--fm);color:var(--ink3);letter-spacing:.14em;margin-top:6px}
+.sh .x{width:34px;height:34px;border:1px solid var(--line2);border-radius:8px;display:grid;place-items:center;color:var(--ink2);font:400 14px/1 var(--fm)}
+.body{padding:0 12px}
+.tabs{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin:10px 0}
+.tabs b{height:34px;display:grid;place-items:center;font:700 11px/1 var(--fd);letter-spacing:.14em;color:var(--ink3);box-shadow:inset 0 0 0 1px var(--line2);clip-path:var(--cut);position:relative}
+.tabs b.on{background:#0d2233;color:var(--acc);box-shadow:inset 0 0 0 1px #22506e}
+.comms{position:absolute;left:0;right:0;bottom:0;height:54px;border-top:1px solid #22506e;background:#06121c;display:flex;align-items:center;gap:10px;padding:0 12px}
+.comms .c{font:700 11px/1 var(--fd);letter-spacing:.16em;color:var(--acc)}
+.comms .m{flex:1;font:400 11px/1.2 var(--fm);color:var(--ink2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.comms .m b{color:var(--ink);font-weight:600}
+.un{font:800 10px/1 var(--fm);background:var(--red);color:#fff;padding:4px 6px;border-radius:9px}
+.trk{position:relative;height:46px;margin:12px 6px 0}
+.trk .ln{position:absolute;left:0;right:0;top:8px;height:3px;background:#12203a}
+.trk .fl{position:absolute;left:0;top:8px;height:3px;background:var(--ag)}
+.trk em{position:absolute;top:2px;width:15px;height:15px;margin-left:-7px;border-radius:50%;background:#0b1426;box-shadow:inset 0 0 0 1.5px var(--line3);font:600 8px/1 var(--fm);font-style:normal;color:var(--ink3)}
+.trk em.d{background:var(--ag);box-shadow:none}
+.trk em span{position:absolute;top:21px;left:50%;transform:translateX(-50%);letter-spacing:.04em}
+.trk em.d span{color:var(--ag)}
+.hero{height:150px;margin:0 -12px;position:relative;border-top:1px solid var(--line);border-bottom:1px solid var(--line);background:linear-gradient(180deg,#050b1a,#08142a);overflow:hidden}
+.hero svg{position:absolute;inset:0;width:100%;height:100%}
+.hero .ht{position:absolute;left:14px;top:12px;font:700 11px/1 var(--fd);letter-spacing:.2em;color:var(--ag)}
+.hero .hd{position:absolute;left:14px;top:30px;font:700 22px/1 var(--fd);letter-spacing:.2em;color:var(--title)}
+.hero .hp{position:absolute;right:14px;top:14px;font:800 12px/1 var(--fm);color:var(--ink2)}
+.tiles{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px}
+.tile{border:1px solid var(--line2);background:var(--card);padding:10px;height:104px;position:relative}
+.tile .k{font:700 11px/1 var(--fd);letter-spacing:.14em;color:var(--ink2)}
+.tile .v{font:800 20px/1 var(--fm);color:var(--title);margin-top:12px}
+.tile .d{font:400 10px/1.3 var(--fm);color:var(--ink2);margin-top:6px}
+.tile.hl{border-color:#6e5522;background:#120e06}
+.chat{font:400 11px/1.5 var(--fm);color:var(--ink2)}
+.chat b{color:var(--ink);font-weight:600}.chat i{color:var(--ink3);font-style:normal}
+
+/* the remaining screens */
+.av{width:32px;height:32px;border-radius:50%;flex:0 0 auto;display:grid;place-items:center;font:700 13px/1 var(--fd);color:var(--c,#58d6ff);box-shadow:inset 0 0 0 1.5px var(--c,#58d6ff);background:#0a1222}
+.av.sm{width:22px;height:22px;font-size:10px}
+.rb{font:800 8px/1 var(--fm);letter-spacing:.08em;padding:3px 4px;margin-left:6px;color:#2a1700;background:var(--ag);vertical-align:middle}
+.rb.dp{background:none;color:var(--ag);box-shadow:inset 0 0 0 1px #6e5522}
+.od{width:7px;height:7px;border-radius:50%;background:var(--go);display:inline-block;margin-right:5px}
+.od.off{background:var(--ink4)}
+.mr{display:flex;align-items:center;gap:9px;padding:8px 10px;border:1px solid var(--line2);background:var(--card);margin-bottom:5px}
+.mr.me{border-color:#22506e;background:#06121c}
+.mr .xp{font:800 12px/1 var(--fm);color:var(--title);text-align:right}
+.mr .xp small{display:block;font:400 9px/1 var(--fm);color:var(--ink3);margin-top:4px}
+.rk{font:800 12px/1 var(--fm);color:var(--ink3);width:20px;flex:0 0 auto}
+.chips{display:flex;gap:6px;margin-bottom:8px}
+.chip{font:700 10px/1 var(--fd);letter-spacing:.12em;padding:7px 10px;color:var(--ink3);box-shadow:inset 0 0 0 1px var(--line2)}
+.chip.on2{color:var(--acc);box-shadow:inset 0 0 0 1px #22506e;background:#0d2233}
+.pod{display:flex;align-items:flex-end;justify-content:center;gap:8px;margin:4px 0 12px}
+.pod>div{flex:1;text-align:center;border:1px solid var(--line2);background:var(--card);padding:8px 4px}
+.pod .p1{border-color:#6e5522;background:#120e06;padding-bottom:20px}
+.pod .n{font:700 11px/1.2 var(--fd);letter-spacing:.06em;margin-top:6px;color:var(--title)}
+.pod .v{font:800 10px/1 var(--fm);color:var(--ag);margin-top:4px}
+.gl{position:relative;padding-left:34px}
+.gl::before{content:'';position:absolute;left:13px;top:10px;bottom:20px;width:2px;background:var(--line2)}
+.gn{position:absolute;left:4px;width:20px;height:20px;border-radius:50%;background:#0b1426;box-shadow:inset 0 0 0 1.5px var(--line3);margin-top:12px;display:grid;place-items:center;font:800 8px/1 var(--fm);color:var(--ink3)}
+.gn.d{background:var(--ag);box-shadow:none;color:#2a1700}
+.gc{border:1px solid var(--line2);background:var(--card);padding:9px 10px;margin-bottom:6px;display:flex;justify-content:space-between;align-items:center;gap:8px}
+.gc.d{border-color:#6e5522;background:#120e06}
+.gc.lk .nm{color:var(--ink3)}
+.st{font:800 9px/1 var(--fm);letter-spacing:.08em;color:var(--go);white-space:nowrap}
+.st.lk{color:var(--ink3)}
+.sheet{position:absolute;left:0;right:0;bottom:0;background:#071226;border-top:1px solid #3ccdff;border-radius:14px 14px 0 0;display:flex;flex-direction:column}
+.sheet .sh2{display:flex;justify-content:space-between;align-items:center;padding:12px 14px 10px;border-bottom:1px solid var(--line2)}
+.sheet .sh2 b{font:700 15px/1 var(--fd);letter-spacing:.2em;color:var(--acc)}
+.sheet .sh2 span{font:600 10px/1 var(--fm);color:var(--ink3)}
+.feed{flex:1;padding:10px 12px;overflow:hidden;display:flex;flex-direction:column;justify-content:flex-end;gap:7px}
+.msg{display:flex;gap:8px;align-items:flex-start;font:400 12px/1.4 var(--fm);color:var(--ink)}
+.msg .who{font:700 11px/1 var(--fd);letter-spacing:.06em;color:var(--ink2);margin-bottom:3px}
+.msg.sys{color:var(--ink3);font-size:11px;justify-content:center;text-align:center}
+.inp{display:flex;gap:8px;padding:10px 12px;border-top:1px solid var(--line2);align-items:center}
+.fld{flex:1;height:38px;border:1px solid var(--line3);background:#040814;padding:0 10px;display:flex;align-items:center;font:400 12px/1 var(--fm);color:var(--ink3)}
+.fld.v{color:var(--ink);font-weight:600}
+.menu{position:absolute;right:16px;border:1px solid var(--line3);background:#0a1222;box-shadow:0 8px 24px rgba(0,0,0,.6);z-index:5}
+.menu div{padding:10px 16px;font:700 11px/1 var(--fd);letter-spacing:.14em;color:var(--ink);border-bottom:1px solid var(--line)}
+.menu div.r{color:var(--red)}
+.lbl{font:700 10px/1 var(--fd);letter-spacing:.16em;color:var(--ink3);margin:12px 0 6px}
+.egrid{display:grid;grid-template-columns:repeat(6,1fr);gap:6px}
+.egrid span{border:1px solid var(--line2);display:grid;place-items:center;padding:4px 0}
+.egrid span.s{border-color:var(--ag);background:#120e06}
+.egrid svg{width:30px;height:33px}
+.sw{display:flex;gap:6px}.sw i{width:26px;height:26px;border:2px solid transparent}.sw i.s{border-color:#fff}
+.tog{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+.zone{font:800 9px/1 var(--fm);letter-spacing:.1em;color:var(--ag);text-align:center;margin:6px 0;display:flex;align-items:center;gap:8px}
+.zone::before,.zone::after{content:'';flex:1;height:1px;background:#6e5522}
+
+.egrid span{position:relative}
+.egrid span.pm{border-color:#8c6516;background:#120e06;padding-bottom:16px}
+.egrid span.pm b{position:absolute;left:0;right:0;bottom:0;font:800 9px/15px var(--fm);text-align:center;color:#001a24;background:var(--gem)}
+.egrid span.pm b.own{background:none;color:var(--go)}
+.egrid span.pm.lk svg{opacity:.55}
+</style>
+</head>
+<body>
+<h1>AGENCY: SCREEN OPTIONS</h1>
+<p class="note">Mockups for docs/agency-plan.md, drawn in the game's own colours, fonts and key shapes. Pick one option in each of the three rows. Names, numbers and emblems are examples.</p>
+<div id="out"></div>
+<script>
+// ---------- shared parts ----------
+const I = {
+  ag: v => '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">' + [
+    '<circle cx="12" cy="8" r="3"/><path d="M6.500 19c0-3.300 2.400-5.500 5.500-5.500s5.500 2.200 5.500 5.500"/><circle cx="4.600" cy="10" r="2.100"/><path d="M1.200 17.500c0-2.200 1.300-3.800 3.200-4.100"/><circle cx="19.400" cy="10" r="2.100"/><path d="M22.800 17.500c0-2.200-1.300-3.800-3.200-4.100"/>',
+    '<circle cx="5" cy="9" r="2.300"/><circle cx="12" cy="9" r="2.300"/><circle cx="19" cy="9" r="2.300"/><path d="M1.500 18c0-2.400 1.500-4 3.500-4s3.500 1.600 3.500 4M8.500 18c0-2.400 1.500-4 3.500-4s3.500 1.600 3.500 4M15.500 18c0-2.400 1.500-4 3.500-4s3.500 1.600 3.500 4"/>',
+    '<circle cx="12" cy="12" r="10"/><circle cx="12" cy="9" r="2.200"/><path d="M8.500 16.500c0-2.100 1.500-3.500 3.500-3.500s3.500 1.400 3.500 3.500"/><circle cx="6.300" cy="11" r="1.400"/><circle cx="17.700" cy="11" r="1.400"/>',
+  ][v || 0] + '</svg>',
+  ex: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="9"/><path d="M15.500 8.500l-2 5-5 2 2-5z"/></svg>`,
+  sc: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="2.500"/></svg>`,
+};
+const EM = (c1, c2, g, lg) => `<svg class="em${lg?' lg':''}" viewBox="0 0 40 44"><path d="M20 1l17 6v15c0 10-7 17-17 21C10 39 3 32 3 22V7z" fill="${c1}" stroke="${c2}" stroke-width="1.500"/>${g}</svg>`;
+const E1 = lg => EM('#2a1c05', '#ffb23e', '<path d="M20 10l3 7 7 1-5 5 1 7-6-3.500-6 3.500 1-7-5-5 7-1z" fill="#ffb23e"/>', lg);
+const E2 = lg => EM('#071f2c', '#58d6ff', '<circle cx="20" cy="21" r="7" fill="none" stroke="#58d6ff" stroke-width="2"/><ellipse cx="20" cy="21" rx="13" ry="4" fill="none" stroke="#58d6ff" stroke-width="1.500" transform="rotate(-20 20 21)"/>', lg);
+const E3 = lg => EM('#1b0f33', '#b48cff', '<path d="M20 9c4 4 5 9 3 15h-6c-2-6-1-11 3-15zM15 25l-3 5 5-1M25 25l3 5-5-1" fill="#b48cff"/>', lg);
+const GLOBE = `<div class="globe"><svg viewBox="0 0 320 320" fill="none" stroke="#3f7fd0" stroke-opacity=".35"><ellipse cx="160" cy="160" rx="159" ry="60"/><ellipse cx="160" cy="160" rx="159" ry="115"/><ellipse cx="160" cy="160" rx="60" ry="159"/><ellipse cx="160" cy="160" rx="115" ry="159"/><path d="M1 160h318M160 1v318"/><path d="M70 110q30-30 70-10t30 50-40 40-50-10-10-70zM200 170q40-10 60 20t-20 60-50-20 10-60z" fill="#2c66b8" fill-opacity=".35" stroke="#5aa0ff" stroke-opacity=".5"/></svg></div>`;
+const MAP = inner => `<div class="ph"><div class="hud"><div><div class="n">ORBIT DEPOT</div><div class="i">$160M/min</div></div><div class="c">$6.70B</div></div>
+  <div class="pill">STAR MAP</div><div class="cx">✕</div><div class="pl">EARTH</div>${GLOBE}
+  <div class="key" style="left:10px;bottom:178px;--kc:var(--ex);--kr:rgba(180,140,255,.45)">${I.ex}<span><span class="x">EXPEDITIONS</span><span class="l">READY</span></span></div>
+  <div class="key" style="right:10px;bottom:178px;--kc:#63d3dc;--kr:#22506e">${I.sc}<span class="x">SCAN</span></div>
+  ${inner}
+  <div class="site"><div class="t">ORBIT DEPOT</div><div class="m">$7.60M/min</div><div class="y">YOU ARE HERE</div></div>
+  <div class="nav"><i></i><i class="on"><span class="dot" style="top:8px;right:18px"></span></i><i></i><i></i><i></i></div></div>`;
+const AGKEY = (style, sub, dot) => `<div class="key" style="${style};--kc:var(--ag);--kr:rgba(255,178,62,.5)">${I.ag()}<span><span class="x">AGENCY</span>${sub ? `<span class="l">${sub}</span>` : ''}</span></div>${dot || ''}`;
+const OPT = (ph, cap, sub) => `<div class="opt">${ph}<div class="cap">${cap}</div><div class="sub">${sub}</div></div>`;
+
+// ---------- 1. the entry key on the MAP ----------
+const K1 = MAP(AGKEY('left:10px;bottom:232px', 'DROP READY', '<span class="dot" style="left:106px;bottom:270px"></span>'));
+const K2 = MAP(`<div class="key" style="left:10px;top:70px;height:34px;padding:0 10px 0 8px;--kc:var(--ag);--kr:rgba(255,178,62,.5)">${I.ag()}<span class="x">AGENCY</span></div><span class="dot" style="left:100px;top:66px"></span>`);
+const K3 = MAP(`<div class="key" style="left:12px;right:12px;bottom:232px;height:40px;justify-content:space-between;--kc:var(--ag);--kr:rgba(255,178,62,.5)"><span class="rw" style="gap:8px">${I.ag()}<span class="x">NOVA AGENCY</span><span class="lv" style="margin:0">LV 7</span></span><span class="l" style="margin:0;color:var(--ag)">SUPPLY DROP READY ›</span></div>`);
+
+// ---------- 2. the join card ----------
+const PICK = (e, n, t, lv, mem, seen, grant, btn) => `<div class="cd"><div class="rw">${e}<div class="gr"><div class="nm">${n}<span class="lv">LV ${lv}</span></div><div class="mt"><span class="tag">[${t}]</span> · ${mem}/30 · <b>${seen} today</b></div><div class="mt"><u>${grant}</u></div></div>${btn}</div></div>`;
+const JOIN = '<span class="btn go sm">JOIN</span>';
+const J1 = `<div class="ph">${GLOBE}<div class="scrim"></div><div class="modal" style="top:110px"><div class="mh">JOIN AN AGENCY<span class="mx">✕</span></div><div class="mb">
+  <p class="lead">Team up with other programs. <b>Free SUPPLY DROP every day.</b></p>
+  ${PICK(E1(), 'NOVA AGENCY', 'NOVA', 7, 18, 9, '+1 scan charge · expeditions 5% shorter', JOIN)}
+  ${PICK(E2(), 'RING RUNNERS', 'RING', 4, 23, 12, '+1 scan charge', JOIN)}
+  ${PICK(E3(), 'FIRST LIGHT', 'FL', 2, 6, 4, 'New agency · growing', JOIN)}
+  <div class="foot"><span>BROWSE ALL</span><span>LATER</span></div></div></div></div>`;
+const J2 = `<div class="ph">${GLOBE}<div class="scrim"></div><div class="modal" style="top:84px"><div class="mh">JOIN AN AGENCY<span class="mx">✕</span></div><div class="mb">
+  <div class="cd hl" style="text-align:center;padding:14px 12px"><div class="mt" style="margin:0 0 8px;color:var(--ag);letter-spacing:.14em">BEST MATCH</div>${E1(1)}
+    <div class="nm" style="font-size:17px;margin-top:8px">NOVA AGENCY<span class="lv">LV 7</span></div><div class="mt"><span class="tag">[NOVA]</span> · 18/30 members · <b>9 playing today</b></div>
+    <div class="mt" style="margin:10px 0 12px"><u>SUPPLY DROP daily · +1 scan charge · expeditions 5% shorter</u></div><span class="btn go big">JOIN NOVA AGENCY</span></div>
+  <div class="sec" style="margin-top:10px">OR<span>one tap to join</span></div>
+  ${PICK(E2(), 'RING RUNNERS', 'RING', 4, 23, 12, '+1 scan charge', JOIN)}
+  ${PICK(E3(), 'FIRST LIGHT', 'FL', 2, 6, 4, 'New agency · growing', JOIN)}
+  <div class="foot"><span>BROWSE ALL</span><span>LATER</span></div></div></div></div>`;
+const BEN = (t, d) => `<div style="flex:1;border:1px solid #6e5522;background:#120e06;padding:8px 6px;text-align:center"><div style="font:700 10px/1.2 var(--fd);letter-spacing:.1em;color:var(--ag)">${t}</div><div class="mt" style="font-size:9px">${d}</div></div>`;
+const J3 = `<div class="ph">${GLOBE}<div class="scrim"></div><div class="modal" style="top:84px"><div class="mh">AGENCIES ARE OPEN<span class="mx">✕</span></div><div class="mb">
+  <p class="lead">Join other programs and get, every day:</p>
+  <div class="rw" style="gap:6px;margin-bottom:12px;align-items:stretch">${BEN('SUPPLY DROP', 'gems, a scan charge, a crew pack chance')}${BEN('CREW CALL', 'ask members for a crew card')}${BEN('GRANTS', 'scan charges, faster expeditions')}</div>
+  <div class="sec">PICKED FOR YOU<span>seats free now</span></div>
+  ${PICK(E1(), 'NOVA AGENCY', 'NOVA', 7, 18, 9, '+1 scan charge · expeditions 5% shorter', JOIN)}
+  ${PICK(E2(), 'RING RUNNERS', 'RING', 4, 23, 12, '+1 scan charge', JOIN)}
+  ${PICK(E3(), 'FIRST LIGHT', 'FL', 2, 6, 4, 'New agency · growing', JOIN)}
+  <div class="foot"><span>BROWSE ALL</span><span>LATER</span></div></div></div></div>`;
+
+// ---------- 3. HOME ----------
+const HEAD = `<div class="sh"><div><div class="t">AGENCY</div><div class="s">MAP · EARTH</div></div><div class="x">✕</div></div>`;
+const IDC = `<div class="cd" style="margin-bottom:0"><div class="rw">${E1()}<div class="gr"><div class="nm" style="font-size:15px">NOVA AGENCY<span class="lv">LV 7</span></div><div class="mt"><span class="tag">[NOVA]</span> · 18/30 · rank #14 this week</div><div class="bar" style="margin-top:7px"><i style="width:58%"></i></div></div><span class="btn sm">RANKING</span></div></div>`;
+const TABS = `<div class="tabs"><b class="on">HOME</b><b>MEMBERS</b><b>GRANTS</b></div>`;
+const COMMS = `<div class="comms"><span class="c">COMMS</span><span class="m"><b>Kai:</b> sent you a MECHANIC, Ana</span><span class="un">2</span></div>`;
+const TRK = `<div class="trk"><div class="ln"></div><div class="fl" style="width:50%"></div><em class="d" style="left:0"><span>MOON</span></em><em class="d" style="left:25%"><span>MARS</span></em><em style="left:50%"><span>JUPITER</span></em><em style="left:75%"><span>SATURN</span></em><em style="left:100%"><span>HELIO</span></em></div>`;
+const CALL = (who, card, n, of, btn) => `<div class="cd"><div class="rw"><div class="gr"><div class="nm">${who} <span style="color:var(--ink3);font-size:11px">asks for</span> ${card}</div><div class="bar ag" style="margin-top:7px"><i style="width:${n / of * 100}%"></i></div></div><span class="mt" style="margin:0">${n}/${of}</span>${btn}</div></div>`;
+const HELP = '<span class="btn ag sm">HELP</span>';
+const H1 = `<div class="ph">${HEAD}<div class="body">${IDC}${TABS}
+  <div class="cd hl"><div class="rw"><div class="gr"><div class="nm">SUPPLY DROP</div><div class="mt">4 gems · 1 scan charge · 12% crew pack</div></div><span class="btn go">CLAIM</span></div></div>
+  <div class="cd"><div class="rw"><div class="gr"><div class="nm">JOINT MISSION</div><div class="mt">Next: JUPITER · 412K / 780K launches · 3d left</div></div><span class="btn sm off">2 CLAIMED</span></div>${TRK}</div>
+  <div class="sec">CREW CALLS<span>help 3 / 5 today</span></div>
+  ${CALL('ANA', 'MECHANIC', 2, 5, HELP)}${CALL('RAFA', 'PILOT', 4, 5, HELP)}
+  <div class="cd"><div class="rw"><div class="gr"><div class="nm">YOUR CREW CALL</div><div class="mt">Ask for one crew card today</div></div><span class="btn sm">ASK</span></div></div>
+  </div>${COMMS}</div>`;
+const ROUTE = `<svg viewBox="0 0 375 150" fill="none"><g fill="#cfe0ff"><circle cx="30" cy="20" r="1"/><circle cx="120" cy="60" r=".8"/><circle cx="210" cy="24" r="1"/><circle cx="300" cy="70" r=".8"/><circle cx="340" cy="30" r="1"/><circle cx="70" cy="88" r=".8"/></g>
+  <path d="M24 118q80-40 164-18t164-22" stroke="#22385c" stroke-width="2" stroke-dasharray="3 5"/><path d="M24 118q80-40 164-18" stroke="#ffb23e" stroke-width="2.500"/>
+  <circle cx="24" cy="118" r="7" fill="#2c66b8"/><circle cx="104" cy="95" r="5" fill="#ffb23e"/><circle cx="188" cy="100" r="5" fill="#ffb23e"/><circle cx="188" cy="100" r="10" stroke="#ffb23e" stroke-opacity=".5"/>
+  <circle cx="262" cy="96" r="9" fill="#12203a" stroke="#3a5175"/><circle cx="318" cy="84" r="7" fill="#12203a" stroke="#3a5175"/><ellipse cx="318" cy="84" rx="12" ry="3" stroke="#3a5175"/><circle cx="352" cy="78" r="4" fill="#12203a" stroke="#3a5175"/>
+  <g font-family="JetBrains Mono" font-size="8" fill="#6b7f9e" text-anchor="middle"><text x="104" y="116" fill="#ffb23e">MOON</text><text x="188" y="124" fill="#ffb23e">MARS</text><text x="262" y="120">JUPITER</text><text x="318" y="108">SATURN</text></g></svg>`;
+const H2 = `<div class="ph">${HEAD}<div class="body">${IDC}${TABS}
+  <div class="hero">${ROUTE}<div class="ht">JOINT MISSION · 3D LEFT</div><div class="hd">TO JUPITER</div><div class="hp">53%</div></div>
+  <div class="tiles"><div class="tile hl"><div class="k">SUPPLY DROP</div><div class="d" style="margin:8px 0 9px">4 gems · 1 scan · 12% pack</div><span class="btn go sm" style="width:100%">CLAIM</span></div>
+    <div class="tile"><div class="k">MISSION REWARD</div><div class="d" style="margin:8px 0 9px">MARS reached: 5 gems</div><span class="btn ag sm" style="width:100%">CLAIM</span></div></div>
+  <div class="sec">CREW CALLS<span>help 3 / 5 today</span></div>
+  ${CALL('ANA', 'MECHANIC', 2, 5, HELP)}${CALL('RAFA', 'PILOT', 4, 5, HELP)}
+  </div>${COMMS}</div>`;
+const H3 = `<div class="ph">${HEAD}<div class="body">${IDC}${TABS}
+  <div class="tiles" style="margin-top:0"><div class="tile hl"><div class="k">SUPPLY DROP</div><div class="v" style="color:var(--go)">READY</div><div class="d">tap to claim</div><span class="dot" style="top:-4px;right:-4px"></span></div>
+    <div class="tile"><div class="k">JOINT MISSION</div><div class="v">53%</div><div class="d">to JUPITER · 3d left</div></div>
+    <div class="tile"><div class="k">CREW CALLS</div><div class="v" style="color:var(--ag)">2 OPEN</div><div class="d">help 3 / 5 today</div><span class="dot" style="top:-4px;right:-4px"></span></div>
+    <div class="tile"><div class="k">RANKING</div><div class="v">#14</div><div class="d">top 10% wins a CREW PACK</div></div></div>
+  <div class="sec">COMMS<span>2 new</span></div>
+  <div class="cd chat"><div><b>Rafa:</b> who has a spare PILOT?</div><div><i>Mission: MARS reached. Rewards are ready.</i></div><div><b>Ana:</b> need 3 more MECHANIC</div><div><b>Kai:</b> sent you a MECHANIC, Ana</div></div>
+  <span class="btn big" style="color:var(--acc)">OPEN COMMS</span>
+  </div></div>`;
+
+// ---------- the owner's picks (2026-12-10): K1, J3, H2 with changes ----------
+const DROP = `<div class="cd hl"><div class="rw"><div class="gr"><div class="nm">SUPPLY DROP</div><div class="mt">4 gems · 1 scan charge · 12% crew pack</div></div><span class="btn go">CLAIM</span></div></div>`;
+const HF = `<div class="ph">${HEAD}<div class="body">${IDC}${TABS}${DROP}
+  <div class="hero" style="height:206px">${ROUTE.replace('<svg ', '<svg style="height:150px;bottom:auto" ')}<div class="ht">JOINT MISSION · 3D LEFT</div><div class="hd">TO JUPITER</div><div class="hp">53%</div>
+    <div class="rw" style="position:absolute;left:12px;right:12px;bottom:10px;border:1px solid #6e5522;background:#120e06;padding:8px 10px"><div class="gr"><div class="nm">MARS REACHED</div><div class="mt">Reward: 5 gems · 1 scan charge</div></div><span class="btn ag">CLAIM</span></div></div>
+  <div class="sec">CREW CALLS<span>help 3 / 5 today</span></div>
+  ${CALL('ANA', 'MECHANIC', 2, 5, HELP)}${CALL('RAFA', 'PILOT', 4, 5, HELP)}
+  </div>${COMMS}</div>`;
+const IK = (v, n) => `<div style="display:flex;align-items:center;gap:14px;margin-bottom:14px"><div class="key" style="position:static;--kc:var(--ag);--kr:rgba(255,178,62,.5)">${I.ag(v)}<span><span class="x">AGENCY</span><span class="l">DROP READY</span></span></div><span style="color:var(--ag);display:inline-grid;width:44px;height:44px">${I.ag(v).replace('<svg ', '<svg style="width:44px;height:44px" ')}</span><div class="sub" style="max-width:150px">${n}</div></div>`;
+const PICKED = `<h2>YOUR PICKS, WITH THE CHANGES</h2><p class="note">K1, J3 and H2. On HOME the mission's reward now sits inside the mission panel, and the SUPPLY DROP is the wide row from H1. The AGENCY icon is three people.</p><div class="row">` +
+  OPT(K1, '<b>K1</b> · KEY ABOVE EXPEDITIONS', 'With the three-people icon.') +
+  OPT(J3, '<b>J3</b> · BENEFITS FIRST', 'Unchanged.') +
+  OPT(HF, '<b>H2</b> · MISSION PICTURE, MERGED', 'SUPPLY DROP row on top, so the daily claim comes first. The mission picture holds its own reward and CLAIM.') +
+  `<div class="opt"><div class="cap" style="margin-top:0"><b>ICON</b> · THREE PEOPLE</div><div class="sub" style="margin-bottom:16px">Three drawings, each at key size and enlarged. The owner picked I1 (2026-12-10).</div>` +
+  IK(0, 'I1 · one in front, two behind · PICKED') + IK(1, 'I2 · three side by side') + IK(2, 'I3 · three in a ring') + `</div></div>
+  <h1 style="margin-top:70px;color:var(--ink3)">EARLIER OPTIONS</h1>`;
+
+// ---------- the remaining five screens, two options each ----------
+const AV = (n, c, sm) => `<span class="av${sm ? ' sm' : ''}" style="--c:${c}">${n[0]}</span>`;
+const TABS2 = on => `<div class="tabs">${['HOME', 'MEMBERS', 'GRANTS'].map(t => `<b${t === on ? ' class="on"' : ''}>${t}</b>`).join('')}</div>`;
+const MEM = [['KAI', '#ffb23e', 'DIRECTOR', '4.20M', 1960, 1], ['ANA', '#58d6ff', 'DEPUTY', '1.10M', 1840, 1], ['RAFA', '#b48cff', '', '860K', 1620, 1], ['YOU', '#46e08a', '', '384K', 1410, 1],
+  ['MIRA', '#58d6ff', 'DEPUTY', '2.60M', 1180, 0], ['TOMEK', '#ff7a2e', '', '95K', 940, 1], ['JUNO', '#b48cff', '', '40K', 610, 0], ['OLA', '#58d6ff', '', '12K', 280, 0]];
+const ROLE = r => r ? `<span class="rb${r === 'DEPUTY' ? ' dp' : ''}">${r}</span>` : '';
+const MR = (m, i) => `<div class="mr${m[0] === 'YOU' ? ' me' : ''}"><span class="rk">${i + 1}</span>${AV(m[0], m[1])}<div class="gr"><div class="nm">${m[0]}${ROLE(m[2])}</div><div class="mt"><span class="od${m[5] ? '' : ' off'}"></span>${m[5] ? 'today' : '3 days ago'} · RANGE ${m[3]} KM</div></div><div class="xp">${m[4]}<small>XP THIS WEEK</small></div></div>`;
+const M1 = `<div class="ph">${HEAD}<div class="body">${IDC}${TABS2('MEMBERS')}
+  <div class="sec" style="margin-top:0">18 / 30 MEMBERS<span>OPEN · by XP this week</span></div>${MEM.slice(0, 7).map(MR).join('')}</div>${COMMS}</div>`;
+const MC = m => `<div class="mr${m[0] === 'YOU' ? ' me' : ''}" style="padding:6px 10px">${AV(m[0], m[1], 1)}<div class="gr"><div class="nm" style="font-size:12px">${m[0]}${ROLE(m[2])}</div></div><span class="mt" style="margin:0"><span class="od${m[5] ? '' : ' off'}"></span>${m[4]} XP</span></div>`;
+const M2 = `<div class="ph">${HEAD}<div class="body">${IDC}${TABS2('MEMBERS')}
+  <div class="sec" style="margin-top:0">TOP THIS WEEK<span>18 / 30 · OPEN</span></div>
+  <div class="pod"><div>${AV('ANA', '#58d6ff')}<div class="n">ANA</div><div class="v">1840</div></div><div class="p1">${AV('KAI', '#ffb23e')}<div class="n">KAI</div><div class="v">1960 XP</div></div><div>${AV('RAFA', '#b48cff')}<div class="n">RAFA</div><div class="v">1620</div></div></div>
+  <div class="sec">LEADERS<span>1 director · 2 deputies</span></div>${[MEM[0], MEM[1], MEM[4]].map(MC).join('')}
+  <div class="sec">MEMBERS<span>15</span></div>${[MEM[2], MEM[3], MEM[5], MEM[6]].map(MC).join('')}</div>${COMMS}</div>`;
+
+const GR = [[1, 'SUPPLY DROP', 'A free drop every day', 1], [3, '+1 SCAN CHARGE', 'Bank 5 charges, not 4', 1], [5, 'EXPEDITIONS 5% SHORTER', 'Every trip', 1], [8, 'OFFLINE CAP +15 MIN', '90 → 105 min', 0], [12, 'CREW CALL +1 COPY', 'Asks fill with one more', 0], [15, 'EXPEDITIONS 10% SHORTER', 'Every trip', 0], [20, 'OFFLINE CAP +30 MIN', '90 → 120 min', 0]];
+const G1 = `<div class="ph">${HEAD}<div class="body">${IDC}${TABS2('GRANTS')}
+  <div class="sec" style="margin-top:0">GRANTS<span>3 active · next at LV 8</span></div>
+  <div class="gl">${GR.map(g => `<span class="gn${g[3] ? ' d' : ''}">${g[0]}</span><div class="gc${g[3] ? ' d' : ' lk'}"><div><div class="nm" style="font-size:12px">${g[1]}</div><div class="mt">${g[2]}</div></div><span class="st${g[3] ? '' : ' lk'}">${g[3] ? 'ACTIVE' : 'LV ' + g[0]}</span></div>`).join('')}</div></div>${COMMS}</div>`;
+const G2 = `<div class="ph">${HEAD}<div class="body">${IDC}${TABS2('GRANTS')}
+  <div class="sec" style="margin-top:0">ACTIVE NOW<span>agency level 7</span></div>
+  <div class="tiles" style="grid-template-columns:repeat(3,1fr);margin:0">${[['SUPPLY DROP', 'DAILY'], ['SCAN CHARGES', '+1'], ['EXPEDITIONS', '-5%']].map(t => `<div class="tile hl" style="height:84px;text-align:center;padding:10px 4px"><div class="v" style="margin:6px 0 8px;color:var(--ag);font-size:18px">${t[1]}</div><div class="k" style="font-size:9px;letter-spacing:.08em">${t[0]}</div></div>`).join('')}</div>
+  <div class="sec">NEXT GRANT<span>LV 8</span></div>
+  <div class="cd" style="border-color:#22506e"><div class="nm">OFFLINE CAP +15 MIN</div><div class="mt">Your rockets keep earning 105 minutes while you are away, up from 90</div><div class="bar" style="margin-top:9px"><i style="width:58%"></i></div><div class="mt">18,400 / 31,500 AGENCY XP to level 8</div></div>
+  <div class="sec">LATER<span>5 more</span></div>
+  ${GR.slice(4).map(g => `<div class="gc lk" style="padding:7px 10px"><div class="nm" style="font-size:12px">${g[1]}</div><span class="st lk">LV ${g[0]}</span></div>`).join('')}
+  </div>${COMMS}</div>`;
+
+const MSG = (n, c, t) => `<div class="msg">${AV(n, c, 1)}<div><div class="who">${n}</div>${t}</div></div>`;
+const SYS = t => `<div class="msg sys">${t}</div>`;
+const CC = (who, card, n, of) => `<div class="cd hl" style="margin:0"><div class="rw"><div class="gr"><div class="nm" style="font-size:12px">${who} <span style="color:var(--ink3);font-size:10px">asks for</span> ${card}</div><div class="bar ag" style="margin-top:6px"><i style="width:${n / of * 100}%"></i></div></div><span class="mt" style="margin:0">${n}/${of}</span>${HELP}</div></div>`;
+const INP = `<div class="inp"><span class="btn ag sm" style="height:38px">ASK</span><div class="fld">Write a message</div><span class="btn sm" style="height:38px;color:var(--acc)">SEND</span></div>`;
+const C1 = `<div class="ph">${HEAD}<div class="body">${IDC}</div><div class="scrim"></div><div class="sheet" style="top:120px"><div class="sh2"><b>COMMS</b><span>9 online · ✕</span></div>
+  <div class="feed">${MSG('RAFA', '#b48cff', 'who has a spare PILOT?')}${CC('RAFA', 'PILOT', 4, 5)}${SYS('JOINT MISSION: MARS reached. Rewards are ready.')}${MSG('ANA', '#58d6ff', 'need 3 more MECHANIC for LV 6')}${CC('ANA', 'MECHANIC', 2, 5)}${MSG('KAI', '#ffb23e', 'sent you a MECHANIC, Ana')}${SYS('KAI helped ANA. Thank you.')}${MSG('TOMEK', '#ff7a2e', 'jupiter by friday?')}</div>
+  <div class="menu" style="bottom:92px"><div>REPORT MESSAGE</div><div class="r">BLOCK TOMEK</div></div>${INP}</div></div>`;
+const C2 = `<div class="ph"><div class="sh"><div><div class="t" style="color:var(--acc)">COMMS</div><div class="s">NOVA AGENCY · 9 ONLINE</div></div><div class="x">✕</div></div><div class="body">
+  <div class="sec" style="margin-top:2px">OPEN CREW CALLS<span>help 3 / 5 today</span></div><div style="display:flex;flex-direction:column;gap:6px">${CC('RAFA', 'PILOT', 4, 5)}${CC('ANA', 'MECHANIC', 2, 5)}</div>
+  <div class="sec">CHAT<span>hold a line to report or block</span></div></div>
+  <div class="sheet" style="top:278px;border-radius:0;border-top-color:var(--line2);background:none"><div class="feed">${MSG('RAFA', '#b48cff', 'who has a spare PILOT?')}${SYS('JOINT MISSION: MARS reached. Rewards are ready.')}${MSG('ANA', '#58d6ff', 'need 3 more MECHANIC for LV 6')}${MSG('KAI', '#ffb23e', 'sent you a MECHANIC, Ana')}${SYS('KAI helped ANA. Thank you.')}${MSG('TOMEK', '#ff7a2e', 'jupiter by friday?')}${MSG('MIRA', '#58d6ff', 'we can do saturn this week')}</div>${INP}</div></div>`;
+
+const RK = [[1, E2, 'RING RUNNERS', '41.2K'], [2, E3, 'FIRST LIGHT', '38.9K'], [3, E1, 'DEEP FIELD', '36.0K'], [4, E2, 'APOGEE', '33.4K'], [5, E3, 'PERIHELION', '31.7K'], [6, E1, 'LAGRANGE', '30.2K'], [7, E2, 'KUIPER CO', '28.8K']];
+const RR = (r, me) => `<div class="mr${me ? ' me' : ''}" style="padding:5px 10px"><span class="rk">${r[0]}</span><span style="display:inline-grid;width:26px">${r[1]().replace('class="em"', 'class="em" style="width:26px;height:29px"')}</span><div class="gr"><div class="nm" style="font-size:12px">${r[2]}</div></div><div class="xp">${r[3]}</div></div>`;
+const RT = `<div class="tabs" style="grid-template-columns:1fr 1fr;margin-top:0"><b class="on">THIS WEEK</b><b>ALL TIME</b></div>`;
+const MINE = RR([14, E1, 'NOVA AGENCY', '22.6K'], 1);
+const R1 = `<div class="ph">${GLOBE}<div class="scrim"></div><div class="modal" style="top:60px"><div class="mh">AGENCY RANKING<span class="mx">✕</span></div><div class="mb">${RT}
+  <p class="lead" style="text-align:left;margin-bottom:8px">Ends in <b>3d 4h</b> · top 10% win a <b>CREW PACK</b> each</p>
+  ${RK.slice(0, 5).map(r => RR(r)).join('')}<div class="zone">CREW PACK LINE · TOP 5 OF 52</div>${RK.slice(5).map(r => RR(r)).join('')}
+  <div class="mt" style="text-align:center;margin:6px 0">· · ·</div>${MINE}
+  <div class="mt" style="text-align:center;margin-top:8px"><u>8,100 XP behind the CREW PACK line</u></div></div></div></div>`;
+const PD = (r, big) => `<div${big ? ' class="p1"' : ''}>${r[1](big)}<div class="n">${r[2]}</div><div class="v">${r[3]}</div></div>`;
+const R2 = `<div class="ph">${GLOBE}<div class="scrim"></div><div class="modal" style="top:60px"><div class="mh">AGENCY RANKING<span class="mx">✕</span></div><div class="mb">${RT}
+  <div class="pod">${PD(RK[1])}${PD(RK[0], 1)}${PD(RK[2])}</div>
+  <div class="cd hl" style="padding:8px 10px"><div class="rw"><div class="gr"><div class="nm" style="font-size:12px">TOP 5 WIN A CREW PACK</div><div class="mt">for every member who added XP · 3d 4h left</div></div></div></div>
+  ${RK.slice(3, 6).map(r => RR(r)).join('')}<div class="mt" style="text-align:center;margin:6px 0">· · ·</div>${MINE}</div></div></div>`;
+
+const EG = `<div class="egrid">${[E1, E2, E3, E2, E3, E1].map((e, i) => `<span${i ? '' : ' class="s"'}>${e()}</span>`).join('')}</div>`;
+const SW = `<div class="sw">${['#ffb23e', '#58d6ff', '#b48cff', '#46e08a', '#ff7a2e', '#e0405a', '#e9edf2'].map((c, i) => `<i style="background:${c}"${i ? '' : ' class="s"'}></i>`).join('')}</div>`;
+const TOG = `<div class="tog"><span class="btn" style="background:#0d2233;color:var(--acc);box-shadow:inset 0 0 0 1px #22506e">OPEN</span><span class="btn off">CLOSED</span></div><div class="mt">OPEN: anyone can join with one tap. CLOSED: nobody can join.</div>`;
+const GO = `<span class="btn go big" style="margin-top:14px">CREATE · 50 GEMS</span>`;
+const F1 = `<div class="ph">${GLOBE}<div class="scrim"></div><div class="modal" style="top:50px"><div class="mh">NEW AGENCY<span class="mx">✕</span></div><div class="mb">
+  <div class="lbl" style="margin-top:0">NAME</div><div class="fld v">NOVA AGENCY</div>
+  <div class="lbl">TAG · 2 TO 5 LETTERS</div><div class="fld v" style="width:120px;flex:none">NOVA</div>
+  <div class="lbl">EMBLEM</div>${EG}<div class="lbl">COLOUR</div>${SW}
+  <div class="lbl">WHO CAN JOIN</div>${TOG}${GO}</div></div></div>`;
+const F2 = `<div class="ph">${GLOBE}<div class="scrim"></div><div class="modal" style="top:50px"><div class="mh">NEW AGENCY<span class="mx">✕</span></div><div class="mb">
+  <div class="cd hl" style="text-align:center;padding:14px 12px"><div class="mt" style="margin:0 0 8px;color:var(--ag);letter-spacing:.14em">HOW OTHERS WILL SEE IT</div>${E1(1)}<div class="nm" style="font-size:17px;margin-top:8px">NOVA AGENCY<span class="lv">LV 1</span></div><div class="mt"><span class="tag">[NOVA]</span> · 1/30 members · OPEN</div></div>
+  <div class="rw" style="gap:8px;align-items:flex-end"><div class="gr"><div class="lbl">NAME</div><div class="fld v">NOVA AGENCY</div></div><div style="width:96px"><div class="lbl">TAG</div><div class="fld v">NOVA</div></div></div>
+  <div class="lbl">EMBLEM AND COLOUR</div>${EG}<div style="height:8px"></div>${SW}
+  <div class="lbl">WHO CAN JOIN</div>${TOG}${GO}</div></div></div>`;
+
+const REST = `<h2>THE REMAINING SCREENS</h2><p class="note">Two options for each of the five screens that were not drawn yet. Pick one per pair.</p>
+  <div class="row">` + OPT(M1, '<b>M1</b> · MEMBERS, ONE LIST', 'Everyone ranked by XP this week, with role, last seen and RANGE on each row.') + OPT(M2, '<b>M2</b> · MEMBERS, TOP THREE + GROUPS', 'The week\'s top three on a podium, then leaders and members as short rows. Shows more people at once, with less on each row.') +
+  OPT(G1, '<b>G1</b> · GRANTS, LADDER', 'Every grant on one level track, lit up to the agency\'s level.') + `</div><div class="row" style="margin-top:28px">` +
+  OPT(G2, '<b>G2</b> · GRANTS, ACTIVE + NEXT', 'What you have now as three tiles, the next grant with its XP bar, the rest as a short list.') +
+  OPT(C1, '<b>C1</b> · COMMS, SHEET OVER HOME', 'Slides up over the agency screen. CREW CALLs sit in the feed where they were asked. Shown with the report and block menu open.') + OPT(C2, '<b>C2</b> · COMMS, CALLS PINNED', 'Full screen. Open CREW CALLs stay pinned on top so none scrolls away; chat runs below.') + `</div><div class="row" style="margin-top:28px">` +
+  OPT(R1, '<b>R1</b> · RANKING, LIST WITH A LINE', 'A plain list with a line marking where the CREW PACK reward ends, and how far your agency is from it.') + OPT(R2, '<b>R2</b> · RANKING, PODIUM', 'The top three large, the reward as a banner, a shorter list.') +
+  OPT(F1, '<b>F1</b> · CREATE, PLAIN FORM', 'Fields from top to bottom.') + `</div><div class="row" style="margin-top:28px">` + OPT(F2, '<b>F2</b> · CREATE, PREVIEW FIRST', 'The agency as others will see it on top, changing as you type; fields below.') + `</div>`;
+
+// ---------- added 2026-12-10: emblems bought with gems, and EDIT AGENCY ----------
+const E4 = lg => EM('#06231a', '#46e08a', '<path d="M20 9l9 5v10l-9 5-9-5V14z" fill="none" stroke="#46e08a" stroke-width="2"/><circle cx="20" cy="19" r="3" fill="#46e08a"/>', lg);
+const E5 = lg => EM('#2a0d14', '#e0405a', '<path d="M20 8c5 6 7 10 7 14a7 7 0 0 1-14 0c0-4 2-8 7-14z" fill="#e0405a"/>', lg);
+const E6 = lg => EM('#1c1f26', '#e9edf2', '<circle cx="20" cy="20" r="4" fill="#e9edf2"/><ellipse cx="20" cy="20" rx="12" ry="5" fill="none" stroke="#e9edf2" stroke-width="1.500" transform="rotate(30 20 20)"/><ellipse cx="20" cy="20" rx="12" ry="5" fill="none" stroke="#e9edf2" stroke-width="1.500" transform="rotate(-30 20 20)"/>', lg);
+const PG = own => `<div class="egrid" style="margin-top:6px">${[[E4, 100], [E5, 100], [E6, 150], [E4, 150], [E5, 250], [E6, 250]].map((e, i) => `<span class="pm${own && i === 0 ? '' : ' lk'}">${e[0]()}<b${own && i === 0 ? ' class="own"' : ''}>${own && i === 0 ? 'OWNED' : '◆ ' + e[1]}</b></span>`).join('')}</div>`;
+const F2B = `<div class="ph">${GLOBE}<div class="scrim"></div><div class="modal" style="top:24px"><div class="mh">NEW AGENCY<span class="mx">✕</span></div><div class="mb">
+  <div class="cd hl" style="text-align:center;padding:10px 12px">${E1(1)}<div class="nm" style="font-size:17px;margin-top:6px">NOVA AGENCY<span class="lv">LV 1</span></div><div class="mt"><span class="tag">[NOVA]</span> · 1/30 members · OPEN</div></div>
+  <div class="rw" style="gap:8px;align-items:flex-end"><div class="gr"><div class="lbl" style="margin-top:4px">NAME</div><div class="fld v">NOVA AGENCY</div></div><div style="width:96px"><div class="lbl" style="margin-top:4px">TAG</div><div class="fld v">NOVA</div></div></div>
+  <div class="lbl">EMBLEM</div>${EG}${PG(0)}<div class="mt">Gem emblems can be bought once the agency exists.</div>
+  <div class="lbl">COLOUR</div>${SW}
+  <div class="lbl">WHO CAN JOIN</div>${TOG}${GO}</div></div></div>`;
+const ED = `<div class="ph">${GLOBE}<div class="scrim"></div><div class="modal" style="top:24px"><div class="mh">EDIT AGENCY<span class="mx">✕</span></div><div class="mb">
+  <div class="cd hl" style="text-align:center;padding:10px 12px">${E5(1)}<div class="nm" style="font-size:17px;margin-top:6px">NOVA AGENCY<span class="lv">LV 7</span></div><div class="mt"><span class="tag">[NOVA]</span> · 18/30 members · OPEN</div></div>
+  <div class="lbl">EMBLEM</div>${EG.replace(' class="s"', '')}${PG(1).replace('class="pm lk"', 'class="pm lk s"')}
+  <div class="cd" style="margin:8px 0 0;border-color:#8c6516"><div class="rw"><div class="gr"><div class="nm" style="font-size:12px">FLAME EMBLEM</div></div><span class="btn sm" style="background:var(--gem);color:#001a24;box-shadow:none">BUY · ◆ 100</span></div></div><div class="mt">A bought emblem belongs to the agency. It stays here if you leave.</div>
+  <div class="lbl">COLOUR</div>${SW.replace(' class="s"', '').replace('#e9edf2"', '#e9edf2" class="s"')}
+  <div class="lbl">WHO CAN JOIN</div>${TOG}<span class="btn go big" style="margin-top:14px">SAVE</span></div></div></div>`;
+const ADDED = `<h2>ADDED: GEM EMBLEMS AND EDIT AGENCY</h2><p class="note">Your picks for the remaining screens are M1, G1, C2, R2 and F2. These two screens show what you asked to add: emblems bought with gems, and changing the emblem and colour later.</p><div class="row">` +
+  OPT(F2B, '<b>F2</b> · CREATE, WITH GEM EMBLEMS', 'A second emblem row with gold frames and gem prices. They are locked here: a new agency starts with a free emblem.') +
+  OPT(ED, '<b>EDIT AGENCY</b> · DIRECTOR ONLY', 'Opened from the agency header. Change the emblem, the colour and who can join at any time, free. The buy panel says the emblem belongs to the agency and stays if the buyer leaves.') + `</div>
+  <h1 style="margin-top:70px;color:var(--ink3)">EARLIER ROUNDS</h1>`;
+
+document.getElementById('out').innerHTML = ADDED + REST + PICKED +
+  `<h2>1 · ENTRY KEY ON THE MAP</h2><p class="note">The MAP nav button shows a red dot in every option when something waits. A player without an agency sees the same key with the line JOIN.</p><div class="row">` +
+  OPT(K1, '<b>K1</b> · ABOVE EXPEDITIONS', 'Same size and shape as the two keys there. A second line tells what waits. Covers a little of the globe\'s lower left.') +
+  OPT(K2, '<b>K2</b> · TOP LEFT, SMALL', 'Opposite the close button, clear of the globe. No room for a status line, so only the dot says something waits.') +
+  OPT(K3, '<b>K3</b> · STRIP ABOVE THE KEYS', 'Full width with the agency\'s name, level and what waits. The most visible, and it takes the most of the globe.') +
+  `</div><h2>2 · JOIN CARD</h2><p class="note">Shown at site 2 and again later. Every pick has a free seat and joins with one tap.</p><div class="row">` +
+  OPT(J1, '<b>J1</b> · THREE EQUAL PICKS', 'Shortest. One line says why to join, then three agencies to choose from.') +
+  OPT(J2, '<b>J2</b> · ONE BEST MATCH', 'One big agency with one green key, two more below. Least to decide, so likely the most joins; it sends most players to one agency at a time.') +
+  OPT(J3, '<b>J3</b> · BENEFITS FIRST', 'Explains what a member gets before the picks. Clearest for a new player, and the longest to read.') +
+  `</div><h2>3 · AGENCY HOME</h2><p class="note">The layout you picked (HOME first, COMMS bar), drawn three ways.</p><div class="row">` +
+  OPT(H1, '<b>H1</b> · ROWS', 'Everything as rows, claimables on top. Looks like the EXPEDITIONS screen. Scrolls when there are many CREW CALLs.') +
+  OPT(H2, '<b>H2</b> · MISSION PICTURE', 'The JOINT MISSION is a picture of the route, as EXPEDITIONS has. The two claims sit side by side below it.') +
+  OPT(H3, '<b>H3</b> · FOUR TILES + COMMS', 'Four tiles open their details on a tap, and the last chat lines show on HOME in place of the bar. Fits without scrolling; one more tap to act.') +
+  `</div>`;
+</script>
+</body>
+</html>

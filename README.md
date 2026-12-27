@@ -9,6 +9,7 @@
 | `minigame/` | 微信小游戏工程本体（可直接导入微信开发者工具） |
 | `docs/` | 阶段任务书、接手提示词、交付报告与项目全貌说明 |
 | `scripts/` | 构建脚本与 `scripts/verify/` 下的验证/回归脚本 |
+| `reverse/` | 逆向工程参考资料（原版逆向报告、原版 Web 源码、reverse-kit、工具；仅供对照，禁止复制进 `minigame/`） |
 | `artifacts/`（不入库） | 本地测试产物与报告 JSON，由验证脚本生成 |
 | `experiments/`（不入库） | 开发过程中的一次性补丁、备份与探针 |
 
@@ -22,6 +23,7 @@
 ## 文档入口
 
 - 项目全貌与评审交接说明：[docs/项目全貌与评审交接说明.md](docs/项目全貌与评审交接说明.md)
+- 逆向工程参考资料：[reverse/README.md](reverse/README.md)（原版逆向分析报告、原版 Web 明文源码、reverse-kit、工具）
 - 复刻与差异化方案：[docs/星港轨道计划-复刻与差异化方案.md](docs/星港轨道计划-复刻与差异化方案.md)
 - 最新阶段（D13）：[docs/D13-高站tier2-5单点评估报告.md](docs/D13-高站tier2-5单点评估报告.md)
 

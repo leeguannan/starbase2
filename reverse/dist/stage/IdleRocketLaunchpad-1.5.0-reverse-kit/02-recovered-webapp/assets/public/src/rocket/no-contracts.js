@@ -1,0 +1,1 @@
+"use strict";(function(){if(ZOOM.contractsOff){Gu=function(){};for(const t in Zu)Zu[t]=()=>"";try{const t=document.createElement("style");t.textContent='#jobs { display: none !important; } #nav .nav-item[data-nav="Clients"] { display: none !important; } .cb-j { display: none !important; }',document.head.appendChild(t)}catch{}}})();

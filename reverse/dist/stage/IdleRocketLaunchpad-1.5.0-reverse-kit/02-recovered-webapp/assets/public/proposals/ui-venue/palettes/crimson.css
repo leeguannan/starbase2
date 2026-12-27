@@ -1,0 +1,14 @@
+/* MARQUEE palette: CRIMSON · red velvet seats: wine-tinted keys, a crimson accent with cream ink, NEW tags in brass.
+   Loads after 1-marquee.css (and 2-counter.css / 3-drawer.css); only redefines 1-marquee.css's colour variables. */
+:root {
+  --m-acc: #d8394f; --m-acc-lip: #7d1a2a; --m-acc-ink: #fff3ea; --m-acc-rim: #6a2330;
+  --m-acc-soft: rgba(216, 57, 79, 0.18); --m-acc-flash: #ffd6dc; --m-acc-bg: #170a0c;
+  --m-red: #d9a632; --m-red-ink: #241800;
+  --m-title: #f6ebe4;
+  --m-line: #28191b; --m-line-2: #3d2528; --m-ink-3: #7f6a6c;
+  --m-panel: #0e090a; --m-plate: rgba(14, 9, 10, 0.94); --m-seat: #2a1b1e; --m-seat-cur: #4a2229;
+  --k-face: linear-gradient(180deg, #251a1c, #1e1517); --k-rim: #3a2629; --k-lip: #0e0708; --k-hi: inset 0 1px 0 rgba(255, 228, 230, 0.05);
+  --k-off: #2e2123; --k-off-lip: #140c0d;
+  --k-go-face: linear-gradient(180deg, #1b221b, #161b16); --k-go-rim: #29432f; --k-go-lip: #07100a;
+  --k-tl-face: linear-gradient(180deg, #2c161b, #231216); --k-tl-rim: #5a2530; --k-tl-lip: #0f0507;
+}

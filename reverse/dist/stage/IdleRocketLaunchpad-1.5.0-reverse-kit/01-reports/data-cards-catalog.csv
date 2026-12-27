@@ -1,0 +1,57 @@
+id,name,rarity,cost,base,unlock,sys,role,stat,tags,level_max,copies_to_lv2,copies_to_lv10,crew_pct_lv1,crew_pct_lv5,crew_pct_lv10,tag_pct_lv1,disc_pct_lv1,disc_pct_lv10,coll_pct_lv1,coll_pct_lv10,bp_lv1,bp_lv10,lean,rig_mult,arena_mult,perk,perk_label,gem_dup,clients_matched
+cr-mensah,KOFI MENSAH,common,30,0.05,PACK crewJunior; SEAT clock,clock,BROKER,PAYOUTS,TEST|ROOKIE,10,1,20,0.05,0.09,0.14,0.03,0.0,0.0,0.002,0.006,0,0,even,1,1,,,1,16
+cr-rossi,LUCA ROSSI,common,30,0.05,PACK crewJunior; SEAT clock,clock,BROKER,PAYOUTS,ELITE|ROOKIE,10,1,20,0.05,0.09,0.14,0.03,0.0,0.0,0.002,0.006,0,0,even,1,1,,,1,17
+cr-carter,MILES CARTER,common,30,0.04,PACK crewJunior; SEAT clock,clock,BROKER,PAYOUTS,COMMS|ELITE,10,1,20,0.04,0.072,0.112,0.024,0.0,0.0,0.002,0.006,0,0,arena,0.8,1.75,,,1,14
+cr-sato,YUKI SATO,common,30,0.06,PACK crewJunior; SEAT clock,clock,BROKER,PAYOUTS,ELITE|GLOBAL,10,1,20,0.06,0.108,0.168,0.036,0.0,0.0,0.002,0.006,0,0,rig,1.2,0.5,,,1,12
+cr-halvorsen,ERIK HALVOR,rare,30/60,0.08,PACK crewJunior+crewSenior; SEAT clock,clock,BROKER,PAYOUTS,VETERAN|CLASSIFIED,10,1,20,0.08,0.2112,0.4336,0.052,0.0,0.0,0.004,0.012,1,3,arena,0.8,1.75,,,2,19
+cr-kapoor,PRIYA KAPOOR,rare,30/60,0.12,PACK crewJunior+crewSenior; SEAT clock,clock,BROKER,PAYOUTS,COMMS|NIGHT,10,1,20,0.12,0.3168,0.6504,0.078,0.0,0.0,0.004,0.012,1,3,rig,1.2,0.5,,,2,16
+cr-dubois,CLAIRE DUBOIS,epic,30/60,0.096,PACK crewJunior+crewSenior; SEAT clock,clock,BROKER,PAYOUTS,COMMS|HEAVY,10,1,20,0.096,0.24,0.48,0.064,0.04,0.076,0.008,0.024,2,4,arena,0.8,1.75,,,5,17
+cr-liu,WEI LIU,epic,30/60,0.144,PACK crewJunior+crewSenior; SEAT clock,clock,BROKER,PAYOUTS,ELITE|DEEP,10,1,20,0.144,0.36,0.72,0.096,0.04,0.076,0.008,0.024,2,4,rig,1.2,0.5,,,5,13
+cr-zielinska,OLA ZIELINSKA,legendary,60,0.144,PACK crewSenior; SEAT clock,clock,BROKER,PAYOUTS,ROOKIE|GROUND|TEST,10,1,20,0.144,0.36,0.72,0.096,0.08,0.143,0.016,0.048,3,5,arena,0.8,1.75,clockCap,PAYS +10%,10,25
+cr-roux,ELISE ROUX,common,30,0.05,PACK crewJunior; SEAT cooling,cooling,LAUNCH TECH,COUNTDOWN,ROOKIE|NIGHT,10,1,20,0.05,0.09,0.14,0.03,0.0,0.0,0.002,0.006,0,0,even,1,1,,,1,17
+cr-jensen,NILS JENSEN,common,30,0.06,PACK crewJunior; SEAT cooling,cooling,LAUNCH TECH,COUNTDOWN,VETERAN|COMMS,10,1,20,0.06,0.108,0.168,0.036,0.0,0.0,0.002,0.006,0,0,rig,1.2,0.5,,,1,19
+cr-alsayed,RAMI ALSAYED,common,30,0.05,PACK crewJunior; SEAT cooling,cooling,LAUNCH TECH,COUNTDOWN,GROUND|TEST,10,1,20,0.05,0.09,0.14,0.03,0.0,0.0,0.002,0.006,0,0,even,1,1,,,1,19
+cr-ogundipe,TAYO OGUNDIPE,common,30,0.04,PACK crewJunior; SEAT cooling,cooling,LAUNCH TECH,COUNTDOWN,ELITE|GROUND,10,1,20,0.04,0.072,0.112,0.024,0.0,0.0,0.002,0.006,0,0,arena,0.8,1.75,,,1,17
+cr-yamada,HANA YAMADA,rare,30/60,0.1,PACK crewJunior+crewSenior; SEAT cooling,cooling,LAUNCH TECH,COUNTDOWN,DEEP|NIGHT,10,1,20,0.1,0.264,0.542,0.065,0.0,0.0,0.004,0.012,1,3,even,1,1,,,2,16
+cr-moreno,SOFIA MORENO,rare,30/60,0.08,PACK crewJunior+crewSenior; SEAT cooling,cooling,LAUNCH TECH,COUNTDOWN,CLASSIFIED|HEAVY,10,1,20,0.08,0.2112,0.4336,0.052,0.0,0.0,0.004,0.012,1,3,arena,0.8,1.75,,,2,15
+cr-naidoo,THABO NAIDOO,rare,30/60,0.12,PACK crewJunior+crewSenior; SEAT cooling,cooling,LAUNCH TECH,COUNTDOWN,GLOBAL|NIGHT,10,1,20,0.12,0.3168,0.6504,0.078,0.0,0.0,0.004,0.012,1,3,rig,1.2,0.5,,,2,15
+cr-eriksson,FREJA ERIKS,epic,30/60,0.096,PACK crewJunior+crewSenior; SEAT cooling,cooling,LAUNCH TECH,COUNTDOWN,COMMS|TEST,10,1,20,0.096,0.24,0.48,0.064,0.04,0.076,0.008,0.024,2,4,arena,0.8,1.75,,,5,16
+cr-wojcik,MAREK WOJCIK,epic,30/60,0.144,PACK crewJunior+crewSenior; SEAT cooling,cooling,LAUNCH TECH,COUNTDOWN,DEEP|CLASSIFIED,10,1,20,0.144,0.36,0.72,0.096,0.04,0.076,0.008,0.024,2,4,rig,1.2,0.5,,,5,17
+cr-takahashi,REI TAKAHASHI,legendary,60,0.18,PACK crewSenior; SEAT cooling,cooling,LAUNCH TECH,COUNTDOWN,NIGHT|GLOBAL|VETERAN,10,1,20,0.18,0.45,0.9,0.12,0.08,0.143,0.016,0.048,3,5,even,1,1,halfThrottle,LAUNCH +20%,10,22
+cr-iyer,ASHA MENON,common,30,0.04,PACK crewJunior; SEAT cores,cores,FLIGHT DIRECTOR,ALL SPEED,VETERAN|NIGHT,10,1,20,0.04,0.072,0.112,0.024,0.0,0.0,0.002,0.006,0,0,arena,0.8,1.75,,,1,17
+cr-nguyen,MAI TRAN,common,30,0.05,PACK crewJunior; SEAT cores,cores,FLIGHT DIRECTOR,ALL SPEED,HEAVY|GLOBAL,10,1,20,0.05,0.09,0.14,0.03,0.0,0.0,0.002,0.006,0,0,even,1,1,,,1,14
+cr-petersen,OTTO BRANDT,common,30,0.05,PACK crewJunior; SEAT cores,cores,FLIGHT DIRECTOR,ALL SPEED,VETERAN|GROUND,10,1,20,0.05,0.09,0.14,0.03,0.0,0.0,0.002,0.006,0,0,even,1,1,,,1,23
+cr-okafor,VERA NOVAK,common,30,0.06,PACK crewJunior; SEAT cores,cores,FLIGHT DIRECTOR,ALL SPEED,VETERAN|ELITE,10,1,20,0.06,0.108,0.168,0.036,0.0,0.0,0.002,0.006,0,0,rig,1.2,0.5,,,1,14
+cr-lindqvist,INGRID HOLM,rare,30/60,0.12,PACK crewJunior+crewSenior; SEAT cores,cores,FLIGHT DIRECTOR,ALL SPEED,NIGHT|GLOBAL,10,1,20,0.12,0.3168,0.6504,0.078,0.0,0.0,0.004,0.012,1,3,rig,1.2,0.5,,,2,15
+cr-tanaka,KEN ODA,rare,30/60,0.1,PACK crewJunior+crewSenior; SEAT cores,cores,FLIGHT DIRECTOR,ALL SPEED,TEST|CLASSIFIED,10,1,20,0.1,0.264,0.542,0.065,0.0,0.0,0.004,0.012,1,3,even,1,1,,,2,18
+cr-abara,ZED ABARA,rare,30/60,0.08,PACK crewJunior+crewSenior; SEAT cores,cores,FLIGHT DIRECTOR,ALL SPEED,HEAVY|DEEP,10,1,20,0.08,0.2112,0.4336,0.052,0.0,0.0,0.004,0.012,1,3,arena,0.8,1.75,,,2,15
+cr-morales,DIEGO RUIZ,epic,30/60,0.096,PACK crewJunior+crewSenior; SEAT cores,cores,FLIGHT DIRECTOR,ALL SPEED,DEEP|GROUND,10,1,20,0.096,0.24,0.48,0.064,0.04,0.076,0.008,0.024,2,4,arena,0.8,1.75,,,5,20
+cr-nowak,PIOTR LASKA,epic,30/60,0.144,PACK crewJunior+crewSenior; SEAT cores,cores,FLIGHT DIRECTOR,ALL SPEED,HEAVY|COMMS,10,1,20,0.144,0.36,0.72,0.096,0.04,0.076,0.008,0.024,2,4,rig,1.2,0.5,,,5,17
+cr-volkova,NADIA VOLK,legendary,60,0.216,PACK crewSenior; SEAT cores,cores,FLIGHT DIRECTOR,ALL SPEED,NIGHT|VETERAN|ROOKIE,10,1,20,0.216,0.54,1.08,0.144,0.08,0.143,0.016,0.048,3,5,rig,1.2,0.5,coreRoom,BAY +2,10,26
+cr-silva,ANA SILVA,common,30,0.05,PACK crewJunior; SEAT memory,memory,ENGINEER,BUILD SPEED,VETERAN|GLOBAL,10,1,20,0.05,0.09,0.14,0.03,0.0,0.0,0.002,0.006,0,0,even,1,1,,,1,15
+cr-zhang,LI ZHANG,common,30,0.04,PACK crewJunior; SEAT memory,memory,ENGINEER,BUILD SPEED,ELITE|NIGHT,10,1,20,0.04,0.072,0.112,0.024,0.0,0.0,0.002,0.006,0,0,arena,0.8,1.75,,,1,13
+cr-obrien,LIAM OBRIEN,common,30,0.05,PACK crewJunior; SEAT memory,memory,ENGINEER,BUILD SPEED,ROOKIE|GROUND,10,1,20,0.05,0.09,0.14,0.03,0.0,0.0,0.002,0.006,0,0,even,1,1,,,1,22
+cr-hassan,SAMI HASSAN,common,30,0.06,PACK crewJunior; SEAT memory,memory,ENGINEER,BUILD SPEED,NIGHT|HEAVY,10,1,20,0.06,0.108,0.168,0.036,0.0,0.0,0.002,0.006,0,0,rig,1.2,0.5,,,1,15
+cr-mbaye,AMADOU MBAYE,rare,30/60,0.12,PACK crewJunior+crewSenior; SEAT memory,memory,ENGINEER,BUILD SPEED,TEST|COMMS,10,1,20,0.12,0.3168,0.6504,0.078,0.0,0.0,0.004,0.012,1,3,rig,1.2,0.5,,,2,16
+cr-fischer,LENA FISCHER,rare,30/60,0.08,PACK crewJunior+crewSenior; SEAT memory,memory,ENGINEER,BUILD SPEED,ROOKIE|CLASSIFIED,10,1,20,0.08,0.2112,0.4336,0.052,0.0,0.0,0.004,0.012,1,3,arena,0.8,1.75,,,2,23
+cr-kovac,IVA KOVAC,epic,30/60,0.096,PACK crewJunior+crewSenior; SEAT memory,memory,ENGINEER,BUILD SPEED,GROUND|DEEP,10,1,20,0.096,0.24,0.48,0.064,0.04,0.076,0.008,0.024,2,4,arena,0.8,1.75,,,5,20
+cr-park,JUN PARK,epic,30/60,0.144,PACK crewJunior+crewSenior; SEAT memory,memory,ENGINEER,BUILD SPEED,GLOBAL|CLASSIFIED,10,1,20,0.144,0.36,0.72,0.096,0.04,0.076,0.008,0.024,2,4,rig,1.2,0.5,,,5,17
+cr-achebe,OBI ACHEBE,legendary,60,0.18,PACK crewSenior; SEAT memory,memory,ENGINEER,BUILD SPEED,ELITE|VETERAN|COMMS,10,1,20,0.18,0.45,0.9,0.12,0.08,0.143,0.016,0.048,3,5,even,1,1,memStall,BUILD +20%,10,22
+cr-berg,ASTRID BERG,common,30,0.04,PACK crewJunior; SEAT power,power,RECOVERY DIVER,RECOVERY,GROUND|CLASSIFIED,10,1,20,0.04,0.072,0.112,0.024,0.0,0.0,0.002,0.006,0,0,arena,0.8,1.75,,,1,24
+cr-muller,JONAS MULLER,common,30,0.06,PACK crewJunior; SEAT power,power,RECOVERY DIVER,RECOVERY,ELITE|ROOKIE,10,1,20,0.06,0.108,0.168,0.036,0.0,0.0,0.002,0.006,0,0,rig,1.2,0.5,,,1,17
+cr-garcia,MARCO GARCIA,common,30,0.05,PACK crewJunior; SEAT power,power,RECOVERY DIVER,RECOVERY,GROUND|ROOKIE,10,1,20,0.05,0.09,0.14,0.03,0.0,0.0,0.002,0.006,0,0,even,1,1,,,1,22
+cr-adeyemi,SADE ADEYEMI,common,30,0.05,PACK crewJunior; SEAT power,power,RECOVERY DIVER,RECOVERY,GROUND|COMMS,10,1,20,0.05,0.09,0.14,0.03,0.0,0.0,0.002,0.006,0,0,even,1,1,,,1,22
+cr-petrov,IGOR PETROV,rare,30/60,0.08,PACK crewJunior+crewSenior; SEAT power,power,RECOVERY DIVER,RECOVERY,GLOBAL|NIGHT,10,1,20,0.08,0.2112,0.4336,0.052,0.0,0.0,0.004,0.012,1,3,arena,0.8,1.75,,,2,15
+cr-chatterjee,RAVI CHATTERJEE,rare,30/60,0.12,PACK crewJunior+crewSenior; SEAT power,power,RECOVERY DIVER,RECOVERY,VETERAN|COMMS,10,1,20,0.12,0.3168,0.6504,0.078,0.0,0.0,0.004,0.012,1,3,rig,1.2,0.5,,,2,19
+cr-falana,BISI FALANA,epic,30/60,0.096,PACK crewJunior+crewSenior; SEAT power,power,RECOVERY DIVER,RECOVERY,HEAVY|TEST,10,1,20,0.096,0.24,0.48,0.064,0.04,0.076,0.008,0.024,2,4,arena,0.8,1.75,,,5,13
+cr-nakamura,SHO NAKAMURA,epic,30/60,0.144,PACK crewJunior+crewSenior; SEAT power,power,RECOVERY DIVER,RECOVERY,ELITE|DEEP,10,1,20,0.144,0.36,0.72,0.096,0.04,0.076,0.008,0.024,2,4,rig,1.2,0.5,,,5,13
+cr-kowalczyk,ANNA KOWAL,legendary,60,0.216,PACK crewSenior; SEAT power,power,RECOVERY DIVER,RECOVERY,ROOKIE|VETERAN|TEST,10,1,20,0.216,0.54,1.08,0.144,0.08,0.143,0.016,0.048,3,5,rig,1.2,0.5,psuCap,RECOVERY +15%,10,26
+cr-holm,DAG HOLM,common,30,0.05,PACK crewJunior; SEAT uplink,uplink,CARGO HANDLER,CARGO,ROOKIE|GROUND,10,1,20,0.05,0.09,0.14,0.03,0.0,0.0,0.002,0.006,0,0,even,1,1,,,1,22
+cr-osei,KWAME OSEI,common,30,0.05,PACK crewJunior; SEAT uplink,uplink,CARGO HANDLER,CARGO,CLASSIFIED|TEST,10,1,20,0.05,0.09,0.14,0.03,0.0,0.0,0.002,0.006,0,0,even,1,1,,,1,18
+cr-kim,MINJI KIM,common,30,0.06,PACK crewJunior; SEAT uplink,uplink,CARGO HANDLER,CARGO,COMMS|TEST,10,1,20,0.06,0.108,0.168,0.036,0.0,0.0,0.002,0.006,0,0,rig,1.2,0.5,,,1,16
+cr-rao,NEHA RAO,common,30,0.04,PACK crewJunior; SEAT uplink,uplink,CARGO HANDLER,CARGO,HEAVY|COMMS,10,1,20,0.04,0.072,0.112,0.024,0.0,0.0,0.002,0.006,0,0,arena,0.8,1.75,,,1,17
+cr-ndiaye,AWA NDIAYE,rare,30/60,0.08,PACK crewJunior+crewSenior; SEAT uplink,uplink,CARGO HANDLER,CARGO,VETERAN|DEEP,10,1,20,0.08,0.2112,0.4336,0.052,0.0,0.0,0.004,0.012,1,3,arena,0.8,1.75,,,2,15
+cr-cohen,NOA COHEN,rare,30/60,0.12,PACK crewJunior+crewSenior; SEAT uplink,uplink,CARGO HANDLER,CARGO,GLOBAL|ROOKIE,10,1,20,0.12,0.3168,0.6504,0.078,0.0,0.0,0.004,0.012,1,3,rig,1.2,0.5,,,2,17
+cr-marquez,LUZ MARQUEZ,epic,30/60,0.096,PACK crewJunior+crewSenior; SEAT uplink,uplink,CARGO HANDLER,CARGO,ELITE|NIGHT,10,1,20,0.096,0.24,0.48,0.064,0.04,0.076,0.008,0.024,2,4,arena,0.8,1.75,,,5,13
+cr-isaksen,SVEN ISAKSEN,epic,30/60,0.144,PACK crewJunior+crewSenior; SEAT uplink,uplink,CARGO HANDLER,CARGO,NIGHT|VETERAN,10,1,20,0.144,0.36,0.72,0.096,0.04,0.076,0.008,0.024,2,4,rig,1.2,0.5,,,5,17
+cr-okoro,EMEKA OKORO,legendary,60,0.144,PACK crewSenior; SEAT uplink,uplink,CARGO HANDLER,CARGO,ELITE|GROUND|GLOBAL,10,1,20,0.144,0.36,0.72,0.096,0.08,0.143,0.016,0.048,3,5,arena,0.8,1.75,noDrops,CATCH +5%,10,22

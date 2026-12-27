@@ -1,0 +1,14 @@
+/* MARQUEE palette: NEON · the app icon's night-time big wheel: cool violet-black keys, a hot pink accent, NEW tags in sunny yellow.
+   Loads after 1-marquee.css (and 2-counter.css / 3-drawer.css); only redefines 1-marquee.css's colour variables. */
+:root {
+  --m-acc: #ff4fa3; --m-acc-lip: #8f1e5c; --m-acc-ink: #2a0016; --m-acc-rim: #7a2a58;
+  --m-acc-soft: rgba(255, 79, 163, 0.17); --m-acc-flash: #ffd3ea; --m-acc-bg: #16081a;
+  --m-red: #ffd23f; --m-red-ink: #2a1d00;
+  --m-title: #f4ecf8;
+  --m-line: #201a28; --m-line-2: #33293f; --m-ink-3: #766d84;
+  --m-panel: #0b0910; --m-plate: rgba(11, 9, 16, 0.94); --m-seat: #221b2b; --m-seat-cur: #47213e;
+  --k-face: linear-gradient(180deg, #1f1a27, #19151f); --k-rim: #2f2839; --k-lip: #08060c; --k-hi: inset 0 1px 0 rgba(240, 225, 255, 0.05);
+  --k-off: #29222f; --k-off-lip: #110d15;
+  --k-go-face: linear-gradient(180deg, #182219, #141b15); --k-go-rim: #27432f; --k-go-lip: #07100a;
+  --k-tl-face: linear-gradient(180deg, #2a1424, #21101c); --k-tl-rim: #5c2149; --k-tl-lip: #0e050b;
+}

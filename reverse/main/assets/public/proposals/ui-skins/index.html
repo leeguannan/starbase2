@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>UI Skins</title>
+<!-- UI skin proposals (2026-10-08): the live game in a phone frame; the buttons swap the override sheet in place (no reload),
+     so the same rig state can be compared across NOW / A / B / C. Needs http (same-origin iframe): open through a local
+     server, not file://. ?skin=a|b|c picks one on load. -->
+<style>
+  :root { color-scheme: dark; --bg: #0d0f12; --ink: #e9edf2; --ink-2: #a5aeb8; --line: #2b323a; --teal: #63d3dc; }
+  html, body { margin: 0; height: 100%; background: var(--bg); color: var(--ink); font: 600 13px/1.4 system-ui, sans-serif; }
+  body { display: flex; flex-direction: column; align-items: center; gap: 12px; padding: 12px 16px 16px; box-sizing: border-box; }
+  .bar { display: flex; gap: 6px; flex-wrap: wrap; justify-content: center; }
+  .bar button { height: 36px; padding: 0 14px; border-radius: 18px; border: 1px solid var(--line); background: #171b20; color: var(--ink-2); font: 700 12px/1 system-ui; letter-spacing: 0.08em; cursor: pointer; }
+  .bar button.on { background: var(--teal); border-color: var(--teal); color: #00161a; }
+  .note { max-width: 390px; min-height: 2.8em; text-align: center; color: var(--ink-2); font-weight: 500; }
+  .phone { flex: 1 1 auto; width: min(390px, 100%); max-height: 844px; min-height: 560px; border: 1px solid var(--line); border-radius: 18px; overflow: hidden; background: #000; }
+  .phone iframe { display: block; width: 100%; height: 100%; border: 0; }
+</style>
+</head>
+<body>
+  <div class="bar" id="bar">
+    <button data-k="">NOW</button>
+    <button data-k="a">A · KEYCAPS</button>
+    <button data-k="b">B · TRAY</button>
+    <button data-k="c">C · ARCADE</button>
+  </div>
+  <div class="note" id="note"></div>
+  <div class="phone"><iframe id="game" src="../../index.html" title="Idle CPU"></iframe></div>
+<script>
+const SKINS = {
+  '': { file: '', note: 'The game as built: KEYCAPS round 2 is in index.html since 2026-10-08 (B and C were drawn over the old outline UI).' },
+  a: { file: 'a-keycaps.css', note: 'Physical keys: filled faces with a lip, the price is its own key, a press pushes it down.' },
+  b: { file: 'b-tray.css', note: 'Controls on their own slate tray with rounded top corners; flat tiles, pill buttons.' },
+  c: { file: 'c-arcade.css', note: 'Casual-game cards: colour per system (matches its station), icons, glossy candy buttons that glow when affordable.' },
+};
+const frame = document.getElementById('game'), bar = document.getElementById('bar'), note = document.getElementById('note');
+let cur = new URLSearchParams(location.search).get('skin') || '';
+if (!(cur in SKINS)) cur = '';
+function apply() {
+  for (const b of bar.children) b.classList.toggle('on', b.dataset.k === cur);
+  note.textContent = SKINS[cur].note;
+  let d; try { d = frame.contentDocument; } catch (e) { d = null; }
+  if (!d || !d.head) return;
+  let l = d.getElementById('uiSkin');
+  if (!SKINS[cur].file) { if (l) l.remove(); }
+  else {
+    if (!l) { l = d.createElement('link'); l.rel = 'stylesheet'; l.id = 'uiSkin'; d.head.appendChild(l); }
+    l.href = new URL(SKINS[cur].file, location.href).href;
+  }
+  // tab labels are measured once per render: re-fit them for the new skin's paddings
+  setTimeout(() => { try { const w = frame.contentWindow; if (w.fitTabLabels && w.GS && w.GS.tabStrip) w.fitTabLabels(); } catch (e) {} }, 60);
+  const u = new URL(location.href); if (cur) u.searchParams.set('skin', cur); else u.searchParams.delete('skin'); history.replaceState(null, '', u);
+}
+bar.addEventListener('click', (e) => { const b = e.target.closest('button'); if (!b) return; cur = b.dataset.k; apply(); });
+frame.addEventListener('load', apply);
+apply();
+</script>
+</body>
+</html>

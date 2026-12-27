@@ -67,8 +67,8 @@ function runModuleChecks(CFG) {
     const s = t.eng.status();
     const ids = s.items.map((x) => x.id);
     const tabs = s.tabs.map((x) => x.id);
-    const ok = s.items.length === 11 && ids.join(',') === ITEM_IDS.join(',') &&
-      ['general', 'ingress', 'compute', 'thermal'].every((x) => tabs.includes(x)) &&
+    const ok = s.items.length === 12 && ids.join(',') === ITEM_IDS.concat('reliability').join(',') && // D14：新增可研究的可靠性工程（并入槽位研究引擎）
+      ['general', 'ingress', 'compute', 'thermal', 'reliability'].every((x) => tabs.includes(x)) &&
       s.maxLevel === 50 && s.secCap === 28800 && s.priceCapSec === 300 && s.skipGemsPerMin === 1 &&
       s.slotGems.join(',') === '0,30,150,400,1000' && s.adCutSec === 1800 &&
       s.totalSlots === 5 && s.openSlots === 1 && s.runningSlots === 0 && s.firstLocked === 1 && s.fresh === true &&

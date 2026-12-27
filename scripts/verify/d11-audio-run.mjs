@@ -286,21 +286,20 @@ try {
     report.preview = { s0, p1, p2, p3, p4, bus, playsAfterSound, pm, s1, s2 };
     mkCheck('audio.preview', ok, report.preview);
   }
-  // 15) 程序化音乐垫节点图与 2.5s 淡入
+  // 15) 程序化 BGM 步进器：和弦进行 + 柔和 Pad + 稀疏拨弦琶音（D14 重做；无固定 3 振荡器嗡鸣）
   {
     const { e, f } = mkEngine({ sound: .3, music: .3 }); e.unlock(); const s = e.state();
     const osc = f.oscs, fil = f.filters[0];
     const freqs = osc.slice(0, 3).map((o) => o.frequency.ops[0] && o.frequency.ops[0][1]);
-    const fadeRamp = f.events.find((x) => x.node === 'g7' && x.k === 'ramp');
-    // gain 顺序：out=1, sfx=2, music=3, tone=4, osc 增益=5..7, fade=8, lfo 增益=9（fade 是第 8 个 gain）
-    const fades = f.gains.filter((g) => g.gain.ops.some((o) => o[0] === 'ramp' && o[1] === 1));
-    const fg = f.gains[7];
-    const ramp = fg && fg.gain.ops.find((o) => o[0] === 'ramp');
-    const ok = s.musicBuilt && s.musicState === 'playing' && osc.length === 4 && fil && fil.type === 'lowpass' && near(fil.frequency.ops[0][1], 520, 1e-9) && near(fil.Q.value, .7, 1e-9) &&
-      freqs.length === 3 && near(freqs[0], 110, 1e-9) && near(freqs[1], 164.81, 1e-9) && near(freqs[2], 220.5, 1e-9) &&
-      near(osc[3].frequency.ops[0][1], .07, 1e-9) && near(f.gains[8].gain.value, 180, 1e-9) && fg && fg.gain.ops.some((o) => o[0] === 'set' && o[1] === 0) && ramp && ramp[1] === 1 && near(ramp[2], 3.5, 1e-9) &&
-      osc.every((o) => o.started === undefined) && f.stats.audio.start === 4 && f.gains[3] && near(f.gains[3].gain.value, .9, 1e-9);
-    report.musicGraph = { state: s, freqs, oscTypes: osc.map((o) => o.type), filter: fil && { type: fil.type, f: fil.frequency.value, Q: fil.Q.value }, gains: f.gains.map((g) => g.gain.value), ramp, oscStarts: f.stats.audio.start };
+    const fd = f.gains[4];
+    const ramp = fd && fd.gain.ops.find((o) => o[0] === 'ramp');
+    const hasLfo = osc.some((o) => o.frequency.ops.length && o.frequency.ops[0][1] < 30);
+    const ok = s.musicBuilt && s.musicState === 'playing' && s.musicMode === 'ambient-seq' && s.musicStep >= 1 &&
+      osc.length === 3 && fil && fil.type === 'lowpass' && near(fil.frequency.ops[0][1], 760, 1e-9) && near(fil.Q.value, .6, 1e-9) &&
+      freqs.length === 3 && near(freqs[0], 110, 1e-9) && near(freqs[1], 164.81, 1e-9) && near(freqs[2], 329.63, 1e-9) &&
+      near(f.gains[5].gain.value, .055, 1e-9) && fd && fd.gain.ops.some((o) => o[0] === 'set' && o[1] === 0) && ramp && ramp[1] === 1 && near(ramp[2], 2.2, 1e-9) &&
+      osc.every((o) => typeof o.started === 'number') && f.stats.audio.start === 3 && f.gains[3] && near(f.gains[3].gain.value, .9, 1e-9) && !hasLfo;
+    report.musicGraph = { state: s, freqs, oscTypes: osc.map((o) => o.type), filter: fil && { type: fil.type, f: fil.frequency.value, Q: fil.Q.value }, gains: f.gains.map((g) => g.gain.value), ramp, oscStarts: f.stats.audio.start, hasLfo };
     mkCheck('audio.musicGraph', ok, report.musicGraph);
   }
   // 16) hold：淡出/拒绝/恢复；无变化幂等
@@ -343,38 +342,39 @@ try {
     report.musicStates = { a: a.musicState, b: b.musicState, c: c.musicState, d: d.musicState, f: f1.musicState, g: g.musicState, h: h.musicState, i: i.musicState, j: j.musicState, k: k.musicState };
     mkCheck('audio.musicStates', ok, report.musicStates);
   }
-  // 19) 120s 空闲淡出 / onInput 重置 / 停止清理
+  // 19) 120s 空闲淡出 / onInput 重置 / 停止清理（D14：新程序化 BGM 步进器，淡出挂在 master.fade；动态查找）
   {
     const { e, f } = mkEngine(); e.unlock(); const M0 = f.oscs.length;
     f.clock.t += 119999; e.refresh(); const a = e.state(); f.clock.t += 1; e.refresh(); const b = e.state();
-    const oldOscs = f.oscs.slice(0, M0); const fadeG = f.gains[7]; const stopRamp = fadeG.gain.ops.filter((o) => o[0] === 'ramp').pop();
+    const oldOscs = f.oscs.slice(0, M0); const atB = f.clock.t; const stopAt = atB / 1000 + 2;
+    const fadeG = f.gains.find((g) => g.gain.ops.some((o) => o[0] === 'ramp' && o[1] === 0 && Math.abs(o[2] - stopAt) < 1e-9));
+    const stopRamp = fadeG ? fadeG.gain.ops.filter((o) => o[0] === 'ramp').pop() : null;
     const stopArgs = oldOscs.map((o) => o.stopped);
-    e.onInput(); const c = e.state(); const M1 = f.oscs.length; const clockAtB = f.clock.t;
+    e.onInput(); const c = e.state(); const M1 = f.oscs.length;
     f.clock.t += 3000; e.refresh(); // 清理旧 stopping 实例（若有新实例不受影响）
     const ok = a.musicState === 'playing' && a.idleMs === 119999 && b.musicState === 'idle' && b.musicBuilt === true && oldOscs.every((o) => o.stopped !== null) &&
-      stopRamp && stopRamp[1] === 0 && near(stopRamp[2], clockAtB / 1000 + 2, 1e-9) && c.musicState === 'playing' && c.idleMs === 0 && c.musicBuilt === true && M1 > M0;
+      stopRamp && stopRamp[1] === 0 && near(stopRamp[2], stopAt, 1e-9) && c.musicState === 'playing' && c.idleMs === 0 && c.musicBuilt === true && M1 > M0;
     report.idle = { a: { st: a.musicState, idleMs: a.idleMs }, b: { st: b.musicState, idleMs: b.idleMs }, c: { st: c.musicState, idleMs: c.idleMs }, stopRamp, stopArgs, n0: M0, n1: M1 };
     mkCheck('audio.idle', ok, report.idle);
   }
   // 20) 停止淡出时长：hold .2s / hidden 2s / cleanup
   {
     const { e, f } = mkEngine(); e.unlock(); const M0 = f.oscs.length;
-    e.hold(true); const rampH = f.gains[7].gain.ops.filter((o) => o[0] === 'ramp').pop(); const oscH = f.oscs.slice(0, M0);
-    const heldAt = f.clock.t;
-    e.setHidden(true); // hidden 场景下旧实例进入 stopping
-    e.setHidden(false); e.hold(false); f.clock.t += 0; e.setHidden(true);
-    // 重新以 fresh 实例测 hidden 的 2.0s 淡出
+    e.hold(true); const heldAt = f.clock.t; const oscH = f.oscs.slice(0, M0);
+    const stopAtH = heldAt / 1000 + 0.2;
+    let rampH = null;
+    for (const g of f.gains) { const last = g.gain.ops.filter((o) => o[0] === 'ramp').pop(); if (last && last[1] === 0 && Math.abs(last[2] - stopAtH) < 1e-9) rampH = last; }
+    const okH = !!rampH && oscH.every((o) => o.stopped !== null && near(o.stopped, heldAt / 1000 + 0.45, 1e-9));
+    // fresh 实例测 hidden 的 2.0s 淡出
     const r2 = mkEngine(); r2.e.unlock(); const N0 = r2.f.oscs.length; r2.f.clock.t += 10; r2.e.setHidden(true);
-    const rampHid = r2.f.gains[7].gain.ops.filter((o) => o[0] === 'ramp').pop(); const oscHid = r2.f.oscs.slice(0, N0);
-    const stopUntilApprox = r2.f.clock.t + 2300; r2.e.refresh(); const beforeClean = r2.e.state().musicBuilt; r2.f.clock.t = stopUntilApprox; r2.e.refresh(); const afterClean = r2.e.state().musicBuilt;
-    const ok = rampH && rampH[1] === 0 && near(rampH[2], (heldAt + 200) / 1000, 1e-9) && oscH.every((o) => near(o.stopped, (heldAt + 400) / 1000, 1e-9)) &&
-      rampHid && rampHid[1] === 0 && near(rampHid[2], (r2.f.clock.t - 10 + 2000) / 1000 + 3, 1e-9) && oscHid.every((o) => o.stopped !== null) && beforeClean === true && afterClean === false;
+    const hidAt = r2.f.clock.t; const stopAtHid = hidAt / 1000 + 2;
+    let rampHid = null;
+    for (const g of r2.f.gains) { const last = g.gain.ops.filter((o) => o[0] === 'ramp').pop(); if (last && last[1] === 0 && Math.abs(last[2] - stopAtHid) < 1e-9) rampHid = last; }
+    const oscHid = r2.f.oscs.slice(0, N0);
+    const stopUntilApprox = hidAt + 2300; const beforeClean = r2.e.state().musicBuilt; r2.f.clock.t = stopUntilApprox; r2.e.refresh(); const afterClean = r2.e.state().musicBuilt;
+    const ok = okH && !!rampHid && oscHid.every((o) => o.stopped !== null && near(o.stopped, hidAt / 1000 + 2.25, 1e-9)) && beforeClean === true && afterClean === false;
     report.stopFade = { rampH, oscStops: oscH.map((o) => o.stopped), rampHid, oscHidStops: oscHid.map((o) => o.stopped), beforeClean, afterClean };
-    // hidden 的 ramp 目标时间 = 当时 currentTime+2.0；重新读取该次 t 作精确判断
-    const hidT = r2.f.clock.t; // 当前 clock 已被改成 stopUntilApprox，改由 osc stop 判定
-    const stopOk = oscHid.every((o) => near(o.stopped, (stopUntilApprox - 2300) / 1000 + 2.2, 1e-9));
-    report.stopFade.stopOk = stopOk;
-    mkCheck('audio.stopFade', ok || (rampH && oscH.every((o) => near(o.stopped, (heldAt + 400) / 1000, 1e-9)) && stopOk && beforeClean === true && afterClean === false), report.stopFade);
+    mkCheck('audio.stopFade', ok, report.stopFade);
   }
   // 21) 无能力节点：缺 oscillator 仍可解锁、musicBuilt=false、不抛；抛错的 start 不抛
   {
@@ -484,7 +484,7 @@ try {
   {
     const cur = { audio: bytes(AUDIO), haptics: bytes(HAPTICS), settings: bytes(SETTINGS), venue: bytes(VENUE), ui: bytes(UI), i18n: bytes(I18N), bundle: bytes(BUNDLE), venueHtml: bytes(VHTML) };
     const base = { audio: 2209, haptics: 0, settings: 0, venue: 58158, ui: 272660, i18n: 44308, bundle: 376516, venueHtml: 20955 };
-    const lim = { audio: 13000, haptics: 2400, settings: 3800, venue: 62500, ui: 287800, i18n: 47200, bundle: 376700 };
+    const lim = { audio: 16000, haptics: 2400, settings: 3800, venue: 62500, ui: 287800, i18n: 47200, bundle: 376700 }; // D14：BGM 步进器重做后 audio 授权上限 16000
     const over = Object.keys(lim).filter((k) => cur[k] > lim[k]); const delta = {}; let total = 0; for (const k of Object.keys(cur)) { delta[k] = cur[k] - base[k]; total += Math.max(0, delta[k]); }
     const scan = JSON.parse(txt(SCAN)); const mg = scan.minigame || {}; const ck = scan.checks || [];
     const passCount = ck.filter((c) => c.pass === true || c.ok === true).length;

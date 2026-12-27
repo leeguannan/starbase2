@@ -27,6 +27,11 @@ const BOOST_MAX_SEC = 1200;
 const PLACEMENT_GEMS = 'shop_gems_ad';
 const PLACEMENT_CASH = 'shop_cash_ad';
 const PLACEMENT_BOOST = 'income_boost';
+// D14：宝石兑现金包（本地货币购买，非广告、非内购）
+const GEMS_PACKS = [
+  { id: 'cash_m', gems: 60, minutes: 60, floor: 1800 },
+  { id: 'cash_l', gems: 180, minutes: 240, floor: 7200 }
+];
 
 function isNum(v) { return typeof v === 'number' && isFinite(v); }
 function pad2(n) { return n < 10 ? '0' + n : '' + n; }
@@ -58,6 +63,23 @@ function create(opts) {
       if (Object.prototype.hasOwnProperty.call(cfg, k) && isNum(+opts.config[k]) && +opts.config[k] > 0) cfg[k] = +opts.config[k];
     }
   }
+  let gemsPacks = GEMS_PACKS.map(function (p) { return { id: p.id, gems: p.gems, minutes: p.minutes, floor: p.floor }; });
+  if (Array.isArray(opts.cashPacks) && opts.cashPacks.length) {
+    const list = [];
+    for (let i = 0; i < opts.cashPacks.length; i++) {
+      const p = opts.cashPacks[i];
+      if (!p || typeof p.id !== 'string') continue;
+      list.push({
+        id: p.id,
+        gems: Math.max(1, Math.floor(num2(p.gems, 1))),
+        minutes: Math.max(1, Math.floor(num2(p.minutes, 60))),
+        floor: Math.max(1, Math.floor(num2(p.floor, 1)))
+      });
+    }
+    if (list.length) gemsPacks = list;
+  }
+
+  function num2(v, d) { const n = +v; return isNum(n) && n > 0 ? n : d; }
 
   function notify(kind, detail) {
     if (!onChange) return;
@@ -105,6 +127,11 @@ function create(opts) {
     return Math.floor(Math.max(floor, cps * cfg.cashMinutes * 60));
   }
 
+  function packReward(p) {
+    const floor = Math.max(1, Math.floor(p.floor * moneyScale()));
+    return Math.floor(Math.max(floor, cashPerSec() * p.minutes * 60));
+  }
+
   function boostLeft() {
     const meta = getMeta();
     const boosts = meta && meta.boosts && typeof meta.boosts === 'object' ? meta.boosts : null;
@@ -138,7 +165,10 @@ function create(opts) {
         placement: PLACEMENT_BOOST, sec: cfg.boostSec, maxSec: cfg.boostMaxSec,
         left: Math.round(left * 10) / 10, leftSec: Math.round(left),
         active: left > 0, full: left >= cfg.boostMaxSec - 0.5
-      }
+      },
+      cashPacks: gemsPacks.map(function (p) {
+        return { id: p.id, gems: p.gems, minutes: p.minutes, reward: packReward(p) };
+      })
     };
   }
 
@@ -208,7 +238,25 @@ function create(opts) {
     claimDaily: claimDaily,
     grantGemsAd: grantGemsAd,
     grantCashAd: grantCashAd,
-    grantBoost: grantBoost
+    grantBoost: grantBoost,
+    buyCashPack: function (packId) {
+      const meta = getMeta();
+      if (!meta || typeof meta !== 'object') return { ok: false, reason: 'no-meta' };
+      let p = null;
+      for (let i = 0; i < gemsPacks.length; i++) if (gemsPacks[i].id === packId) p = gemsPacks[i];
+      if (!p) return { ok: false, reason: 'bad-pack' };
+      const sim = getSim();
+      if (!sim || !sim.state || typeof sim.state.cash !== 'number') return { ok: false, reason: 'no-sim' };
+      const have = Math.max(0, Math.floor(+meta.gems || 0));
+      if (have < p.gems) return { ok: false, reason: 'need-gems', need: p.gems, gems: have };
+      const reward = packReward(p);
+      if (!(reward > 0)) return { ok: false, reason: 'bad-reward' };
+      meta.gems = have - p.gems;
+      sim.state.cash += reward;
+      const res = { ok: true, kind: 'shopCashPack', id: p.id, gemsSpent: p.gems, gems: meta.gems, added: reward, cash: sim.state.cash, minutes: p.minutes };
+      notify('cashPack', res);
+      return res;
+    }
   };
 }
 
@@ -220,5 +268,6 @@ module.exports = {
     dailyGems: DAILY_GEMS, gemsAd: GEMS_AD, gemsAdPerDay: GEMS_AD_PER_DAY,
     cashMinutes: CASH_AD_MINUTES, cashFloor: CASH_AD_FLOOR, cashPerDay: CASH_AD_PER_DAY,
     boostSec: BOOST_SEC, boostMaxSec: BOOST_MAX_SEC
-  }
+  },
+  GEMS_PACKS: GEMS_PACKS
 };

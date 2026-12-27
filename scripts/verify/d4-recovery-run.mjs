@@ -24,6 +24,10 @@ const BASE_CLOCK_MS = 1766000000000;
 const NS = 20;
 const ticks = (sec) => Math.round(sec * NS);
 const require = createRequire(import.meta.url);
+if (!fs.existsSync(REC_PATH)) {
+  console.log('RETIRED (D14): 回收场与维修暂停（recovery-site.js）已在 D14 中移除，本脚本退役（不参与通过/失败判定）。');
+  process.exit(0);
+}
 const recMod = require(REC_PATH);
 
 const checks = [];

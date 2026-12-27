@@ -102,7 +102,7 @@ function runModuleChecks(CFG) {
     });
     const noseRow = rk.find((x) => x.id === 'rtNose');
     const liveNose = CFG.rocketItems.find((x) => x.id === 'rtNose');
-    const ok = rk.length === 116 && s.items.length === 11 && rkIds.length === 29 &&
+    const ok = rk.length === 116 && s.items.length === 12 && rkIds.length === 29 && // D14：研究项新增 reliability（火箭项数不变）
       rkIds.indexOf('sparrow') >= 0 && rkIds.indexOf('kestrel') >= 0 && rkIds.indexOf('voyager') >= 0 &&
       s.tabs.length >= 5 && s.tabs[0].id === 'rocket' && s.tabs.map((x) => x.id).slice(0, 5).join(',') === 'rocket,general,ingress,compute,thermal' &&
       fieldsOk && idOk &&

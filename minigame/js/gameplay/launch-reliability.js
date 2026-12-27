@@ -149,6 +149,20 @@ function create(opts) {
   }
   attach();
 
+  // D14：当前失效率等级读取注入的 research.levelOf('reliability')；
+  // 未注入时回退旧档 meta.reliability.level（旧档迁移在 venue 装配阶段完成）。
+  const getRelLevel = typeof opts.getReliabilityLevel === 'function' ? opts.getReliabilityLevel : null;
+  function currentLevel() {
+    if (getRelLevel) {
+      try {
+        const v = +getRelLevel();
+        if (isNum(v)) return clampLevel(v);
+      } catch (e) { /* 注入回调失败回退旧字段 */ }
+    }
+    const s = attach();
+    return clampLevel(s.level);
+  }
+
   function notify(kind, payload) {
     if (!onChange) return;
     try { onChange(kind, payload); } catch (e) { /* ignore */ }
@@ -185,7 +199,7 @@ function create(opts) {
     }
     const roll = draw();
     s.attempts = (s.attempts | 0) + 1;
-    if (roll < rateAt(s.level)) {
+    if (roll < rateAt(currentLevel())) {
       s.fails = (s.fails | 0) + 1;
       const fee = feeFor(stt ? stt.cash : 0);
       if (stt && fee > 0) stt.cash = Math.max(0, (+stt.cash || 0) - fee);
@@ -205,27 +219,17 @@ function create(opts) {
     return false;
   }
 
-  // 研发购买：成功返回 {ok:true, level, cost, prevLevel}；失败 {ok:false, reason:'max'|'insufficient', cost}
+  // D14：升级链并入 research.js 槽位研究引擎，不再即时扣现金升级。
+  // 保留 buy() 方法仅为旧调用方兼容：一律拒绝且不产生任何现金/等级变更。
   function buy() {
-    const s = attach();
-    const state = getState();
-    const lvl = clampLevel(s.level);
-    if (lvl >= TRACK.maxLevel) return { ok: false, reason: 'max', level: lvl, cost: null };
-    const cost = costFor(lvl);
-    const cash = state ? (+state.cash || 0) : 0;
-    if (!(isNum(cost) && cash >= cost)) return { ok: false, reason: 'insufficient', level: lvl, cost: cost, cash: cash };
-    state.cash = cash - cost;
-    s.level = lvl + 1;
-    const res = { ok: true, level: s.level, prevLevel: lvl, cost: cost };
-    notify('buy', res);
-    return res;
+    return { ok: false, reason: 'merged', level: currentLevel(), cost: null };
   }
 
   function snapshot() {
     const s = attach();
     const state = getState();
     const cash = state ? (+state.cash || 0) : 0;
-    const lvl = clampLevel(s.level);
+    const lvl = currentLevel();
     const rate = rateAt(lvl);
     const next = nextRate(lvl);
     const cost = costFor(lvl);
@@ -253,9 +257,10 @@ function create(opts) {
     onLaunch: onLaunch,
     buy: buy,
     snapshot: snapshot,
-    rate: function () { return rateAt(attach().level); },
-    nextRate: function () { return nextRate(attach().level); },
-    cost: function () { return costFor(attach().level); },
+    rate: function () { return rateAt(currentLevel()); },
+    nextRate: function () { return nextRate(currentLevel()); },
+    cost: function () { return costFor(currentLevel()); },
+    level: currentLevel,
     protectLeft: protectLeft,
     // 测试/运维接缝：禁用判定、注入随机源（不传参恢复内置 mulberry32）
     setEnabled: function (v) { enabled = v !== false; },

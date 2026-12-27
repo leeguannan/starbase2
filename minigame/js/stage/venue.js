@@ -8,9 +8,7 @@ const storageMod = require('../platform/storage.js');
 const uiLayer = require('./ui-layer.js');
 const adsMod = require('../platform/ads.js');
 const reliabilityMod = require('../gameplay/launch-reliability.js');
-const orbitMod = require('../gameplay/orbit-puzzle.js');
-const atriumMod = require('../gameplay/atrium.js');
-const recoveryMod = require('../gameplay/recovery-site.js');
+const cardsMod = require('../gameplay/cards.js');
 const shopMod = require('../gameplay/shop.js');
 const researchMod = require('../gameplay/research.js');
 const altitudeMod = require('../gameplay/altitude.js');
@@ -113,16 +111,13 @@ function start() {
   let adsSvc = null;
   let reliability = null;
   let relDirty = false;
-  let orbit = null;
-  let orbitDirty = false;
-  let atrium = null;
-  let atriumDirty = false;
-  let recovery = null;
-  let recoveryDirty = false;
+  let cards = null;
+  let cardsDirty = false;
   let shop = null;
   let shopDirty = false;
   let research = null;
   let researchDirty = false;
+  const researchRawMods = {}; // 研究原始修正值（与船员乘数合并后写入 meta.mods）
   let altitude = null;      // D9 星图里程碑服务（gameplay/altitude.js；OCG.alt 接缝）
   let altitudeDirty = false;
   let settingsSvc = null, audio = null, haptics = null, settingsDirty = false;
@@ -169,14 +164,14 @@ function start() {
     } catch (e) { recordError('feedback.' + label, e); return false; }
   }
   var fb = {
-    tap: function () { return fbEmit('tap', function () { audio && audio.tap(); haptics && haptics.vibrate('light'); }); },
+    tap: function () { return fbEmit('tap', function () { audio && audio.tap(); }); },
     buy: function () { return fbEmit('buy', function () { audio && audio.buy(); }); },
-    deny: function () { return fbEmit('deny', function () { audio && audio.play('deny'); }); },
-    unlock: function () { return fbEmit('unlock', function () { audio && audio.play('unlock'); haptics && haptics.vibrate('medium'); }); },
-    job: function () { return fbEmit('job', function () { audio && audio.play('job'); haptics && haptics.vibrate('medium'); }); },
-    reward: function () { return fbEmit('reward', function () { audio && audio.play('reward'); haptics && haptics.vibrate('medium'); }); },
+    deny: function () { return fbEmit('deny', function () { audio && audio.play('deny'); haptics && haptics.vibrate('heavy'); }); },
+    unlock: function () { return fbEmit('unlock', function () { audio && audio.play('unlock'); haptics && haptics.vibrate('light'); }); },
+    job: function () { return fbEmit('job', function () { audio && audio.play('job'); haptics && haptics.vibrate('light'); }); },
+    reward: function () { return fbEmit('reward', function () { audio && audio.play('reward'); haptics && haptics.vibrate('light'); }); },
     goal: function () { return fbEmit('goal', function () { audio && audio.play('goal'); haptics && haptics.vibrate('light'); }); },
-    big: function () { return fbEmit('big', function () { audio && audio.play('big'); haptics && haptics.vibrate('medium'); }); },
+    big: function () { return fbEmit('big', function () { audio && audio.play('big'); haptics && haptics.vibrate('light'); }); },
     flip: function () { return fbEmit('flip', function () { audio && audio.play('flip'); }); },
     preview: function (kind, vol) { return audio ? audio.preview(kind, vol) : false; },
     vibrate: function (kind) { return haptics ? haptics.vibrate(kind || 'light') : false; },
@@ -193,6 +188,9 @@ function start() {
       OH.storage.setItem('starharbor.save.scr.lab', json);
       lastRocketLabJson = json;
       if (G && G.OC && G.OC.rocketTech && typeof G.OC.rocketTech.invalidate === 'function') G.OC.rocketTech.invalidate();
+      // D14：部件/火箭等级变化后清 250ms 零件缓存并立即重建场景几何，保证切换与 MK 变化即时可见
+      try { if (typeof OH.clearRocketCache === 'function') OH.clearRocketCache(); } catch (e) { /* ignore */ }
+      try { if (api && api.ig && api.ig.ready && typeof api.cC === 'function') api.cC(); } catch (e) { recordError('rocketLab.cC', e); }
       return true;
     } catch (e) {
       recordError('rocketLab.sync', e);
@@ -231,11 +229,16 @@ function start() {
       if (h > 0) hBy[id] = h;
       const isCur = !!curId && id === curId;
       if (isCur) curInList = true;
+      let mks = null;
+      try {
+        const mk = rt.mks(id);
+        if (mk) mks = { hull: mk.hull | 0, nose: mk.nose | 0, fins: mk.fins | 0, engines: mk.engines | 0, shield: mk.shield | 0 };
+      } catch (e) { mks = null; }
       list.push({
         id: id, name: String(r.name || id), i: r.i != null ? (r.i | 0) : i,
         at: r.at != null ? String(r.at) : null,
         km: +r.km || 0, goalKm: +r.goalKm || 0, gain: +r.gain || 0,
-        unlocked: unlocked, current: isCur
+        unlocked: unlocked, current: isCur, mks: mks
       });
     }
     if (!curInList && list.length) list[0].current = true;
@@ -326,18 +329,16 @@ function start() {
       jobFx: diag.jobFx | 0,
       saverFlag: !!(api && api.Qm && api.Qm.saver)
     };
-    if (adsSvc || reliability || orbit || atrium || recovery || shop || research || altitude || settingsSvc) {
+    if (adsSvc || reliability || shop || research || cards || altitude || settingsSvc) {
       try {
         out.services = {};
         if (adsSvc) out.services.ads = adsSvc.snapshot();
-        if (reliability) out.services.reliability = reliability.snapshot();
-        if (orbit) out.services.orbitCal = orbit.status();
-        if (atrium) out.services.atrium = atrium.status();
-        if (recovery) out.services.recovery = recovery.status();
         if (shop) out.services.shop = shop.status();
         if (research) out.services.research = research.status();
+        if (cards) out.services.cards = cards.status();
         if (altitude) out.services.altitude = altitude.status();
         if (settingsSvc) out.services.settings = settingsSvc.snapshot();
+        if (reliability) out.services.reliability = reliability.snapshot();
       } catch (e) { out.services = { error: String(e && e.message || e) }; }
     }
     if (!api) return out;
@@ -596,6 +597,13 @@ function start() {
     });
     OH.mainCanvas = facade;
     G.OH = OH;
+    OH.rocketBlueprint = function (t) {
+      try {
+        const og = G.OCG;
+        if (og && og.venue && typeof og.venue.rocketBlueprint === 'function') return og.venue.rocketBlueprint(t);
+      } catch (e) { recordError('rocketBlueprint', e); }
+      return null;
+    };
     diag.gl = detectGL(mainRaw);
     diag.stage = 'bundle';
     require('../orig/bundle.js');
@@ -732,6 +740,9 @@ function start() {
         launches: (api.el.sim && api.el.sim.state && api.el.sim.state.launches) | 0,
         onChange: function (kind) {
           if (kind === 'fail') relDirty = true; // 研发购买由 onTechBuy 同步落盘
+        },
+        getReliabilityLevel: function () {
+          try { return research ? (research.levelOf('reliability') | 0) : 0; } catch (e) { return 0; }
         }
       });
       OH.relFail = function (n, e, a, t, c) { return reliability.onLaunch(e, a, t, c); };
@@ -741,65 +752,6 @@ function start() {
     } catch (e) {
       recordError('reliability', e);
       reliability = null;
-    }
-    try {
-      orbit = orbitMod.create({
-        getMeta: function () { return api.el.meta; },
-        now: origNow,
-        onChange: function (kind) {
-          if (kind === 'solve' || kind === 'skip' || kind === 'doubleDaily' || kind === 'spend') orbitDirty = true;
-        }
-      });
-      OH.orbit = orbit; // 诊断/测试接缝（GameGlobal.__starharbor / venue-run 用提示步进求解）
-      diag.services = diag.services || {};
-      diag.services.orbitCal = orbit.status();
-    } catch (e) {
-      recordError('orbit', e);
-      orbit = null;
-    }
-    try {
-      atrium = atriumMod.create({
-        getMeta: function () { return api.el.meta; },
-        getPoints: function () {
-          try { return (orbit && typeof orbit.status === 'function') ? (orbit.status().points | 0) : 0; } catch (e) { return 0; }
-        },
-        spendPoints: function (n) {
-          try { return (orbit && typeof orbit.spend === 'function') ? orbit.spend(n) : { ok: false, reason: 'no_orbit', points: 0 }; } catch (e) { return { ok: false, reason: 'error', points: 0 }; }
-        },
-        getProgress: function () {
-          const st = api.el && api.el.sim ? api.el.sim.state : null;
-          let solved = 0;
-          try { solved = (orbit && typeof orbit.status === 'function') ? (orbit.status().solvedCount | 0) : 0; } catch (e) { solved = 0; }
-          return { launches: (st && st.launches) | 0, solved: solved };
-        },
-        onChange: function (kind) {
-          if (kind === 'buy' || kind === 'place' || kind === 'clear') atriumDirty = true;
-        }
-      });
-      OH.atrium = atrium; // 诊断/测试接缝
-      diag.services = diag.services || {};
-      diag.services.atrium = atrium.status();
-    } catch (e) {
-      recordError('atrium', e);
-      atrium = null;
-    }
-    try {
-      recovery = recoveryMod.create({
-        getMeta: function () { return api.el.meta; },
-        getState: function () { return api.el.sim.state; },
-        now: origNow,
-        onChange: function (kind) {
-          if (kind === 'repair' || kind === 'unlock' || kind === 'site') recoveryDirty = true;
-        }
-      });
-      OH.recMiss = function (n, e, a, t) { return recovery.onMiss(e, a, t); };
-      OH.recPaused = function () { return recovery ? recovery.paused() : false; };
-      OH.recovery = recovery; // 诊断/测试接缝（GameGlobal.__starharbor / venue-run 解锁切换用）
-      diag.services = diag.services || {};
-      diag.services.recovery = recovery.status();
-    } catch (e) {
-      recordError('recovery', e);
-      recovery = null;
     }
     try {
       shop = shopMod.create({
@@ -864,8 +816,16 @@ function start() {
           const m = api.el ? api.el.meta : null;
           if (!m) return false;
           if (!m.mods || typeof m.mods !== 'object') m.mods = {};
-          if (m.mods[key] === val) return false;
-          m.mods[key] = val;
+          researchRawMods[key] = val;
+          let v = val;
+          if (cards) {
+            try {
+              const cb = cards.bonuses();
+              if (cb && cb.mods && key !== 'coreRoom' && typeof cb.mods[key] === 'number' && cb.mods[key] > 0) v = Math.round(v * cb.mods[key] * 1e6) / 1e6;
+            } catch (e) { /* 船员修正失败不阻断研究 */ }
+          }
+          if (m.mods[key] === v) return false;
+          m.mods[key] = v;
           if (typeof api.Tu === 'function') { try { api.Tu(); } catch (e) { recordError('research.Tu', e); } }
           return true;
         },
@@ -873,6 +833,22 @@ function start() {
       });
       research.applyModifiers();
       research.tick();
+      // D14：旧档 meta.reliability.level（独立面板时代）迁移到研究等级
+      try {
+        if (reliability && research) {
+          const oldLv = (reliability.state() && reliability.state().level) | 0;
+          if (oldLv > 0 && research.levelOf('reliability') < oldLv) {
+            const meta = api.el && api.el.meta;
+            if (meta) {
+              if (!meta.flags || typeof meta.flags !== 'object') meta.flags = {};
+              if (!meta.flags.lab || typeof meta.flags.lab !== 'object') meta.flags.lab = {};
+              if (!meta.flags.lab.levels || typeof meta.flags.lab.levels !== 'object') meta.flags.lab.levels = {};
+              meta.flags.lab.levels.reliability = Math.min(10, oldLv);
+              research.applyModifiers();
+            }
+          }
+        }
+      } catch (e) { recordError('reliability.migrate', e); }
       syncRocketLab(); // D8：flags.lab → scr.lab 首次同步（rocketTech.current()/height()/unlocked() 随即生效）
       OH.research = research; // 诊断/测试接缝（GameGlobal.__starharbor / venue-run 校验研发与修正器用）
       diag.services = diag.services || {};
@@ -880,6 +856,43 @@ function start() {
     } catch (e) {
       recordError('research', e);
       research = null;
+    }
+    try {
+      cards = cardsMod.create({
+        getMeta: function () { return api.el.meta; },
+        now: origNow,
+        spendGems: function (n) {
+          const m = api.el ? api.el.meta : null;
+          if (!m) return false;
+          const g = Math.max(0, Math.floor(+m.gems || 0));
+          const need = Math.max(0, Math.ceil(+n || 0));
+          if (!(g >= need)) return false;
+          m.gems = g - need;
+          return true;
+        },
+        apply: function (b) {
+          const m = api.el ? api.el.meta : null;
+          if (!m) return;
+          if (!m.mods || typeof m.mods !== 'object') m.mods = {};
+          if (research) { try { research.applyModifiers(); } catch (e) { recordError('cards.research', e); } }
+          if (b && b.mods) {
+            for (const k in b.mods) {
+              if (!Object.prototype.hasOwnProperty.call(b.mods, k)) continue;
+              if (k !== 'coreRoom' && (k in researchRawMods)) continue;
+              if (typeof b.mods[k] === 'number') m.mods[k] = b.mods[k];
+            }
+          }
+          if (typeof api.Tu === 'function') { try { api.Tu(); } catch (e) { recordError('cards.Tu', e); } }
+        },
+        onChange: function () { cardsDirty = true; try { if (cards) cards.apply(); } catch (e) { recordError('cards.apply', e); } }
+      });
+      OH.cards = cards; // D14：本地抽卡引擎（诊断/测试接缝）
+      try { cards.apply(); } catch (e) { recordError('cards.apply', e); }
+      diag.services = diag.services || {};
+      diag.services.cards = cards.status();
+    } catch (e) {
+      recordError('cards', e);
+      cards = null;
     }
     persistSave('boot');
     diag.stage = 'pixi';
@@ -898,25 +911,14 @@ function start() {
         pixelRatio: info.pixelRatio,
         createCanvas: function (cw, ch) { return OH.createCanvas(cw, ch); },
         reliability: reliability,
-        orbit: orbit,
-        onOrbit: function (res) {
-          if (res && (res.kind === 'orbitSkip' || res.kind === 'orbitDouble' || (res.kind === 'orbitCell' && res.linked))) orbitDirty = true;
-          diag.ui.orbitOps = (diag.ui.orbitOps | 0) + 1;
-          diag.ui.lastOrbit = res ? { kind: res.kind, ok: !!res.ok, reason: res.reason || null, id: res.id != null ? res.id : null } : null;
+        cards: cards,
+        onCards: function (res) {
+          diag.ui.cardsOps = (diag.ui.cardsOps | 0) + 1;
+          diag.ui.lastCards = res ? { kind: res.kind, ok: !!res.ok, reason: res.reason || null, pack: res.pack || null, id: res.id != null ? res.id : null } : null;
         },
-        orbitAd: function () {
+        cardsAd: function (placement) {
           if (!adsSvc || typeof adsSvc.showRewarded !== 'function') return Promise.resolve({ rewarded: false, reason: 'no-service', status: 'unavailable' });
-          return adsSvc.showRewarded('orbit_cal_double');
-        },
-        atrium: atrium,
-        onAtrium: function (res) {
-          diag.ui.atriumOps = (diag.ui.atriumOps | 0) + 1;
-          diag.ui.lastAtrium = res ? { kind: res.kind, ok: !!res.ok, reason: res.reason || null, id: res.id != null ? res.id : null, slot: res.slot != null ? res.slot : null } : null;
-        },
-        recovery: recovery,
-        onRecovery: function (res) {
-          diag.ui.recoveryOps = (diag.ui.recoveryOps | 0) + 1;
-          diag.ui.lastRecovery = res ? { kind: res.kind, ok: !!res.ok, reason: res.reason || null, id: res.id != null ? res.id : null } : null;
+          return adsSvc.showRewarded(placement || 'cards_crew_pack');
         },
         shop: shop,
         onShop: function (res) {
@@ -973,6 +975,7 @@ function start() {
           return adsSvc.showRewarded(placement || 'research_ad');
         },
         researchRockets: rocketInfo, // D8 火箭页签（原版 OC.rocketTech：8 艘太阳系火箭列表/解锁/执飞/射程倍率）
+        rocketBlueprint: function (t) { return OH.rocketBlueprint ? OH.rocketBlueprint(t) : null; }, // D14 E 蓝图矢量几何
         onError: function (where, err) { recordError('ui:' + where, err); },
         onBuy: function (res) {
           persistSave('buy');
@@ -1033,17 +1036,9 @@ function start() {
         relDirty = false;
         persistSave('reliability');
       }
-      if (orbitDirty) {
-        orbitDirty = false;
-        persistSave('orbit');
-      }
-      if (atriumDirty) {
-        atriumDirty = false;
-        persistSave('atrium');
-      }
-      if (recoveryDirty) {
-        recoveryDirty = false;
-        persistSave('recovery');
+      if (cardsDirty) {
+        cardsDirty = false;
+        persistSave('cards');
       }
       if (shopDirty) {
         shopDirty = false;

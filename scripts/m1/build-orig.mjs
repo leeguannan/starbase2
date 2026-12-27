@@ -227,22 +227,6 @@ const PATCHES = [
     expect: 1,
   },
 
-  // ===== D2 玩法 A「星轨校准」：存档透传 meta.orbitCal（白名单字段；无字段时不写入，旧档与原数值不变） =====
-  {
-    file: 'src/game.js', id: 'D2 星轨校准：wu() 白名单透传 meta.orbitCal（缺失时不写入，旧档与原数值不变）',
-    from: 'rng:e.reliability.rng>>>0}),t}',
-    to: 'rng:e.reliability.rng>>>0}),e.orbitCal&&typeof e.orbitCal=="object"&&(t.orbitCal={v:1,points:e.orbitCal.points|0,current:e.orbitCal.current|0,solved:Array.isArray(e.orbitCal.solved)?e.orbitCal.solved.slice(0,40):[],skipped:Array.isArray(e.orbitCal.skipped)?e.orbitCal.skipped.slice(0,40):[],daily:e.orbitCal.daily&&typeof e.orbitCal.daily=="object"?{date:String(e.orbitCal.daily.date==null?"":e.orbitCal.daily.date).slice(0,10),done:!!e.orbitCal.daily.done,doubled:!!e.orbitCal.daily.doubled}:{date:"",done:false,doubled:false}}),t}',
-    expect: 1,
-  },
-
-  // ===== D2 玩法 B「星港观景台」：存档透传 meta.atrium（白名单字段；无字段时不写入，旧档与原数值不变） =====
-  {
-    file: 'src/game.js', id: 'D2 星港观景台：wu() 白名单透传 meta.atrium（缺失时不写入，旧档与原数值不变）',
-    from: 'doubled:!!e.orbitCal.daily.doubled}:{date:"",done:false,doubled:false}}),t}',
-    to: 'doubled:!!e.orbitCal.daily.doubled}:{date:"",done:false,doubled:false}}),e.atrium&&typeof e.atrium=="object"&&(t.atrium={v:1,owned:Array.isArray(e.atrium.owned)?e.atrium.owned.slice(0,40):[],placed:e.atrium.placed&&typeof e.atrium.placed=="object"?{bay:String(e.atrium.placed.bay==null?"":e.atrium.placed.bay).slice(0,24),sky:String(e.atrium.placed.sky==null?"":e.atrium.placed.sky).slice(0,24),sign:String(e.atrium.placed.sign==null?"":e.atrium.placed.sign).slice(0,24),rocket:String(e.atrium.placed.rocket==null?"":e.atrium.placed.rocket).slice(0,24),badge:String(e.atrium.placed.badge==null?"":e.atrium.placed.badge).slice(0,24)}:{}}),t}',
-    expect: 1,
-  },
-
   // ===== UI 布局修复：原版场景只渲染在 HUD 与底部面板之间的可见区域（对应原版 #sim 视口）；全屏画布仅作宿主，UI 叠加其上 =====
   // OH.viewport 由 orig-host 提供 clientWidth/clientHeight/oy：UI 层挂载后按底部面板顶边调用 OH.setViewport()，
   // zg() 重算相机/世界布局（ig.W/ig.H）并把世界容器下移到 oy（HUD 底边），底部面板区域不再压在场景上。
@@ -256,28 +240,6 @@ const PATCHES = [
     file: 'src/scene/core.js', id: 'mC() 画质切换的 renderer.resize 改用整窗尺寸 OH.winW/winH（避免缩成场景视口尺寸裁掉全屏 UI）',
     from: 'const n=Math.min(OH.dpr||1,Q.dpr),a=$("sim");try{ig.app.renderer.resize(a.clientWidth,a.clientHeight,n)}catch{}',
     to: 'const n=Math.min(OH.dpr||1,Q.dpr),a=$("sim");try{ig.app.renderer.resize(OH.winW||a.clientWidth,OH.winH||a.clientHeight,n)}catch{}',
-    expect: 1,
-  },
-
-  // ===== D4 回收场扩展：回收失败触发维修 + 维修期间暂停发起新发射 + 存档透传 meta.recovery =====
-  // OH.recMiss / OH.recPaused 由宿主（venue.js → gameplay/recovery-site.js）提供；未提供（如数值基线 bundle 环境）时恒走原逻辑。
-  // 维修只在实时 tick（tick(true) 传入统计对象 o）触发；离线/追赶（o 为 null）不触发、不改 catchP/foodPay 与随机流。
-  {
-    file: 'src/rocket/sim.js', id: 'D4 助推器回收失败钩子 OH.recMiss（仅实时 tick 且已建着陆场 built 时触发；不改 catchP/foodPay）',
-    from: ':(e.splashed++,o&&(o.foodMiss++,o.left+=l)),e.landed.push(',
-    to: ':(a.built&&o&&OH.recMiss&&OH.recMiss(n,e,a,t),e.splashed++,o&&(o.foodMiss++,o.left+=l)),e.landed.push(',
-    expect: 1,
-  },
-  {
-    file: 'src/rocket/sim.js', id: 'D4 自动发射上架（rollout）前置 OH.recPaused 判定（维修期间不发起新发射；已在空中的发射按原逻辑完成）',
-    from: ',e.ready)for(let c=0;c<f;c++){const a=d[c];if(a.pad===0&&a.roll<0&&',
-    to: ',e.ready&&!(OH.recPaused&&OH.recPaused(n,e,t)))for(let c=0;c<f;c++){const a=d[c];if(a.pad===0&&a.roll<0&&',
-    expect: 1,
-  },
-  {
-    file: 'src/game.js', id: 'D4 回收场：wu() 白名单透传 meta.recovery（缺失时不写入，旧档与原数值不变）',
-    from: 'badge:String(e.atrium.placed.badge==null?"":e.atrium.placed.badge).slice(0,24)}:{}}),t}',
-    to: 'badge:String(e.atrium.placed.badge==null?"":e.atrium.placed.badge).slice(0,24)}:{}}),e.recovery&&typeof e.recovery=="object"&&(t.recovery={v:1,site:e.recovery.site==="desert"?"desert":"sea",unlocked:Array.isArray(e.recovery.unlocked)?e.recovery.unlocked.filter((function(x){return typeof x=="string"})).slice(0,8):[],repairUntil:+e.recovery.repairUntil||0}),t}',
     expect: 1,
   },
 
@@ -297,8 +259,15 @@ const PATCHES = [
   },
   {
     file: 'src/game.js', id: 'D9 wu() 保留并归一化 meta.alt（白名单不含 alt，原版 height.js 的 wu 包裹写法）',
-    from: 'repairUntil:+e.recovery.repairUntil||0}),t}',
-    to: 'repairUntil:+e.recovery.repairUntil||0}),e.alt&&typeof e.alt=="object"&&(t.alt=typeof OCG<"u"&&OCG.alt&&typeof OCG.alt.normalizeRaw=="function"?OCG.alt.normalizeRaw(e.alt):e.alt),t}',
+    from: 'rng:e.reliability.rng>>>0}),t}',
+    to: 'rng:e.reliability.rng>>>0}),e.alt&&typeof e.alt=="object"&&(t.alt=typeof OCG<"u"&&OCG.alt&&typeof OCG.alt.normalizeRaw=="function"?OCG.alt.normalizeRaw(e.alt):e.alt),t}',
+    expect: 1,
+  },
+  // ===== D14 船员抽卡：wu() 白名单透传 meta.cards（缺失时不写入；细粒度归一化由 gameplay/cards.js 的 normalize 完成） =====
+  {
+    file: 'src/game.js', id: 'D14 wu() 白名单透传 meta.cards（rng/own/seats/pity/opened/ads/dupGems/gemsSpent；缺失时不写入）',
+    from: 'normalizeRaw(e.alt):e.alt),t}',
+    to: 'normalizeRaw(e.alt):e.alt),e.cards&&typeof e.cards=="object"&&(t.cards={v:3,rng:e.cards.rng>>>0,own:e.cards.own&&typeof e.cards.own=="object"?e.cards.own:{},seats:e.cards.seats&&typeof e.cards.seats=="object"?e.cards.seats:{},pity:e.cards.pity&&typeof e.cards.pity=="object"?e.cards.pity:{},opened:e.cards.opened&&typeof e.cards.opened=="object"?e.cards.opened:{},ads:e.cards.ads&&typeof e.cards.ads=="object"?e.cards.ads:{},dupGems:+e.cards.dupGems||0,gemsSpent:+e.cards.gemsSpent||0}),t}',
     expect: 1,
   },
   {
@@ -317,6 +286,19 @@ const PATCHES = [
     file: 'src/scene/launch.js', id: 'D10 ea() 命中回调：$b→OH.ovHit（未加载 cards.js；return 透传结果，f._k/_u 记录 key/unit 供 hitList）',
     from: 'a=(d,x)=>()=>{try{$b(d,x)}catch(el){console.error(el)}}',
     to: 'a=(d,x)=>{const f=()=>{try{return OH.ovHit?OH.ovHit(d,x):0}catch(el){console.error(el)}};f._k=d;f._u=x;return f}', expect: 1,
+  },
+  // ===== D14 E 舰体外观（纯视觉；数值/公式/存档/判定零改动）：拉大 kestrel/heron 轮廓与涂装差异 =====
+  {
+    file: 'src/scene/launch.js', id: 'D14 舰体外观：kestrel 加宽（hw 6.8）+ 双级分隔环（bands:2）+ 双金色条纹（stripes .32/.58）',
+    from: 'Jt=(t,o,n,e)=>({hw:5.5,inter:"band",nose:yt[t-1],eng:xt[n-1],bfin:Ft[o-1],edge:o>=3?Ft[o-1][1]:0,sfin:vt[Math.min(4,o)],canard:o>=5?qt[4]:null,stripes:[.45],tiles:gt[e-1]})',
+    to: 'Jt=(t,o,n,e)=>({hw:6.8,inter:"band",bands:2,nose:yt[t-1],eng:xt[n-1],bfin:Ft[o-1],edge:o>=3?Ft[o-1][1]:0,sfin:vt[Math.min(4,o)],canard:o>=5?qt[4]:null,stripes:[.32,.58],tiles:gt[e-1]})',
+    expect: 1,
+  },
+  {
+    file: 'src/scene/launch.js', id: 'D14 舰体外观：heron 加宽（hw 7.2）+ 双环（bands:2）+ 更显眼的青色外挂带与尾翼',
+    from: 'Qt=(t,o,n,e,a)=>({hw:5.5,inter:"band",nose:yt[t-1],eng:xt[n-1],straps:{w:5,h:48,cone:9,c:a,fin:o>=2?[2.5+o*.6,10+o*2]:null,bells:n>=5?2:1},edge:o>=3?22:0,sfin:o>=4?vt[o-1]:null,canard:o>=5?qt[4]:null,tiles:gt[e-1]})',
+    to: 'Qt=(t,o,n,e,a)=>({hw:7.2,inter:"band",bands:2,nose:yt[t-1],eng:xt[n-1],straps:{w:6.4,h:48,cone:10,c:a,fin:o>=2?[2.9+o*.7,11+o*2.4]:null,bells:n>=5?2:1},edge:o>=3?24:0,sfin:o>=4?vt[o-1]:null,canard:o>=5?qt[4]:null,tiles:gt[e-1]})',
+    expect: 1,
   },
   // ===== D11 音效与反馈：jobFx 完成时通知 venue（原版 ui/jobs.js 未随包加载，仅 preamble 空桩） =====
   {

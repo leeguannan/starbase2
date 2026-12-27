@@ -21,6 +21,10 @@ const BASE_CLOCK_MS = 1766000000000;
 const NS = 20;
 const ticks = (sec) => Math.round(sec * NS);
 const require = createRequire(import.meta.url);
+if (!fs.existsSync(MOD_PATH) || !fs.existsSync(ORBIT_PATH)) {
+  console.log('RETIRED (D14): 星港观景台（atrium.js）与星轨校准（orbit-puzzle.js）已在 D14 中移除，本脚本退役（不参与通过/失败判定）。');
+  process.exit(0);
+}
 const mod = require(MOD_PATH);
 const orbitMod = require(ORBIT_PATH);
 

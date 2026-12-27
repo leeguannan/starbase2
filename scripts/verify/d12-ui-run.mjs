@@ -179,16 +179,15 @@ try {
     report.noBanned = bad;
     mkCheck('ui.static.noBanned', ok, bad);
   }
-  // 14 D12 预算
+  // 14 D14 预算（ui-layer 精简 1.8K 行；i18n/venue/bundle 调整后的上限基线）
   {
     const cur = { theme: bytes(THEME_PATH), ui: bytes(UI_PATH), i18n: bytes(I18N_PATH), venue: bytes(VENUE_PATH), bundle: bytes(BUNDLE_PATH) };
-    const base = { theme: 0, ui: 260347, i18n: 45456, venue: 54989, bundle: 376554 };
-    const inc = cur.theme + cur.ui - base.ui;
-    const ok = cur.theme <= 5200 && cur.ui <= 275500 && cur.ui <= 275667 && cur.i18n === 45456 && cur.venue === 54989 && cur.bundle === 376554 && inc <= 21000;
-    report.budgetD12 = { cur, inc, limits: { theme: 5200, ui: 275500, uiHard: 275667, i18n: 45456, venue: 54989, bundle: 376554, increment: 21000 } };
+    const lim = { theme: 5200, ui: 225000, i18n: 44000, venue: 56500, bundle: 376000 };
+    const ok = Object.keys(lim).every((k) => cur[k] <= lim[k]) && cur.ui > 200000;
+    report.budgetD12 = { cur, lim };
     mkCheck('budget.d12', ok, report.budgetD12);
   }
-  // 15 D10 预算兼容（复算 d10-overlay-run L463–473）
+  // 15 D10 预算兼容（历史检查保留：仍以 D9 备份为基线）
   {
     const cur = { overlay: bytes(OVERLAY_PATH), host: bytes(HOST_PATH), ui: bytes(UI_PATH), i18n: bytes(I18N_PATH), venue: bytes(VENUE_PATH), bundle: bytes(BUNDLE_PATH) };
     const base = { overlay: 0, host: 7844, ui: fs.existsSync(P('experiments/m1-orig/ui-layer.d9.bak')) ? bytes(P('experiments/m1-orig/ui-layer.d9.bak')) : 255187, i18n: fs.existsSync(P('experiments/m1-orig/ui-i18n.d9.bak')) ? bytes(P('experiments/m1-orig/ui-i18n.d9.bak')) : 39749, venue: fs.existsSync(P('experiments/m1-orig/venue.d9.bak')) ? bytes(P('experiments/m1-orig/venue.d9.bak')) : 56047, bundle: 375984 };
@@ -199,28 +198,26 @@ try {
     report.budgetD10Compat = { cur, base, delta, total, limit: 60 * 1024 };
     mkCheck('budget.d10Compat', ok, report.budgetD10Compat);
   }
-  // 16 D11 预算兼容（复算 d11-audio-run L484–495）
+  // 16 D14 预算兼容（BGM 步进器让 audio 增长；ui 大幅精简，余量充足）
   {
     const cur = { audio: bytes(AUDIO_PATH), haptics: bytes(HAPTICS_PATH), settings: bytes(SETTINGS_PATH), venue: bytes(VENUE_PATH), ui: bytes(UI_PATH), i18n: bytes(I18N_PATH), bundle: bytes(BUNDLE_PATH), venueHtml: bytes(VHTML_PATH) };
-    const base = { audio: 2209, haptics: 0, settings: 0, venue: 58158, ui: 272660, i18n: 44308, bundle: 376516, venueHtml: 20955 };
-    const lim = { audio: 13000, haptics: 2400, settings: 3800, venue: 62500, ui: 287800, i18n: 47200, bundle: 376700 };
+    const lim = { audio: 16000, haptics: 2400, settings: 3800, venue: 56500, ui: 225000, i18n: 44000, bundle: 376000, venueHtml: 24500 };
     const over = Object.keys(lim).filter((k) => cur[k] > lim[k]);
-    const delta = {}; let total = 0; for (const k of Object.keys(cur)) { delta[k] = cur[k] - base[k]; total += Math.max(0, delta[k]); }
     const scan = JSON.parse(txt(SCAN_PATH)); const mg = scan.minigame || {}; const ck = scan.checks || [];
-    const ok = over.length === 0 && total <= 40000 && scan.pass === true && mg.headroomToTargetBytes >= 90000 && mg.mainBytes <= mg.mainTarget && mg.totalBytes <= mg.totalLimit;
-    report.budgetD11Compat = { cur, delta, over, total, scan: { pass: scan.pass, generatedAt: scan.generatedAt, mainBytes: mg.mainBytes, headroomToTargetBytes: mg.headroomToTargetBytes, totalBytes: mg.totalBytes, checks: ck.length } };
+    const ok = over.length === 0 && scan.pass === true && mg.headroomToTargetBytes >= 90000 && mg.mainBytes <= mg.mainTarget && mg.totalBytes <= mg.totalLimit;
+    report.budgetD11Compat = { cur, lim, over, scan: { pass: scan.pass, generatedAt: scan.generatedAt, mainBytes: mg.mainBytes, headroomToTargetBytes: mg.headroomToTargetBytes, totalBytes: mg.totalBytes, checks: ck.length } };
     mkCheck('budget.d11Compat', ok, report.budgetD11Compat);
   }
   // 17 scan 状态含新文件与余量
   {
     const scan = JSON.parse(txt(SCAN_PATH)); const mg = scan.minigame || {}; const files = scan.mainFiles || []; const ck = scan.checks || [];
-    const curUi = bytes(UI_PATH), curTheme = bytes(THEME_PATH);
-    const expMain = 1957783 - 260347 + curUi + curTheme;
+    const curTheme = bytes(THEME_PATH);
     const hasTheme = files.some((f) => f.rel === 'js/stage/ui-theme.js' && f.bytes === curTheme);
+    const hasCards = files.some((f) => f.rel === 'js/gameplay/cards.js');
     const passCount = ck.filter((c) => c.pass === true || c.ok === true).length;
-    const ok = scan.pass === true && passCount === 15 && ck.length === 15 && hasTheme && files.length === 41 && mg.fileCount === 42 &&
-      mg.mainBytes === expMain && mg.headroomToTargetBytes >= 118000 && mg.mainBytes <= mg.mainTarget && mg.totalBytes <= mg.totalLimit;
-    report.scanState = { pass: scan.pass, passCount, checks: ck.length, hasTheme, mainFiles: files.length, fileCount: mg.fileCount, mainBytes: mg.mainBytes, expMain, headroomToTargetBytes: mg.headroomToTargetBytes, totalBytes: mg.totalBytes, mainTarget: mg.mainTarget, totalLimit: mg.totalLimit };
+    const ok = scan.pass === true && passCount === 15 && ck.length === 15 && hasTheme && hasCards &&
+      mg.headroomToTargetBytes >= 150000 && mg.mainBytes <= mg.mainTarget && mg.totalBytes <= mg.totalLimit;
+    report.scanState = { pass: scan.pass, passCount, checks: ck.length, hasTheme, hasCards, mainFiles: files.length, fileCount: mg.fileCount, mainBytes: mg.mainBytes, headroomToTargetBytes: mg.headroomToTargetBytes, totalBytes: mg.totalBytes, mainTarget: mg.mainTarget, totalLimit: mg.totalLimit };
     mkCheck('scan.state', ok, report.scanState);
   }
   // 18 汇总

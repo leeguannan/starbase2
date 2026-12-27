@@ -365,7 +365,7 @@ try {
       innerHTML: countOcc(s, 'innerHTML'), querySelector: countOcc(s, 'querySelector'), b2: 0, eaOld: countOcc(s, 'T.textContent=b'),
     };
     const ok = cnt.ovHtml === 1 && cnt.ovHtmlAll === 1 && cnt.ovHitCall === 1 && cnt.ovHitAll === 2 && cnt.oldB === 0 && cnt.hC === 1 && cnt.tj === 1 && cnt.ej === 1 && cnt.oj === 1 &&
-      cnt.innerHTML === 0 && cnt.querySelector === 0 && rep.patches.length === 66 && rep.residualOk === true && buf.length > 375984 && buf.length - 375984 <= 1024;
+      cnt.innerHTML === 0 && cnt.querySelector === 0 && rep.patches.length === 64 && rep.residualOk === true && buf.length >= 375617 && buf.length - 375617 <= 1024; // D14：补丁集精简到 64 个，主包字节基线 375617
     report.bundleStatic = { bytes: buf.length, sha16: sha16(buf), patches: rep.patches.length, residualOk: rep.residualOk, cnt };
     mkCheck('bundle.static', ok, report.bundleStatic);
   }

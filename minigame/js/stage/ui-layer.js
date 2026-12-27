@@ -60,7 +60,7 @@ const ORBIT_MSG_SEC = 3; // 面板内双倍广告结果短提示停留秒数
 const RES_SKIP_ARM_SEC = 4;
 const RES_SKIP_DEBOUNCE_SEC = 0.18;
 const RES_MSG_SEC = 3;
-const RES_TAB_ORDER = ['rocket', 'general', 'ingress', 'compute', 'thermal'];
+const RES_TAB_ORDER = ['rocket', 'general', 'ingress', 'compute', 'thermal', 'reliability'];
 const RES_PART_ORDER = ['nose', 'fins', 'shield', 'engines'];
 function uiFont(px, weight) {
   return theme.font(px, weight);
@@ -73,13 +73,10 @@ function createLayer(opts) {
   const reliability = opts.reliability || null;
   const onTechBuy = typeof opts.onTechBuy === 'function' ? opts.onTechBuy : null;
   const onViewport = typeof opts.onViewport === 'function' ? opts.onViewport : null;
-  const orbit = opts.orbit || null; // D2 星轨校准玩法服务（gameplay/orbit-puzzle.js create()）
-  const onOrbit = typeof opts.onOrbit === 'function' ? opts.onOrbit : null; // 玩法内状态变化 → venue 落盘（传递探针）
-  const orbitAd = typeof opts.orbitAd === 'function' ? opts.orbitAd : null; // 看激励视频（orbit_cal_double）→ Promise
-  const atrium = opts.atrium || null; // D2-B 星港观景台服务（gameplay/atrium.js create()）
-  const onAtrium = typeof opts.onAtrium === 'function' ? opts.onAtrium : null; // 观景台购买/摆放/清空 → venue 诊断（落盘由 atrium.onChange → atriumDirty 负责）
-  const recovery = opts.recovery || null; // D4 回收场扩展服务（gameplay/recovery-site.js create()）
-  const onRecovery = typeof opts.onRecovery === 'function' ? opts.onRecovery : null; // 回收场解锁/切换 → venue 诊断（落盘由 recovery.onChange → recoveryDirty 负责）
+  const cards = opts.cards || null; // D14 本地抽卡服务（gameplay/cards.js create()）
+  const onCards = typeof opts.onCards === 'function' ? opts.onCards : null;
+  const rocketBlueprint = typeof opts.rocketBlueprint === 'function' ? opts.rocketBlueprint : null;
+  const cardsAd = typeof opts.cardsAd === 'function' ? opts.cardsAd : null; // 看激励视频（cards_crew_pack）→ Promise
   const shop = opts.shop || null; // D6 商店 / 广告激励中心服务（gameplay/shop.js create()）
   const onShop = typeof opts.onShop === 'function' ? opts.onShop : null; // 商店领取/看视频发奖 → venue 诊断（落盘由 shop.onChange → shopDirty 负责）
   const shopAd = typeof opts.shopAd === 'function' ? opts.shopAd : null; // 看激励视频（shop_gems_ad / shop_cash_ad / income_boost）→ Promise
@@ -139,20 +136,16 @@ function createLayer(opts) {
   let qaDraws = null, qaOverflow = null, qaClip = null, qaOverflowCount = 0, qaClipCount = 0;
   let qaLast = { draws: 0, overflowCount: 0, clipCount: 0, overflow: [], clip: [] };
   try { lastFailSeen = reliability ? (reliability.snapshot().lastFailSeq | 0) : 0; } catch (e) { lastFailSeen = 0; }
-  let orbitHint = null;      // { x, y }
-  let orbitAdBusy = false;
-  let orbitAdMsg = null;     // { text, remain }
-  let orbitAdLast = null;    // { rewarded, reason, adStatus, ok } 最近一次双倍广告结果（诊断）
-  let orbitEntryRect = null; // 「星轨」入口按钮命中矩形（仅主面板信息行绘制时非空）
-  let atriumEntryRect = null; // 「观景台」入口按钮命中矩形（仅主面板信息行绘制时非空）
-  let atriumSlot = 'bay';
-  let atriumMsg = null;      // { text, remain }
-  let recoveryEntryRect = null; // 「回收场」入口按钮命中矩形（仅主面板信息行绘制时非空）
-  let recoveryMsg = null;       // { text, remain }
-  let recNotice = null;         // { kind:'repair'|'done', text, remain }
-  let recPausedSeen = false;
   let shopBusy = false;
   let shopMsg = null;           // { text, remain }
+  // —— D14 船员抽卡（商店内页签：补给 / 抽包 / 船员 / 现金包）——
+  let shopTab = 'supply';
+  let crewPage = 0;
+  let crewMsg = null;           // { text, remain }
+  let crewBusy = false;         // 激励视频加载中
+  let crewReveal = null;        // 最近一次抽卡结果
+  let crewLastAd = null;        // 最近一次广告抽结果
+  const CREW_RARITY_COLOR = { common: COLORS.ink2, rare: COLORS.blue, epic: COLORS.violet, legendary: COLORS.tok };
   let labTab = 'general';
   let resSelSlot = null;
   let resSkipArm = null;        // { slot, at, until }
@@ -169,11 +162,8 @@ function createLayer(opts) {
     techBuys: [],
     lastTap: null,
     lastSwipe: null,
-    orbitOps: [],
-    orbitDoubles: 0,
-    atriumOps: [],
-    recoveryOps: [],
     shopOps: [],
+    cardsOps: [],
     researchOps: [],
     sceneOps: [],
     settingsOps: [],
@@ -758,57 +748,6 @@ function createLayer(opts) {
     if (!reliability) return null;
     try { return reliability.snapshot(); } catch (e) { noteError('rel.snapshot', e); return null; }
   }
-  function labModel() {
-    const s = relSnapshot();
-    if (!s) return null;
-    const T = relMod.TRACK;
-    const feePct = relMod.percentText(T.feeFraction);
-    const stepPct = relMod.percentText(T.step);
-    const minPct = relMod.percentText(T.minRate);
-    const max = s.cost == null;
-    const costText = max ? null : money.formatMoney(s.cost);
-    let priceText = '已满级';
-    if (!max) priceText = s.can ? ('研发 ' + costText) : ('现金不足 · 研发 ' + costText);
-    return {
-      panel: panel,
-      title: i18n.REL.TITLE,
-      node: {
-        id: 'reliability',
-        name: i18n.REL.NAME,
-        level: s.level,
-        maxLevel: s.maxLevel,
-        lvText: 'LV ' + s.level + ' / ' + s.maxLevel,
-        lvp: clamp(s.level / Math.max(1, s.maxLevel), 0, 1),
-        rateText: s.rateText,
-        nextRateText: s.nextRateText,
-        rateLine: i18n.REL.rateLine(s.rateText, s.nextRateText),
-        desc: i18n.REL.desc(feePct, stepPct, minPct),
-        protectLeft: s.protectLeft,
-        protectText: i18n.REL.protectText(s.protectLeft),
-        cost: s.cost,
-        costText: costText,
-        priceText: priceText,
-        can: !!s.can,
-        max: max
-      },
-      stats: {
-        title: i18n.REL.STATS_TITLE,
-        wins: s.wins,
-        fails: s.fails,
-        feesText: money.formatMoney(s.fees),
-        rows: [
-          { label: i18n.REL.ROW_WINS, value: String(s.wins) },
-          { label: i18n.REL.ROW_FAILS, value: String(s.fails) },
-          { label: i18n.REL.ROW_FEES, value: money.formatMoney(s.fees) }
-        ]
-      },
-      notes: [
-        i18n.REL.noteOnlineOnly(),
-        i18n.REL.noteAssets(),
-        i18n.REL.noteTip()
-      ]
-    };
-  }
   function relStrip() {
     const s = relSnapshot();
     if (!s) return null;
@@ -907,20 +846,14 @@ function createLayer(opts) {
     }
     return out;
   }
-  function resTabIdsWithRel(snap) {
-    const ids = resTabIds(snap);
-    if (reliability) ids.push('reliability');
-    return ids;
-  }
   function resEffectiveTab(snap) {
     const ids = resTabIds(snap);
-    if (labTab === 'reliability') return reliability ? 'reliability' : (ids.length ? ids[0] : 'reliability');
     if (snap && ids.length) return ids.indexOf(labTab) >= 0 ? labTab : ids[0];
-    return reliability ? 'reliability' : 'general';
+    return 'general';
   }
   function resTabsModel(snap, activeId) {
     const R = i18n.RESEARCH;
-    const ids = resTabIdsWithRel(snap);
+    const ids = resTabIds(snap);
     const out = [];
     for (let i = 0; i < ids.length; i++) {
       const id = ids[i];
@@ -1195,6 +1128,14 @@ function createLayer(opts) {
         const nextTxt = it.nextEffectPct == null ? null : pctTextR(it.nextEffectPct);
         lvText = maxed ? R.ROCKET_MK_MAX(mk, mkMax) : R.ROCKET_MK_ARROW(mk, Math.min(mkMax, mk + 1));
         effectText = (maxed || nextTxt == null) ? R.ROCKET_EFFECT_MAX(curTxt) : R.ROCKET_EFFECT(curTxt, nextTxt);
+      } else if (id === 'reliability') {
+        // D14：可靠性工程并入槽位研究引擎；行内以「发射失效率 8% → 7.4%」呈现（数值来自可靠性服务快照）
+        lvText = R.LV(lv, mx);
+        let rs = null;
+        try { rs = reliability && reliability.snapshot ? reliability.snapshot() : null; } catch (e) { rs = null; }
+        const curTxt = rs && rs.rateText ? rs.rateText : pctText(8 + it.effectPct);
+        const nextTxt = (rs && rs.nextRateText) ? rs.nextRateText : (it.nextEffectPct == null ? null : pctText(8 + it.nextEffectPct));
+        effectText = (maxed || nextTxt == null) ? R.EFFECT_MAX(stat, curTxt) : R.EFFECT(stat, curTxt, nextTxt);
       } else {
         const curTxt = pctText(it.effectPct);
         const nextTxt = it.nextEffectPct == null ? null : pctText(it.nextEffectPct);
@@ -1295,350 +1236,6 @@ function createLayer(opts) {
       confirm: confirmM,
       armed: armedOn,
       rect: null, backRect: null, gemsRect: null
-    };
-  }
-  function orbitSnap() {
-    if (!orbit) return null;
-    try { return { status: orbit.status(), state: orbit.state() }; } catch (e) { noteError('orbit.snap', e); return null; }
-  }
-  function requestOrbitDouble() {
-    if (!orbit) return { ok: false, reason: 'no-service' };
-    if (orbitAdBusy) return { ok: false, reason: 'busy' };
-    let st = null;
-    try { st = orbit.status(); } catch (e) { st = null; }
-    if (!st || !st.daily || !st.daily.done) return { ok: false, reason: 'not_done' };
-    if (st.daily.doubled) return { ok: false, reason: 'already' };
-    if (!orbitAd) {
-      orbitAdMsg = { text: i18n.ORBIT.AD_UNAVAILABLE, remain: ORBIT_MSG_SEC };
-      return { ok: false, reason: 'no-ad' };
-    }
-    orbitAdBusy = true;
-    orbitAdMsg = null;
-    dirty = true;
-    let p = null;
-    try { p = orbitAd(); } catch (e) { orbitAdBusy = false; noteError('orbit.ad', e); return { ok: false, reason: 'error' }; }
-    Promise.resolve(p).then(function (r) {
-      orbitAdBusy = false;
-      let res = null;
-      if (r && r.rewarded) {
-        try { res = orbit.doubleDaily(); } catch (e) { noteError('orbit.double', e); res = { ok: false, reason: 'error' }; }
-        if (res && res.ok) {
-          stats.orbitDoubles++;
-          orbitAdMsg = { text: i18n.ORBIT.DOUBLE_OK(res.extra | 0), remain: ORBIT_MSG_SEC };
-          if (onOrbit) { try { onOrbit({ kind: 'orbitDouble', ok: true, extra: res.extra, points: res.points }); } catch (e) { noteError('onOrbit', e); } }
-        } else {
-          orbitAdMsg = { text: i18n.ORBIT.DOUBLE_FAIL((res && res.reason) || 'error'), remain: ORBIT_MSG_SEC };
-        }
-      } else {
-        orbitAdMsg = { text: i18n.ORBIT.AD_SKIPPED, remain: ORBIT_MSG_SEC };
-      }
-      orbitAdLast = {
-        rewarded: !!(r && r.rewarded), reason: (r && r.reason) || null, adStatus: (r && r.status) || null,
-        ok: !!(res && res.ok), extra: res && res.ok ? (res.extra | 0) : 0, points: res && res.ok ? (res.points | 0) : null
-      };
-      stats.orbitOps.push({ kind: 'orbitDouble', ok: !!(res && res.ok), reason: orbitAdLast.reason, phase: 'ad' });
-      if (stats.orbitOps.length > 30) stats.orbitOps.shift();
-      dirty = true;
-      try { draw(true); } catch (e) { noteError('draw.orbitAd', e); }
-    }, function (e) {
-      orbitAdBusy = false;
-      orbitAdMsg = { text: i18n.ORBIT.AD_SKIPPED, remain: ORBIT_MSG_SEC };
-      orbitAdLast = { rewarded: false, reason: 'rejected', adStatus: null, ok: false, extra: 0, points: null };
-      dirty = true;
-      noteError('orbit.adReject', e);
-      try { draw(true); } catch (e2) { noteError('draw.orbitAd', e2); }
-    });
-    return { ok: true, pending: true };
-  }
-  function orbitModel() {
-    const sn = orbitSnap();
-    if (!sn) return null;
-    const s = sn.status || {};
-    const st = sn.state || {};
-    const d = s.daily || {};
-    const R = s.reward || {};
-    const cur = s.current | 0;
-    const total = s.total | 0;
-    const solvedList = s.solved || [];
-    const skippedList = s.skipped || [];
-    const dailyFirst = R.dailyFirst | 0;
-    const dailyExtra = R.dailyDoubleExtra | 0;
-    const levels = [];
-    for (let i = 0; i < total; i++) {
-      const solved = solvedList.indexOf(i) >= 0;
-      const skipped = !solved && skippedList.indexOf(i) >= 0;
-      const locked = i > cur;
-      levels.push({
-        index: i, label: String(i + 1),
-        status: solved ? 'solved' : (locked ? 'locked' : (skipped ? 'skipped' : 'open')),
-        current: i === cur, solved: solved, skipped: skipped, locked: locked,
-        rect: null
-      });
-    }
-    const dailyDone = !!d.done;
-    const dailyDoubled = dailyDone && !!d.doubled;
-    const dailyCanDouble = dailyDone && !dailyDoubled;
-    const dailyDesc = dailyDoubled ? i18n.ORBIT.DAILY_DOUBLED(dailyFirst, dailyExtra)
-      : (dailyDone ? i18n.ORBIT.DAILY_DONE(dailyFirst) : i18n.ORBIT.DAILY_DESC(dailyFirst));
-    let dailyBtn = i18n.ORBIT.DAILY_START;
-    let dailyBtnKind = 'orbitDailyStart';
-    if (dailyDone) {
-      if (dailyCanDouble) { dailyBtn = i18n.ORBIT.DAILY_DOUBLE(dailyExtra); dailyBtnKind = 'orbitDouble'; }
-      else { dailyBtn = i18n.ORBIT.DAILY_DOUBLED_BTN; dailyBtnKind = 'none'; }
-    }
-    const model = {
-      title: i18n.ORBIT.TITLE,
-      points: s.points | 0,
-      pointsText: String(s.points | 0),
-      view: (st && st.active) ? 'play' : 'select',
-      dailyPending: !dailyDone,
-      daily: {
-        key: d.date || s.todayKey || '',
-        done: dailyDone, doubled: dailyDoubled, canDouble: dailyCanDouble,
-        reward: dailyFirst, extra: dailyExtra,
-        title: i18n.ORBIT.DAILY_TITLE, desc: dailyDesc, btn: dailyBtn, btnKind: dailyBtnKind
-      },
-      levelsTitle: i18n.ORBIT.LEVELS_TITLE,
-      levelsProgress: i18n.ORBIT.LEVELS_PROGRESS(s.solvedCount | 0, total),
-      levels: levels,
-      hint: orbitHint ? { x: orbitHint.x, y: orbitHint.y, text: i18n.ORBIT.HINT_LINE(orbitHint.x, orbitHint.y) } : null,
-      adBusy: orbitAdBusy,
-      adMsg: orbitAdMsg ? orbitAdMsg.text : '',
-      status: {
-        points: s.points | 0, current: cur, solvedCount: s.solvedCount | 0, total: total,
-        solved: solvedList.slice(), skipped: skippedList.slice(),
-        daily: { key: d.date || '', done: dailyDone, doubled: dailyDoubled, canDouble: dailyCanDouble }
-      },
-      play: null,
-      rect: null, backRect: null, listRect: null, closeRect: null, dailyBtnRect: null,
-      levelsRects: null, boardRect: null, cellRects: null, ctrlRect: null, ctrlRects: null, resultRects: null
-    };
-    if (!st || !st.active) return model;
-    const linked = !!st.linked;
-    const isDaily = st.mode === 'daily';
-    const idx = st.index | 0;
-    const canNext = !isDaily && (idx + 1) <= cur && (idx + 1) < total;
-    const controls = [];
-    const resultButtons = [];
-    let resultText = '';
-    if (!linked) {
-      controls.push({ id: 'orbitReset', label: i18n.ORBIT.BTN_RESET, on: true, rect: null });
-      controls.push({ id: 'orbitUndo', label: i18n.ORBIT.BTN_UNDO, on: !!st.canUndo, rect: null });
-      controls.push({ id: 'orbitHint', label: i18n.ORBIT.BTN_HINT, on: true, rect: null });
-      if (!isDaily) controls.push({ id: 'orbitSkip', label: i18n.ORBIT.BTN_SKIP, on: true, rect: null });
-    } else if (isDaily) {
-      resultText = i18n.ORBIT.RESULT_DAILY(st.rewarded | 0);
-      if (dailyDoubled) resultText += ' · ' + i18n.ORBIT.DOUBLED_TAG(dailyExtra);
-      if (dailyCanDouble) resultButtons.push({ id: 'orbitDouble', label: orbitAdBusy ? i18n.ORBIT.AD_BUSY : i18n.ORBIT.DAILY_DOUBLE(dailyExtra), on: !orbitAdBusy, rect: null });
-      resultButtons.push({ id: 'orbitList', label: i18n.ORBIT.LIST_BTN, on: true, rect: null });
-    } else {
-      resultText = i18n.ORBIT.RESULT_LEVEL(st.rewarded | 0);
-      if (canNext) resultButtons.push({ id: 'orbitNext', label: i18n.ORBIT.BTN_NEXT, on: true, rect: null });
-      resultButtons.push({ id: 'orbitList', label: i18n.ORBIT.LIST_BTN, on: true, rect: null });
-    }
-    const statusLeft = (!linked && orbitHint) ? i18n.ORBIT.HINT_LINE(orbitHint.x, orbitHint.y)
-      : (isDaily ? i18n.ORBIT.STATUS_MOVES_DAILY(st.moves | 0) : i18n.ORBIT.STATUS_MOVES(st.moves | 0, st.par | 0));
-    model.play = {
-      mode: st.mode, index: idx, dateKey: st.dateKey || '',
-      titleText: isDaily ? i18n.ORBIT.DAILY_PLAY_TITLE(st.dateKey || '') : i18n.ORBIT.LEVEL_TITLE(idx + 1),
-      w: st.w | 0, h: st.h | 0, ex: st.ex | 0, ey: st.ey | 0, ed: st.ed | 0, rx: st.rx | 0, ry: st.ry | 0,
-      cells: st.cells || [], rots: st.rots || [], beam: st.beam || [],
-      linked: linked, reason: st.reason || null,
-      moves: st.moves | 0, par: st.par | 0, canUndo: !!st.canUndo,
-      solved: !!st.solved, rewarded: st.rewarded | 0,
-      statusLeft: statusLeft,
-      statusRight: linked ? i18n.ORBIT.LINKED : i18n.ORBIT.UNLINKED,
-      controls: controls, resultText: resultText, resultButtons: resultButtons
-    };
-    return model;
-  }
-  function atriumSnap() {
-    if (!atrium) return null;
-    try { return { status: atrium.status(), state: atrium.state() }; } catch (e) { noteError('atrium.snap', e); return null; }
-  }
-  function atriumSetMsg(text) {
-    atriumMsg = text ? { text: String(text), remain: ORBIT_MSG_SEC } : null;
-  }
-  function atriumModel() {
-    const sn = atriumSnap();
-    if (!sn) return null;
-    const s = sn.status || {};
-    const slots = s.slots || [];
-    const items = s.items || [];
-    const themes = s.themes || [];
-    let slot = null;
-    for (let i = 0; i < slots.length; i++) if (slots[i].id === atriumSlot) slot = slots[i];
-    if (!slot && slots.length) { slot = slots[0]; atriumSlot = slot.id; }
-    const slotId = slot ? slot.id : '';
-    const slotItems = [];
-    if (slot) {
-      for (let i = 0; i < items.length; i++) {
-        const it = items[i];
-        if (it.kind !== slot.kind) continue;
-        let btn = '', op = 'locked', on = false;
-        if (it.placedSlot === slotId) { btn = i18n.ATRIUM.BTN_PLACED; op = 'placed'; }
-        else if (it.owned) { btn = i18n.ATRIUM.BTN_PLACE; op = 'place'; on = true; }
-        else if (it.cost > 0) { btn = it.affordable ? i18n.ATRIUM.BTN_BUY(it.cost) : i18n.ATRIUM.BTN_SHORT; op = 'buy'; on = !!it.affordable; }
-        else { btn = i18n.ATRIUM.BTN_MILESTONE; op = 'locked'; }
-        const desc = (it.themeName ? it.themeName + ' · ' : '') + it.desc + (it.cost > 0 ? ' · ' + i18n.ATRIUM.DESC_COST(it.cost) : '');
-        slotItems.push({
-          id: it.id, name: it.name, desc: it.desc, descLine: desc, themeName: it.themeName,
-          cost: it.cost | 0, owned: !!it.owned, placedSlot: it.placedSlot || '',
-          affordable: !!it.affordable, needPoints: it.needPoints | 0,
-          btn: btn, op: op, on: on, tappable: (op === 'place' || op === 'buy'), rect: null, btnRect: null
-        });
-      }
-    }
-    let curItem = null;
-    if (slot && slot.itemId) {
-      for (let i = 0; i < items.length; i++) if (items[i].id === slot.itemId) curItem = items[i];
-    }
-    const themeParts = [];
-    for (let i = 0; i < themes.length; i++) {
-      themeParts.push(themes[i].name + ' ' + (themes[i].owned | 0) + '/' + (themes[i].total | 0) + (themes[i].complete ? ' 已集齐' : ''));
-    }
-    const outSlots = [];
-    for (let i = 0; i < slots.length; i++) {
-      const sl = slots[i];
-      outSlots.push({ id: sl.id, label: sl.label, kindName: sl.kindName, itemId: sl.itemId || '', active: sl.id === slotId, rect: null });
-    }
-    return {
-      title: i18n.ATRIUM.TITLE,
-      points: s.points | 0,
-      pointsText: String(s.points | 0),
-      slotId: slotId,
-      slots: outSlots,
-      currentText: curItem ? i18n.ATRIUM.SLOT_CUR(curItem.name) : i18n.ATRIUM.SLOT_CUR_NONE,
-      canClear: !!(slot && slot.itemId),
-      clearText: i18n.ATRIUM.CLEAR,
-      rows: slotItems,
-      titleLine: s.title ? i18n.ATRIUM.TITLE_LINE(s.title) : i18n.ATRIUM.TITLE_LINE_NONE,
-      hasTitle: !!s.title,
-      collectText: i18n.ATRIUM.COLLECT(s.ownedCount | 0, s.totalItems | 0),
-      themesLine: themeParts.join(' · '),
-      footNote: i18n.ATRIUM.FOOT_NOTE,
-      msg: atriumMsg ? atriumMsg.text : '',
-      hasMsg: !!atriumMsg,
-      status: {
-        points: s.points | 0, ownedCount: s.ownedCount | 0, placedCount: s.placedCount | 0,
-        placed: JSON.parse(JSON.stringify(s.placed || {})),
-        titles: (s.titles || []).slice(), title: s.title || '',
-        progress: { launches: (s.progress && s.progress.launches) | 0, solved: (s.progress && s.progress.solved) | 0 }
-      },
-      rect: null, backRect: null, clearRect: null, tabRects: []
-    };
-  }
-  function recoverySnap() {
-    if (!recovery) return null;
-    try { return { status: recovery.status(), state: recovery.state() }; } catch (e) { noteError('recovery.snap', e); return null; }
-  }
-  function recoverySetMsg(text) {
-    recoveryMsg = text ? { text: String(text), remain: ORBIT_MSG_SEC } : null;
-  }
-  function recEntryModel() {
-    const sn = recoverySnap();
-    if (!sn || !sn.status) return null;
-    const s = sn.status;
-    if (s.paused) {
-      const rem = (s.repair && (s.repair.remainingSec | 0)) || 0;
-      return { paused: true, label: i18n.RECOVERY.ENTRY_BUSY(rem), remainSec: rem };
-    }
-    return { paused: false, label: i18n.RECOVERY.ENTRY, remainSec: 0 };
-  }
-  function recBannerModel() {
-    if (!recovery) return null;
-    let s = null;
-    try { s = recovery.status(); } catch (e) { noteError('recovery.banner', e); return null; }
-    if (!s) return null;
-    if (s.paused) {
-      const rem = (s.repair && (s.repair.remainingSec | 0)) || 0;
-      const remMs = Math.max(0, (s.repair && s.repair.remainingMs) | 0);
-      const totalMs = Math.max(1, (s.repair && s.repair.repairMs) | 0);
-      return { mode: 'repair', persistent: true, text: i18n.RECOVERY.BANNER_REPAIR(rem), remain: 0, frac: clamp(remMs / totalMs, 0, 1) };
-    }
-    if (recNotice && recNotice.remain > 0) {
-      return {
-        mode: recNotice.kind === 'done' ? 'done' : 'repair', persistent: false,
-        text: recNotice.text, remain: Math.max(0, recNotice.remain), frac: null
-      };
-    }
-    return null;
-  }
-  function recStrip(base) {
-    const sn = recoverySnap();
-    if (sn && sn.status && sn.status.paused) {
-      const rem = (sn.status.repair && (sn.status.repair.remainingSec | 0)) || 0;
-      return { left: i18n.RECOVERY.STRIP_PAUSE(rem), right: i18n.RECOVERY.STRIP_RIGHT, protected: false, warn: true };
-    }
-    return base;
-  }
-  function pollRecovery() {
-    if (!recovery) return;
-    let s = null;
-    try { s = recovery.status(); } catch (e) { noteError('recovery.poll', e); return; }
-    const paused = !!s.paused;
-    if (paused && !recPausedSeen) {
-      recPausedSeen = true;
-      const sec = (s.repair && (s.repair.remainingSec | 0)) || Math.max(1, Math.round(((s.repair && s.repair.repairMs) | 0) / 1000));
-      recNotice = { kind: 'repair', text: i18n.RECOVERY.TOAST_REPAIR(sec), remain: ORBIT_MSG_SEC };
-      dirty = true;
-    } else if (!paused && recPausedSeen) {
-      recPausedSeen = false;
-      recNotice = { kind: 'done', text: i18n.RECOVERY.TOAST_DONE, remain: ORBIT_MSG_SEC };
-      dirty = true;
-    }
-  }
-  function recoveryModel() {
-    const sn = recoverySnap();
-    if (!sn) return null;
-    const s = sn.status || {};
-    const rep = s.repair || {};
-    const sites = s.sites || [];
-    const paused = !!s.paused;
-    const repairMs = Math.max(1, rep.repairMs | 0);
-    const remainingMs = Math.max(0, rep.remainingMs | 0);
-    const remSec = rep.remainingSec | 0;
-    const totalSec = Math.max(1, Math.round(repairMs / 1000));
-    const rows = [];
-    let unlockedCount = 0;
-    for (let i = 0; i < sites.length; i++) {
-      const it = sites[i];
-      if (it.unlocked) unlockedCount++;
-      const costText = money.formatMoney(it.cost | 0);
-      let btn = '', op = 'current', on = false;
-      if (it.active) { btn = i18n.RECOVERY.BTN_CURRENT; op = 'current'; on = false; }
-      else if (it.unlocked) { btn = i18n.RECOVERY.BTN_USE; op = 'use'; on = true; }
-      else { btn = it.canUnlock ? i18n.RECOVERY.BTN_UNLOCK(costText) : i18n.RECOVERY.BTN_SHORT; op = 'unlock'; on = !!it.canUnlock; }
-      rows.push({
-        id: it.id, name: it.name, desc: it.desc,
-        descLine: it.desc + (it.unlocked ? '' : ' · ' + i18n.RECOVERY.DESC_COST(costText)),
-        cost: it.cost | 0, costText: costText, unlocked: !!it.unlocked, active: !!it.active,
-        canUnlock: !!it.canUnlock, needCash: it.needCash | 0,
-        btn: btn, op: op, on: on, tappable: op === 'use' || op === 'unlock', rect: null, btnRect: null
-      });
-    }
-    return {
-      title: i18n.RECOVERY.TITLE,
-      site: s.site || '', siteName: s.siteName || '',
-      paused: paused,
-      repair: {
-        active: paused, remainingMs: remainingMs, remainingSec: remSec, repairMs: repairMs,
-        frac: paused ? clamp(remainingMs / repairMs, 0, 1) : 0
-      },
-      ringText: paused ? i18n.RECOVERY.RING_SEC(remSec) : i18n.RECOVERY.RING_READY,
-      ringFrac: paused ? clamp(remainingMs / repairMs, 0, 1) : 1,
-      statusLine: paused ? i18n.RECOVERY.STATUS_REPAIR(remSec, totalSec) : i18n.RECOVERY.STATUS_READY,
-      repairNote: i18n.RECOVERY.REPAIR_NOTE,
-      listTitle: i18n.RECOVERY.LIST_TITLE,
-      collectText: i18n.RECOVERY.COLLECT(unlockedCount, sites.length),
-      cash: s.cash | 0,
-      cashText: money.formatMoney(s.cash | 0),
-      cashLabel: i18n.RECOVERY.CASH,
-      rows: rows,
-      footNote: i18n.RECOVERY.FOOT_NOTE,
-      msg: recoveryMsg ? recoveryMsg.text : '',
-      hasMsg: !!recoveryMsg,
-      rect: null, backRect: null
     };
   }
   function shopAvailable() {
@@ -1778,18 +1375,280 @@ function createLayer(opts) {
       leftSec: bLeft,
       rect: null, btnRect: null
     });
+    // D14 页签：补给 / 抽包 / 船员 / 现金包
+    const tabDefs = [
+      { id: 'supply', label: i18n.CARDS.TAB_SUPPLY, rect: null },
+      { id: 'packs', label: i18n.CARDS.TAB_PACKS, rect: null },
+      { id: 'crew', label: i18n.CARDS.TAB_CREW, rect: null },
+      { id: 'cash', label: i18n.CARDS.TAB_CASH, rect: null }
+    ];
+    if ((shopTab === 'packs' || shopTab === 'crew') && !crewAvailable()) shopTab = 'supply';
+    let showCards = shopTab === 'packs' || shopTab === 'crew';
+    let cm = showCards ? crewModel() : null;
+    if (shopTab === 'cash') {
+      rows.length = 0;
+      const packs = s.cashPacks || [];
+      for (let i = 0; i < packs.length; i++) {
+        const p = packs[i];
+        const rewardText = money.formatMoney(p.reward | 0);
+        const can = (s.gems | 0) >= (p.gems | 0) && !busy;
+        rows.push({
+          id: 'cash_' + p.id, name: i18n.CARDS.TAB_CASH + ' · ' + p.gems, sub: i18n.CARDS.CASH_SUB(p.minutes | 0),
+          btn: busy ? i18n.SHOP.BUSY_BTN : i18n.CARDS.CASH_BTN(rewardText), op: 'shopCashPack', packId: p.id,
+          on: can, tappable: !busy, disabled: !can, rect: null, btnRect: null
+        });
+      }
+    } else if (showCards) {
+      rows.length = 0;
+    }
     return {
       title: i18n.SHOP.TITLE,
       gems: s.gems | 0,
       gemsText: String(s.gems | 0),
       gemsLabel: i18n.SHOP.GEMS_LABEL,
+      tab: shopTab,
+      tabs: tabDefs,
       rows: rows,
-      busy: busy,
-      footNote: i18n.SHOP.FOOT_NOTE,
-      msg: shopMsg ? shopMsg.text : '',
-      hasMsg: !!shopMsg,
+      cards: showCards ? cm : null,
+      busy: showCards ? !!(cm && cm.busy) : busy,
+      footNote: shopTab === 'supply' ? i18n.SHOP.FOOT_NOTE : (shopTab === 'cash' ? i18n.CARDS.SUB_CASH : (shopTab === 'crew' ? i18n.CARDS.FOOT_CREW : i18n.CARDS.FOOT_PACKS)),
+      msg: showCards ? (cm && cm.msg ? cm.msg : '') : (shopMsg ? shopMsg.text : ''),
+      hasMsg: showCards ? !!(cm && cm.msg) : !!shopMsg,
       rect: null, backRect: null
     };
+  }
+  function crewAvailable() { return !!(cards && typeof cards.status === 'function'); }
+  function crewStatus() {
+    if (!crewAvailable()) return null;
+    try { return cards.status(); } catch (e) { noteError('cards.snap', e); return null; }
+  }
+  function crewSetMsg(text) { crewMsg = text ? { text: String(text), remain: ORBIT_MSG_SEC } : null; }
+  function crewReport(kind, res) {
+    if (!onCards) return;
+    try { onCards({ kind: kind, ok: !!(res && res.ok), reason: (res && res.reason) || null, pack: (res && res.pack) || null, id: (res && res.id) || null }); } catch (e) { noteError('onCards', e); }
+  }
+  function crewApplyResult(kind, r) {
+    const I = i18n.CARDS;
+    if (r && r.ok) {
+      if (r.results) {
+        crewReveal = { pack: r.packId, results: r.results.slice() };
+        const news = r.results.filter(function (x) { return x.isNew; }).length;
+        const gems = r.results.reduce(function (a, x) { return a + (x.gems | 0); }, 0);
+        stats.cardsOps.push({ kind: 'open', pack: r.packId, count: r.count | 0, source: r.source, cost: r.cost | 0, news: news, gems: gems });
+      } else if (kind === 'upgrade') {
+        stats.cardsOps.push({ kind: 'upgrade', id: r.cardId, lv: r.lv | 0 });
+      } else if (kind === 'upgradeAll') {
+        stats.cardsOps.push({ kind: 'upgradeAll', n: r.upgraded | 0 });
+      } else if (kind === 'seat') {
+        stats.cardsOps.push({ kind: 'seat', slot: r.slot, id: r.cardId || null });
+      } else if (kind === 'autoSeat') {
+        stats.cardsOps.push({ kind: 'autoSeat' });
+      }
+      while (stats.cardsOps.length > 30) stats.cardsOps.shift();
+      crewSetMsg(null);
+    } else {
+      const reason = (r && r.reason) || 'error';
+      if (reason === 'need-gems') crewSetMsg(I.NEED_GEMS((r && r.cost | 0) || 0));
+      else if (reason === 'max') crewSetMsg(I.REASON_MAX);
+      else if (reason === 'need-copies') crewSetMsg(I.REASON_NEED_COPIES(r.need | 0, r.have | 0));
+      else if (reason === 'not-owned') crewSetMsg(I.REASON_NOT_OWNED);
+      else if (reason === 'ad-cap') crewSetMsg(I.AD_CAP);
+      else if (reason === 'ad-skipped') crewSetMsg(I.AD_SKIP);
+      else if (reason === 'error' || reason === 'no-service' || reason === 'busy') crewSetMsg(I.AD_FAIL);
+      else crewSetMsg(I.AD_SKIP);
+    }
+    crewReport(kind, r);
+    dirty = true;
+  }
+  let crewAdSeq = 0;
+  function tapCardsPack(hit) {
+    if (!crewAvailable() || !cards) return { ok: false, reason: 'no-service' };
+    if (crewBusy) return { ok: false, reason: 'busy' };
+    if (hit.kind === 'cardsAd') {
+      crewBusy = true;
+      crewSetMsg(null);
+      const seq = ++crewAdSeq;
+      dirty = true;
+      let p;
+      try { p = cardsAd ? cardsAd('cards_crew_pack') : Promise.resolve(null); } catch (e) { noteError('cards.ad', e); p = Promise.resolve(null); }
+      Promise.resolve(p).then(function (seen) {
+        if (seq !== crewAdSeq) return;
+        crewBusy = false;
+        const adOk = seen === true || !!(seen && seen.rewarded === true);
+        if (!adOk) { crewApplyResult('ad', { ok: false, reason: 'ad-skipped' }); return; }
+        let r = null;
+        try { r = cards.openAdPack(); } catch (e) { noteError('cards.openAdPack', e); r = null; }
+        crewApplyResult('open', r || { ok: false, reason: 'error' });
+      }).catch(function (e) {
+        noteError('cards.adPromise', e);
+        if (seq !== crewAdSeq) return;
+        crewBusy = false;
+        crewApplyResult('open', { ok: false, reason: 'error' });
+      });
+      return { ok: false, pending: true };
+    }
+    const cnt = hit.kind === 'cardsTen' ? 10 : 1;
+    let r = null;
+    try { r = cards.openPack(hit.pack, cnt, 'gems'); } catch (e) { noteError('cards.openPack', e); r = null; }
+    crewApplyResult('open', r || { ok: false, reason: 'no-service' });
+    return { ok: !!(r && r.ok), reason: r && !r.ok ? String(r.reason || 'error') : null };
+  }
+  function crewModel() {
+    const st = crewStatus();
+    if (!st) return null;
+    const I = i18n.CARDS;
+    const owned = st.owned || [];
+    const per = 4;
+    const pages = Math.max(1, Math.ceil(owned.length / per));
+    if (crewPage > pages - 1) crewPage = pages - 1;
+    if (crewPage < 0) crewPage = 0;
+    const start = crewPage * per;
+    const pageCards = owned.slice(start, start + per).map(function (c) {
+      return {
+        id: c.id, name: c.name, rarity: c.rarity, rarName: I.RARITY[c.rarity] || c.rarity,
+        color: CREW_RARITY_COLOR[c.rarity] || COLORS.ink, lv: c.lv | 0, n: c.n | 0,
+        maxed: !!c.maxed, nextNeed: c.nextNeed, canUpgrade: !!c.canUpgrade,
+        crewPct: Math.round((+c.crewPct || 0) * 1000) / 10, collPct: Math.round((+c.collPct || 0) * 1000) / 10,
+        seated: !!c.seated, sys: c.sys, sysName: c.sysName || c.sys || '', perkLabel: c.perkLabel || ''
+      };
+    });
+    const byId = {};
+    for (let i = 0; i < owned.length; i++) byId[owned[i].id] = owned[i];
+    const seats = (st.seatsBySlot || []).map(function (x) {
+      const card = x.cardId ? byId[x.cardId] : null;
+      return { slot: x.slot, sysName: x.sysName || x.slot, cardId: x.cardId || null, cardName: card ? card.name : '', lv: x.lv | 0, rarity: x.rarity || '' };
+    });
+    const packs = (st.packs || []).map(function (p) {
+      const buttons = [];
+      const singleOn = (st.gems | 0) >= (p.costSingle | 0) && !crewBusy;
+      const tenOn = (st.gems | 0) >= (p.costTen | 0) && !crewBusy;
+      buttons.push({ id: p.id + ':gems:1', label: I.SINGLE(money.formatMoney(p.costSingle | 0)), kind: 'cardsOpen', pack: p.id, count: 1, source: 'gems', on: singleOn, disabled: !singleOn });
+      buttons.push({ id: p.id + ':gems:10', label: I.TEN(money.formatMoney(p.costTen | 0)), kind: 'cardsTen', pack: p.id, count: 10, source: 'gems', on: tenOn, disabled: !tenOn });
+      if (p.adPool) {
+        const adOn = (p.adLeft | 0) > 0 && !crewBusy;
+        buttons.push({ id: p.id + ':ad', label: crewBusy ? I.AD_BUSY : I.AD(p.adLeft | 0, p.adPerDay | 0), kind: 'cardsAd', pack: p.id, count: 1, source: 'ad', on: adOn, disabled: !adOn });
+      }
+      return { id: p.id, name: p.name, sub: I.PITY(I.RARITY[p.pity.rarity] || p.pity.rarity, p.pity.every | 0, p.pity.remain | 0), buttons: buttons };
+    });
+    let reveal = null;
+    if (crewReveal && crewReveal.results) {
+      const rs = crewReveal.results;
+      reveal = { title: I.REVEAL_TITLE, lines: rs.slice(0, 4).map(function (r) {
+        return { name: r.name, rar: I.RARITY[r.rarity] || r.rarity, color: CREW_RARITY_COLOR[r.rarity] || COLORS.ink,
+          tag: r.isNew ? I.NEW : (r.gems ? I.DUP(r.gems | 0) : ''), pity: !!r.pityHit };
+      }), more: rs.length > 4 ? I.REVEAL_MORE(rs.length - 4) : '' };
+    }
+    const bonus = st.bonuses || {};
+    const collPct = Math.round((+bonus.coll || 0) * 1000) / 10;
+    return {
+      gems: st.gems | 0, owned: owned, total: st.total | 0, ownedCount: st.ownedCount | 0,
+      gemsLine: I.GEMS_LINE(st.gems | 0, st.ownedCount | 0, st.total | 0),
+      collLine: I.COLL(collPct),
+      packs: packs, reveal: reveal,
+      seats: seats, pageCards: pageCards,
+      page: crewPage, pages: pages, pageText: I.PAGE(crewPage, pages),
+      hasOwned: owned.length > 0,
+      msg: crewBusy ? I.AD_BUSY : (crewMsg ? crewMsg.text : ''),
+      busy: !!crewBusy
+    };
+  }
+  function drawCardsPanel(o, L, c) {
+    if (!c) return;
+    const px = L.panelX, py = L.panelY, pw = L.panelW, ph = L.panelH;
+    const innerX = px + 10, innerW = pw - 20, right = px + pw - 10;
+    const I = i18n.CARDS;
+    let y = py + 96;
+    drawText(c.gemsLine, innerX + 2, y + 4, { size: 11, weight: 700, color: COLORS.cyan, maxWidth: innerW * 0.64 });
+    drawText(c.collLine, right, y + 4, { size: 10, weight: 600, color: COLORS.ink2, align: 'right' });
+    y += 20;
+    if (o.tab === 'packs') {
+      for (let i = 0; i < c.packs.length; i++) {
+        const p = c.packs[i];
+        const bh = 90;
+        fillRR(innerX, y, innerW, bh, 5, COLORS.cardBg, COLORS.line, 1);
+        drawText(p.name, innerX + 10, y + 21, { size: 13, weight: 700, color: COLORS.ink });
+        drawText(p.sub, innerX + 10, y + 38, { size: 9.5, weight: 600, color: COLORS.ink3, maxWidth: innerW - 20 });
+        const n = p.buttons.length, gap = 6;
+        const bw = Math.floor((innerW - 20 - gap * (n - 1)) / n), bh2 = 28, by = y + bh - 10 - bh2;
+        for (let j = 0; j < n; j++) {
+          const bt = p.buttons[j];
+          const bx = innerX + 10 + j * (bw + gap);
+          fillRR(bx, by, bw, bh2, 4, bt.on ? COLORS.btnOnBg : COLORS.btnOffBg, bt.on ? COLORS.out : COLORS.line2, 1);
+          drawText(bt.label, bx + bw / 2, by + bh2 / 2 + 0.5, { size: fitSize(bt.label, bw - 8, 11, 8, 700), weight: 700, color: bt.on ? COLORS.out : COLORS.ink3, align: 'center', maxWidth: bw - 8 });
+          bt.rect = { x: round2(bx), y: round2(by), w: bw, h: bh2 };
+          if (bt.on) hits.push({ kind: bt.kind, pack: bt.pack, count: bt.count, source: bt.source, x: bx, y: by, w: bw, h: bh2 });
+        }
+        y += bh + 6;
+      }
+      if (c.reveal) {
+        drawText(c.reveal.title, innerX + 2, y + 8, { size: 10.5, weight: 700, color: COLORS.ink2 });
+        y += 26; // D14 G：标题与首行拉开间距，不重叠
+        for (let i = 0; i < c.reveal.lines.length; i++) {
+          const r = c.reveal.lines[i];
+          const ty = y + i * 17;
+          drawText(r.name + ' · ' + r.rar, innerX + 2, ty, { size: 11, weight: 700, color: r.color, maxWidth: innerW * 0.66 });
+          drawText((r.pity ? I.PITY_ON + ' · ' : '') + r.tag, right, ty, { size: 9.5, weight: 600, color: COLORS.ink2, align: 'right' });
+        }
+        if (c.reveal.more) drawText(c.reveal.more, innerX + 2, y + c.reveal.lines.length * 17, { size: 9.5, weight: 600, color: COLORS.ink3 });
+      }
+      return;
+    }
+    // crew 页
+    drawText(I.LINEUP_TITLE, innerX + 2, y, { size: 10.5, weight: 700, color: COLORS.ink2 });
+    y += 20;
+    const colW = Math.floor((innerW - 8) / 2), slotH = 30;
+    for (let i = 0; i < c.seats.length; i++) {
+      const sl = c.seats[i];
+      const sx = innerX + (i % 2) * (colW + 8), sy = y + Math.floor(i / 2) * (slotH + 4);
+      fillRR(sx, sy, colW, slotH, 4, COLORS.cardBg, sl.cardId ? COLORS.cyan : COLORS.line, 1);
+      drawText(sl.sysName, sx + 8, sy + 11, { size: 9, weight: 600, color: COLORS.ink3, maxWidth: colW - 16 });
+      drawText(sl.cardId ? (sl.cardName + ' · Lv' + sl.lv) : I.EMPTY_SEAT, sx + 8, sy + 23, { size: 10.5, weight: 700, color: sl.cardId ? COLORS.ink : COLORS.ink3, maxWidth: colW - 16 });
+      if (sl.cardId) hits.push({ kind: 'cardsSeat', slot: sl.slot, cardId: null, x: sx, y: sy, w: colW, h: slotH });
+    }
+    y += 3 * (slotH + 4) + 2;
+    const abW = Math.floor((innerW - 8) / 2), abH = 26;
+    fillRR(innerX, y, abW, abH, 4, COLORS.btnOnBg, COLORS.out, 1);
+    drawText(I.AUTO_SEAT, innerX + abW / 2, y + abH / 2 + 0.5, { size: 11, weight: 700, color: COLORS.out, align: 'center' });
+    hits.push({ kind: 'cardsAutoSeat', x: innerX, y: y, w: abW, h: abH });
+    fillRR(innerX + abW + 8, y, abW, abH, 4, COLORS.btnOnBg, COLORS.out, 1);
+    drawText(I.UPGRADE_ALL, innerX + abW + 8 + abW / 2, y + abH / 2 + 0.5, { size: 11, weight: 700, color: COLORS.out, align: 'center' });
+    hits.push({ kind: 'cardsUpgradeAll', x: innerX + abW + 8, y: y, w: abW, h: abH });
+    y += abH + 8;
+    drawText(I.ROSTER_TITLE(c.ownedCount, c.total), innerX + 2, y + 10, { size: 10.5, weight: 700, color: COLORS.ink2 });
+    y += 18;
+    if (!c.hasOwned) {
+      drawText(I.EMPTY_ROSTER, innerX + 2, y + 14, { size: 10.5, weight: 600, color: COLORS.ink3, maxWidth: innerW - 4 });
+    } else {
+      const ch = 50, bW = 58, bH = 21;
+      for (let i = 0; i < c.pageCards.length; i++) {
+        const cd = c.pageCards[i];
+        const cy = y + i * (ch + 4);
+        fillRR(innerX, cy, innerW, ch, 5, COLORS.cardBg, cd.color, 1.4);
+        drawText(cd.name, innerX + 10, cy + 15, { size: 12.5, weight: 700, color: cd.color, maxWidth: innerW - 136 });
+        drawText(cd.rarName + ' · ' + I.LV + cd.lv + ' · ' + cd.sysName, innerX + 10, cy + 29, { size: 9, weight: 600, color: COLORS.ink3, maxWidth: innerW - 136 });
+        drawText(I.CREW_BONUS(cd.crewPct) + (cd.collPct ? ' · ' + I.COLL(cd.collPct) : '') + (cd.perkLabel ? ' · ' + cd.perkLabel : ''), innerX + 10, cy + 42, { size: 9, weight: 600, color: COLORS.ink2, maxWidth: innerW - 136 });
+        const bx2 = right - bW;
+        const upText = cd.maxed ? I.MAXED : (cd.canUpgrade ? I.UPGRADE_BTN : I.COPIES(cd.n, cd.nextNeed));
+        fillRR(bx2, cy + 6, bW, bH, 4, cd.canUpgrade ? COLORS.btnOnBg : COLORS.btnOffBg, cd.canUpgrade ? COLORS.out : COLORS.line2, 1);
+        drawText(upText, bx2 + bW / 2, cy + 6 + bH / 2 + 0.5, { size: fitSize(upText, bW - 6, 9, 7, 700), weight: 700, color: cd.canUpgrade ? COLORS.out : COLORS.ink3, align: 'center', maxWidth: bW - 6 });
+        if (cd.canUpgrade) hits.push({ kind: 'cardsUpgrade', cardId: cd.id, x: bx2, y: cy + 6, w: bW, h: bH });
+        const seatText = cd.seated ? I.UNSEAT_BTN : I.SEAT_BTN;
+        fillRR(bx2, cy + 29, bW, bH, 4, cd.seated ? COLORS.btnOffBg : COLORS.btnOnBg, cd.seated ? COLORS.line2 : COLORS.out, 1);
+        drawText(seatText, bx2 + bW / 2, cy + 29 + bH / 2 + 0.5, { size: 9.5, weight: 700, color: cd.seated ? COLORS.ink2 : COLORS.out, align: 'center', maxWidth: bW - 6 });
+        hits.push({ kind: 'cardsSeat', slot: cd.sys, cardId: cd.seated ? null : cd.id, x: bx2, y: cy + 29, w: bW, h: bH });
+      }
+    }
+    const pgY = y + 4 * 54 + 4;
+    if (c.pages > 1) {
+      const pw2 = 70, ph2 = 24;
+      fillRR(innerX, pgY, pw2, ph2, 4, COLORS.tabOffBg, COLORS.line2, 1);
+      drawText(I.PREV, innerX + pw2 / 2, pgY + ph2 / 2 + 0.5, { size: 10, weight: 700, color: c.page > 0 ? COLORS.ink : COLORS.ink3, align: 'center' });
+      if (c.page > 0) hits.push({ kind: 'cardsPage', dir: -1, x: innerX, y: pgY, w: pw2, h: ph2 });
+      fillRR(right - pw2, pgY, pw2, ph2, 4, COLORS.tabOffBg, COLORS.line2, 1);
+      drawText(I.NEXT, right - pw2 / 2, pgY + ph2 / 2 + 0.5, { size: 10, weight: 700, color: c.page < c.pages - 1 ? COLORS.ink : COLORS.ink3, align: 'center' });
+      if (c.page < c.pages - 1) hits.push({ kind: 'cardsPage', dir: 1, x: right - pw2, y: pgY, w: pw2, h: ph2 });
+      drawText(c.pageText, px + pw / 2, pgY + ph2 / 2 + 0.5, { size: 10, weight: 700, color: COLORS.ink2, align: 'center' });
+    }
   }
   function ordersAvailable() {
     try { return !!(api.el && api.el.job); } catch (e) { return false; }
@@ -1894,10 +1753,7 @@ function createLayer(opts) {
   }
   function openPanel(name) {
     let np = null;
-    if (name === 'lab' && (reliability || researchAvailable())) np = 'lab';
-    else if (name === 'orbit' && orbit) np = 'orbit';
-    else if (name === 'atrium' && atrium) np = 'atrium';
-    else if (name === 'recovery' && recovery) np = 'recovery';
+    if (name === 'lab' && researchAvailable()) np = 'lab';
     else if (name === 'orders' && ordersAvailable()) np = 'orders';
     else if (name === 'shop' && shopAvailable()) np = 'shop';
     else if (name === 'map' && altitude) np = 'map';
@@ -1906,7 +1762,7 @@ function createLayer(opts) {
     panel = np;
     if (np) startPanelFx(np);
     if (np === null) {
-      orbitHint = null; atriumMsg = null; recoveryMsg = null; shopMsg = null;
+      shopMsg = null;
       resConfirm = null; resSkipArm = null; researchMsg = null; resRocket = null;
       settingsMsg = null; slideDrag = null;
     }
@@ -2222,64 +2078,36 @@ function createLayer(opts) {
     };
     const tipModel = { text: i18n.tipText(tip.text, elLabels), fresh: tip.fresh };
     const resSnapNow = researchAvailable() ? researchSnap() : null;
-    const labOpen = panel === 'lab' && (!!reliability || !!resSnapNow);
+    const labOpen = panel === 'lab' && !!resSnapNow;
     const labEffTab = labOpen ? resEffectiveTab(resSnapNow) : 'general';
-    const researchM = (labOpen && labEffTab !== 'reliability' && resSnapNow) ? researchModel(resSnapNow, labEffTab, cash, gems) : null;
-    let relM = null;
-    if (labOpen) {
-      relM = labModel();
-      if (!relM) relM = { panel: 'lab', title: i18n.RESEARCH.TITLE, node: null, stats: { title: '', rows: [] }, notes: [] };
-      relM.title = i18n.RESEARCH.TITLE;
-      relM.tab = labEffTab;
-      relM.tabs = resTabsModel(resSnapNow, labEffTab);
-      relM.gemsText = String(gems);
-      relM.gemsLabel = i18n.RESEARCH.GEMS_LABEL;
-      relM.gemsRect = null;
-      relM.backRect = null;
-    }
-    const orbitActive = panel === 'orbit' && !!orbit;
-    const atriumActive = panel === 'atrium' && !!atrium;
-    const recoveryActive = panel === 'recovery' && !!recovery;
+    const researchM = (labOpen && resSnapNow) ? researchModel(resSnapNow, labEffTab, cash, gems) : null;
     const ordersActive = panel === 'orders' && ordersAvailable();
     const shopActive = panel === 'shop' && shopAvailable();
-    const orbitM = orbit ? orbitModel() : null;
-    const atriumM = atriumActive ? atriumModel() : null;
-    const recoveryM = recoveryActive ? recoveryModel() : null;
     const ordersM = ordersActive ? ordersModel() : null;
     const shopM = shopActive ? shopModel() : null;
     const starActive = panel === 'map' && !!altitude;
     const starM = starActive ? starModel() : null;
     const settingsActive = panel === 'settings' && !!settingsSvc;
     const settingsM = settingsActive ? settingsModel() : null;
-    const anyPanel = labOpen || orbitActive || atriumActive || recoveryActive || ordersActive || shopActive || starActive || settingsActive;
-    const recEntry = recovery ? recEntryModel() : null;
+    const anyPanel = labOpen || ordersActive || shopActive || starActive || settingsActive;
     let activeLabel = '';
     for (let i = 0; i < tabs.length; i++) if (tabs[i].id === tabId) activeLabel = tabs[i].label;
     const sheet = {
       collapsed: collapsed,
       toggleText: collapsed ? i18n.SHEET.EXPAND : i18n.SHEET.COLLAPSE,
-      collapsedText: (collapsed && recEntry && recEntry.paused) ? i18n.RECOVERY.STRIP_PAUSE(recEntry.remainSec) : i18n.SHEET.collapsed(activeLabel)
+      collapsedText: i18n.SHEET.collapsed(activeLabel)
     };
     return {
       tab: tabId, tabs: tabs, cards: cards, hud: hud, tip: tipModel, nav: [],
       cardPage: cardPage, cardPages: cardPages,
-      panel: labOpen ? 'lab' : (orbitActive ? 'orbit' : (atriumActive ? 'atrium' : (recoveryActive ? 'recovery' : (ordersActive ? 'orders' : (shopActive ? 'shop' : (starActive ? 'map' : (settingsActive ? 'settings' : null))))))),
-      lab: relM,
+      panel: labOpen ? 'lab' : (ordersActive ? 'orders' : (shopActive ? 'shop' : (starActive ? 'map' : (settingsActive ? 'settings' : null)))),
       research: researchM,
-      orbit: orbitM,
-      atrium: atriumM,
-      recovery: recoveryM,
       orders: ordersM,
       shop: shopM,
       star: starM,
       settings: settingsM,
-      orbitEntry: null,
-      atriumEntry: null,
-      recoveryEntry: null,
-      recEntry: recEntry,
-      strip: (!anyPanel && tabId === 'extra') ? recStrip(relStrip()) : null,
+      strip: (!anyPanel && tabId === 'extra') ? relStrip() : null,
       toast: (!anyPanel && toast) ? { seq: toast.seq, text: toast.text, fee: toast.fee, reason: toast.reason, remain: Math.max(0, toast.remain) } : null,
-      recBanner: (!anyPanel && recovery) ? recBannerModel() : null,
       warn: warnT > 0,
       sheet: sheet
     };
@@ -2410,7 +2238,7 @@ function createLayer(opts) {
     const cashSize = fitSize(H.cashText, bw - 38, 15, 9.5, 700);
     drawText(H.cashText, bx + bw - 8, by + bh / 2 + 0.5, { size: cashSize, weight: 700, color: COLORS.out, align: 'right', maxWidth: bw - 38 });
   }
-  function drawInfoRow(sheet, tip, strip, L, orbitEntry, recEntry) {
+  function drawInfoRow(sheet, tip, strip, L) {
     const x = L.margin;
     const y = L.infoTop;
     const bw = w - 2 * L.margin;
@@ -2424,42 +2252,7 @@ function createLayer(opts) {
     });
     hits.push({ kind: 'panelToggle', x: tx, y: ty, w: TOGGLE_W, h: TOGGLE_H });
     sheet.toggleRect = { x: round2(tx), y: round2(ty), w: TOGGLE_W, h: TOGGLE_H };
-    let contentR = tx - 6;
-    let btnRight = tx;
-    if (orbit && orbitEntry) {
-      const ex = btnRight - 6 - TOGGLE_W;
-      fillRR(ex, ty, TOGGLE_W, TOGGLE_H, 4, orbitEntry.pending ? COLORS.btnOnBg : COLORS.tabOffBg, orbitEntry.pending ? COLORS.tok : COLORS.line2, 1);
-      drawText(i18n.ORBIT.ENTRY, ex + TOGGLE_W / 2 - (orbitEntry.pending ? 3 : 0), ty + TOGGLE_H / 2 + 0.5, {
-        size: 10.5, weight: 700, color: orbitEntry.pending ? COLORS.tok : COLORS.ink2, align: 'center', maxWidth: TOGGLE_W - 10
-      });
-      if (orbitEntry.pending) drawDot(ex + TOGGLE_W - 7, ty + 6, 3, COLORS.new);
-      hits.push({ kind: 'orbitEntry', x: ex, y: ty, w: TOGGLE_W, h: TOGGLE_H });
-      orbitEntryRect = { x: round2(ex), y: round2(ty), w: TOGGLE_W, h: TOGGLE_H };
-      btnRight = ex;
-      contentR = ex - 6;
-    }
-    if (atrium) {
-      const ax2 = btnRight - 6 - TOGGLE_W;
-      fillRR(ax2, ty, TOGGLE_W, TOGGLE_H, 4, COLORS.tabOffBg, COLORS.line2, 1);
-      drawText(i18n.ATRIUM.ENTRY, ax2 + TOGGLE_W / 2, ty + TOGGLE_H / 2 + 0.5, {
-        size: 10.5, weight: 700, color: COLORS.ink2, align: 'center', maxWidth: TOGGLE_W - 8
-      });
-      hits.push({ kind: 'atriumEntry', x: ax2, y: ty, w: TOGGLE_W, h: TOGGLE_H });
-      atriumEntryRect = { x: round2(ax2), y: round2(ty), w: TOGGLE_W, h: TOGGLE_H };
-      btnRight = ax2;
-      contentR = ax2 - 6;
-    }
-    if (recovery && recEntry) {
-      const rx2 = btnRight - 6 - TOGGLE_W;
-      fillRR(rx2, ty, TOGGLE_W, TOGGLE_H, 4, recEntry.paused ? COLORS.warnBg : COLORS.tabOffBg, recEntry.paused ? COLORS.tok : COLORS.line2, 1);
-      drawText(recEntry.label, rx2 + TOGGLE_W / 2, ty + TOGGLE_H / 2 + 0.5, {
-        size: fitSize(recEntry.label, TOGGLE_W - 8, 10.5, 8.5, 700), weight: 700,
-        color: recEntry.paused ? COLORS.tok : COLORS.ink2, align: 'center', maxWidth: TOGGLE_W - 8
-      });
-      hits.push({ kind: 'recoveryEntry', x: rx2, y: ty, w: TOGGLE_W, h: TOGGLE_H });
-      recoveryEntryRect = { x: round2(rx2), y: round2(ty), w: TOGGLE_W, h: TOGGLE_H };
-      contentR = rx2 - 6;
-    }
+    const contentR = tx - 6;
     if (sheet.collapsed) {
       const maxW = contentR - (x + 8);
       const cSize = fitSize(sheet.collapsedText, maxW, 11.5, 8.5, 600);
@@ -2693,21 +2486,57 @@ function createLayer(opts) {
     }
     return { px: px, py: py, pw: pw, ph: ph, innerX: innerX, innerW: innerW, right: right };
   }
+  function drawRocketBlueprint(rk, x, y, w, h) {
+    if (!rocketBlueprint || !rk || !rk.mks) return false;
+    let bp = null;
+    try { bp = rocketBlueprint(rk.mks); } catch (e) { noteError('rocketBlueprint', e); bp = null; }
+    if (!bp || !bp.parts || !bp.parts.length) return false;
+    const box = bp.box || [-20, -100, 20, 40];
+    const bw = Math.max(1, box[2] - box[0]), bh = Math.max(1, box[3] - box[1]);
+    const sc = Math.min((w - 8) / bw, (h - 4) / bh);
+    const ox = x + w / 2, oy = y + h / 2;
+    const cx = (box[0] + box[2]) / 2, cy = (box[1] + box[3]) / 2;
+    const tok = { ink: COLORS.ink, tok: COLORS.tok, cool: COLORS.teal, mem: COLORS.ink2, teal: COLORS.teal };
+    ctx.save();
+    ctx.lineJoin = 'round';
+    ctx.lineCap = 'round';
+    ctx.globalAlpha = 0.95;
+    for (let i = 0; i < bp.parts.length; i++) {
+      const pt = bp.parts[i];
+      if (!pt || !pt.d || !pt.d.length) continue;
+      const col = tok[pt.c] || COLORS.ink2;
+      ctx.strokeStyle = col;
+      ctx.lineWidth = 1.25;
+      ctx.beginPath();
+      for (let j = 0; j < pt.d.length; j++) {
+        const px = ox + (pt.d[j][0] - cx) * sc;
+        const py = oy + (pt.d[j][1] - cy) * sc;
+        if (j === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+      }
+      ctx.stroke();
+    }
+    ctx.restore();
+    return true;
+  }
   function drawResRocketHeader(rk, topY, hdrH, innerX, innerW) {
     const R = i18n.RESEARCH;
     const x = innerX, w = innerW, y = topY;
     const tiny = hdrH < 76;
     fillRR(x, y, w, hdrH, 5, COLORS.cardBg, rk.current ? COLORS.cyan : COLORS.line, 1);
+    const bpW = tiny ? 38 : 48; // D14 E：头卡蓝图预览放大到 48 宽
+    const bpDrawn = drawRocketBlueprint(rk, x + 5, y + 4, bpW, hdrH - 8);
     const gx = x + 21, gy = y + (tiny ? 26 : 30);
-    drawRocketGlyph(gx, gy, tiny ? 5.4 : 6.2, rk.current ? COLORS.out : (rk.unlocked ? COLORS.teal : COLORS.line3));
-    if (rk.current) {
-      ctx.fillStyle = COLORS.tok;
-      ctx.beginPath();
-      ctx.moveTo(gx - 3, gy + (tiny ? 8.5 : 9.5));
-      ctx.lineTo(gx, gy + (tiny ? 13.5 : 15.5));
-      ctx.lineTo(gx + 3, gy + (tiny ? 8.5 : 9.5));
-      ctx.closePath();
-      ctx.fill();
+    if (!bpDrawn) {
+      drawRocketGlyph(gx, gy, tiny ? 5.4 : 6.2, rk.current ? COLORS.out : (rk.unlocked ? COLORS.teal : COLORS.line3));
+      if (rk.current) {
+        ctx.fillStyle = COLORS.tok;
+        ctx.beginPath();
+        ctx.moveTo(gx - 3, gy + (tiny ? 8.5 : 9.5));
+        ctx.lineTo(gx, gy + (tiny ? 13.5 : 15.5));
+        ctx.lineTo(gx + 3, gy + (tiny ? 8.5 : 9.5));
+        ctx.closePath();
+        ctx.fill();
+      }
     }
     const flyW = tiny ? 72 : 78, flyH = tiny ? 24 : 28;
     const flyX = x + w - 10 - flyW, flyY = y + (tiny ? 7 : 8);
@@ -2719,7 +2548,8 @@ function createLayer(opts) {
     });
     rk.flyRect = { x: round2(flyX), y: round2(flyY), w: flyW, h: flyH };
     hits.push({ kind: 'resRocketFly', id: rk.selectedId, x: flyX, y: flyY, w: flyW, h: flyH });
-    const infoL = x + 34;
+    const leftX = x + (bpDrawn ? 10 + bpW : 34);
+    const infoL = leftX;
     const infoR = flyX - 6;
     const arW = 22, arH = tiny ? 22 : 26, arY = y + (tiny ? 7 : 9);
     const prevX = infoL, nextX = infoR - arW;
@@ -2742,8 +2572,8 @@ function createLayer(opts) {
     const dotStep = nd > 0 ? Math.min(tiny ? 14 : 16, (w - 24) / nd) : 0;
     const dotsW = nd > 0 ? dotStep * (nd - 1) : 0;
     const dotsStart = x + w - 12 - dotsW;
-    const rangeMaxW = Math.max(60, dotsStart - 8 - (x + 12));
-    drawText(rk.rangeText, x + 12, row2Y, {
+    const rangeMaxW = Math.max(60, dotsStart - 8 - leftX);
+    drawText(rk.rangeText, leftX, row2Y, {
       size: fitSize(rk.rangeText, rangeMaxW, tiny ? 9.6 : 10.5, 8, 700), weight: 700,
       color: rk.current ? COLORS.cyan : (rk.unlocked ? COLORS.teal : COLORS.ink2), maxWidth: rangeMaxW
     });
@@ -2766,9 +2596,9 @@ function createLayer(opts) {
       d.rect = { x: round2(cx - hw / 2), y: round2(row2Y - 9), w: hw, h: 18 };
       hits.push({ kind: 'resRocketDot', id: d.id, index: d.index, x: cx - hw / 2, y: row2Y - 9, w: hw, h: 18 });
     }
-    drawText(rk.hint, x + 12, y + (tiny ? 53 : 68), {
-      size: fitSize(rk.hint, w - 24, tiny ? 9 : 9.6, 7.5, 600), weight: 600,
-      color: COLORS.ink3, maxWidth: w - 24
+    drawText(rk.hint, leftX, y + (tiny ? 53 : 68), {
+      size: fitSize(rk.hint, w - (leftX - x) - 12, tiny ? 9 : 9.6, 7.5, 600), weight: 600,
+      color: COLORS.ink3, maxWidth: w - (leftX - x) - 12
     });
     rk.rect = { x: round2(x), y: round2(y), w: round2(w), h: round2(hdrH) };
   }
@@ -2864,7 +2694,7 @@ function createLayer(opts) {
     }
     let rowsTop = dY + dH + 8;
     if (m.rocket) {
-      const hdrH = ph < 540 ? 60 : 86;
+      const hdrH = ph < 540 ? 60 : 86; // D14 E：头卡高 86（保持既有布局与 d8 固定坐标断言），蓝图预览框 48×78
       const hdrY = hideDetail ? dY : (dY + dH + 6);
       drawResRocketHeader(m.rocket, hdrY, hdrH, innerX, innerW);
       rowsTop = hdrY + hdrH + 8;
@@ -2979,584 +2809,6 @@ function createLayer(opts) {
     hits.push({ kind: 'resConfirmCancel', x: canX, y: btnY, w: canW, h: btnH });
     hits.push({ kind: 'resConfirmOk', x: okX, y: btnY, w: okW, h: btnH });
   }
-  function drawLab(lab, L) {
-    if (!lab) return;
-    const c = drawResChrome(lab, L);
-    const px = c.px;
-    const py = c.py;
-    const pw = c.pw;
-    const ph = c.ph;
-    const innerX = c.innerX;
-    const innerW = c.innerW;
-    const right = c.right;
-    if (!lab.node || !lab.stats) return;
-    const n = lab.node;
-    const cardX = innerX;
-    const cardW = innerW;
-    let cy = py + 94;
-    const cardH = 244;
-    fillRR(cardX, cy, cardW, cardH, 6, COLORS.cardBg, COLORS.cardLine, 1);
-    const cL = cardX + 12;
-    const cR = cardX + cardW - 12;
-    const cW = cR - cL;
-    drawText(n.name, cL, cy + 24, { size: 15, weight: 700, color: COLORS.ink, maxWidth: cW - 80 });
-    drawText(n.lvText, cR, cy + 24, { size: 12, weight: 700, color: COLORS.cyan, align: 'right' });
-    ctx.fillStyle = COLORS.line2;
-    ctx.fillRect(cL, cy + 40, cW, 5);
-    ctx.fillStyle = COLORS.cyan;
-    ctx.fillRect(cL, cy + 40, Math.max(1, cW * clamp(n.lvp, 0, 1)), 5);
-    drawText(n.rateLine, cL, cy + 66, { size: 14, weight: 700, color: COLORS.ink, maxWidth: cW });
-    const descLines = wrapLines(n.desc, cW, 11, 600, 4);
-    for (let i = 0; i < descLines.length; i++) {
-      drawText(descLines[i], cL, cy + 88 + i * 16, { size: 11, weight: 600, color: COLORS.ink2, maxWidth: cW });
-    }
-    const protY = cy + 88 + descLines.length * 16 + 8;
-    drawText(n.protectText, cL, protY, { size: 11.5, weight: 700, color: n.protectLeft > 0 ? COLORS.tok : COLORS.ink3, maxWidth: cW });
-    const btnH = 36;
-    const btnX = cL;
-    const btnW = cW;
-    const btnY = cy + cardH - btnH - 12;
-    const btnOn = !!n.can;
-    fillRR(btnX, btnY, btnW, btnH, 5, btnOn ? COLORS.btnOnBg : COLORS.btnOffBg, btnOn ? COLORS.out : COLORS.line2, 1);
-    const priceSize = fitSize(n.priceText, btnW - 16, 13, 9.5, 700);
-    drawText(n.priceText, btnX + btnW / 2, btnY + btnH / 2 + 0.5, {
-      size: priceSize, weight: 700, color: btnOn ? COLORS.out : COLORS.ink3, align: 'center', maxWidth: btnW - 16
-    });
-    hits.push({ kind: 'relBuy', x: btnX, y: btnY, w: btnW, h: btnH });
-    lab.buyRect = { x: round2(btnX), y: round2(btnY), w: round2(btnW), h: round2(btnH) };
-    lab.rect = { x: round2(px), y: round2(py), w: round2(pw), h: round2(ph) };
-    lab.cardRect = { x: round2(cardX), y: round2(cy), w: round2(cardW), h: round2(cardH) };
-    cy += cardH + 10;
-    const statsH = 30 + lab.stats.rows.length * 24 + 8;
-    fillRR(cardX, cy, cardW, statsH, 6, COLORS.cardBg, COLORS.cardLine, 1);
-    drawText(lab.stats.title, cL, cy + 20, { size: 12, weight: 700, color: COLORS.ink2 });
-    for (let i = 0; i < lab.stats.rows.length; i++) {
-      const row = lab.stats.rows[i];
-      const ry = cy + 44 + i * 24;
-      drawText(row.label, cL, ry, { size: 11.5, weight: 600, color: COLORS.ink3 });
-      drawText(row.value, cR, ry, { size: 12, weight: 700, color: COLORS.ink, align: 'right', maxWidth: cW * 0.6 });
-    }
-    cy += statsH + 10;
-    const noteLines = [];
-    for (let i = 0; i < lab.notes.length; i++) {
-      const ls = wrapLines(lab.notes[i], cW, 10.5, 600, 2);
-      for (let j = 0; j < ls.length; j++) noteLines.push(ls[j]);
-    }
-    const availH = Math.max(0, py + ph - 8 - cy);
-    let noteH = 18 + noteLines.length * 15 + 8;
-    let showLines = noteLines.length;
-    if (noteH > availH) {
-      noteH = availH;
-      showLines = Math.max(0, Math.floor((availH - 26) / 15));
-    }
-    if (noteH >= 24 && showLines > 0) {
-      fillRR(cardX, cy, cardW, noteH, 6, COLORS.tipBg, COLORS.line, 1);
-      for (let i = 0; i < showLines; i++) {
-        drawText(noteLines[i], cL, cy + 18 + i * 15, { size: 10.5, weight: 600, color: COLORS.ink3, maxWidth: cW });
-      }
-    }
-  }
-  function drawOrbit(o, L) {
-    if (!o) return;
-    const px = L.panelX, py = L.panelY, pw = L.panelW, ph = L.panelH;
-    const innerX = px + 10, innerW = pw - 20, right = px + pw - 10;
-    fillRR(px, py, pw, ph, 6, COLORS.panelBg, COLORS.line2, 1);
-    o.rect = { x: round2(px), y: round2(py), w: round2(pw), h: round2(ph) };
-    if (o.view === 'play' && o.play) drawOrbitPlay(o, px, py, pw, ph, innerX, innerW, right);
-    else drawOrbitSelect(o, px, py, pw, ph, innerX, innerW, right);
-    drawOrbitMsg(o, px, py, pw, ph);
-  }
-  function drawOrbitMsg(o, px, py, pw, ph) {
-    if (!o.adMsg) return;
-    const tw = Math.min(pw - 40, Math.max(130, measure(o.adMsg, 11, 700) + 30));
-    const bx = px + Math.round((pw - tw) / 2);
-    const by = o.view === 'play' ? py + ph - 75 : py + ph - 40;
-    fillRR(bx, by, tw, 26, 13, COLORS.tipBg, COLORS.tok, 1);
-    drawText(o.adMsg, px + pw / 2, by + 13 + 0.5, {
-      size: fitSize(o.adMsg, tw - 16, 11, 8.5, 700), weight: 700, color: COLORS.tok, align: 'center', maxWidth: tw - 16
-    });
-  }
-  function drawOrbitSelect(o, px, py, pw, ph, innerX, innerW, right) {
-    const cx0 = innerX, cw0 = innerW;
-    drawText(o.title, innerX + 2, py + 26, { size: theme.TYPE.title, weight: 700, color: COLORS.ink });
-    const backW = 54, backH = 28;
-    const backX = right - backW, backY = py + 12;
-    fillRR(backX, backY, backW, backH, 4, COLORS.tabOffBg, COLORS.line2, 1);
-    drawText(i18n.ORBIT.BACK_BTN, backX + backW / 2, backY + backH / 2 + 0.5, { size: theme.TYPE.label, weight: 700, color: COLORS.ink2, align: 'center' });
-    hits.push({ kind: 'panelClose', x: backX, y: backY, w: backW, h: backH });
-    o.backRect = { x: round2(backX), y: round2(backY), w: backW, h: backH };
-    const ptsLabel = i18n.ORBIT.POINTS;
-    const labW = measure(ptsLabel, 10.5, 600);
-    const numW = measure(o.pointsText, 13, 700);
-    const chipW = 22 + labW + 6 + numW + 10;
-    const chipX = backX - 8 - chipW;
-    if (chipX > innerX + 78) {
-      fillRR(chipX, py + 14, chipW, 24, 12, COLORS.cashBg, COLORS.line2, 1);
-      drawStarGlyph(chipX + 12, py + 26, 5.5, COLORS.tok);
-      drawText(ptsLabel, chipX + 21, py + 26 + 0.5, { size: 10.5, weight: 600, color: COLORS.ink2 });
-      drawText(o.pointsText, chipX + chipW - 8, py + 26 + 0.5, { size: 13, weight: 700, color: COLORS.tok, align: 'right' });
-    }
-    ctx.fillStyle = COLORS.line;
-    ctx.fillRect(innerX, py + 50, innerW, 1);
-    const d = o.daily;
-    const dy = py + 60, dh = 92;
-    fillRR(cx0, dy, cw0, dh, 6, COLORS.cardBg, d.done ? COLORS.line2 : COLORS.cardLine, 1);
-    drawText(d.title, cx0 + 12, dy + 24, { size: 14, weight: 700, color: COLORS.ink });
-    const titleW = measure(d.title, 14, 700);
-    drawText(d.key, cx0 + 24 + titleW, dy + 24, { size: 10.5, weight: 600, color: COLORS.ink3, maxWidth: Math.max(30, cw0 - titleW - 150) });
-    const btnW = 124, btnH = 34;
-    const btnX = cx0 + cw0 - 12 - btnW, btnY = dy + Math.round((dh - btnH) / 2);
-    const hasBtn = d.btnKind !== 'none';
-    const btnOn = hasBtn && !(d.btnKind === 'orbitDouble' && o.adBusy);
-    fillRR(btnX, btnY, btnW, btnH, 5, btnOn ? COLORS.btnOnBg : COLORS.btnOffBg, btnOn ? COLORS.out : COLORS.line2, 1);
-    const btnLabel = (d.btnKind === 'orbitDouble' && o.adBusy) ? i18n.ORBIT.AD_BUSY : d.btn;
-    drawText(btnLabel, btnX + btnW / 2, btnY + btnH / 2 + 0.5, {
-      size: fitSize(btnLabel, btnW - 14, 12, 9, 700), weight: 700, color: btnOn ? COLORS.out : COLORS.ink3, align: 'center', maxWidth: btnW - 14
-    });
-    if (hasBtn) hits.push({ kind: d.btnKind, x: btnX, y: btnY, w: btnW, h: btnH });
-    o.dailyBtnRect = { x: round2(btnX), y: round2(btnY), w: btnW, h: btnH };
-    const descMaxW = Math.max(60, btnX - 12 - (cx0 + 12));
-    const descLines = wrapLines(d.desc, descMaxW, 10.5, 600, 2);
-    for (let i = 0; i < descLines.length; i++) {
-      drawText(descLines[i], cx0 + 12, dy + 48 + i * 16, { size: 10.5, weight: 600, color: d.done ? COLORS.out : COLORS.ink2, maxWidth: descMaxW });
-    }
-    let ly = dy + dh + 10;
-    drawText(o.levelsTitle, cx0 + 2, ly + 12, { size: 12, weight: 700, color: COLORS.ink2 });
-    drawText(o.levelsProgress, cx0 + cw0 - 2, ly + 12, { size: 11, weight: 600, color: COLORS.ink3, align: 'right' });
-    ly += 22;
-    const cols = 6, gap = 6;
-    const rows = Math.max(1, Math.ceil(o.levels.length / cols));
-    const availH = Math.max(60, py + ph - 8 - ly);
-    const cellH = clamp(Math.floor((availH - (rows - 1) * gap) / rows), 26, 42);
-    const cellW = (cw0 - (cols - 1) * gap) / cols;
-    o.levelsRects = [];
-    for (let i = 0; i < o.levels.length; i++) {
-      const lv = o.levels[i];
-      const gx = cx0 + (i % cols) * (cellW + gap);
-      const gy = ly + Math.floor(i / cols) * (cellH + gap);
-      let bg = COLORS.tabOffBg, line = COLORS.line2, col = COLORS.ink, bd = 1;
-      if (lv.status === 'locked') { bg = COLORS.btnOffBg; line = COLORS.line; col = COLORS.ink3; }
-      else if (lv.status === 'solved') { bg = COLORS.btnOnBg; line = COLORS.out; col = COLORS.out; }
-      else if (lv.status === 'skipped') { bg = COLORS.tabOffBg; line = COLORS.line3; col = COLORS.ink2; }
-      if (lv.current && lv.status !== 'solved') { line = COLORS.cyan; bd = 1.5; }
-      fillRR(gx, gy, cellW, cellH, 4, bg, line, bd);
-      drawText(lv.label, gx + cellW / 2, gy + cellH / 2 + 0.5, { size: 12.5, weight: 700, color: col, align: 'center' });
-      if (lv.status === 'solved') drawCheckGlyph(gx + cellW - 9, gy + 8, 3.2, COLORS.out);
-      else if (lv.status === 'skipped') drawDot(gx + cellW - 8, gy + 8, 2, COLORS.tok);
-      else if (lv.status === 'locked') drawLockGlyph(gx + cellW - 9, gy + 8, 3.4, COLORS.ink3);
-      lv.rect = { x: round2(gx), y: round2(gy), w: round2(cellW), h: round2(cellH) };
-      o.levelsRects.push(lv.rect);
-      hits.push({ kind: 'orbitLevel', index: i, x: gx, y: gy, w: cellW, h: cellH });
-    }
-    const gridBottom = ly + (rows - 1) * (cellH + gap) + cellH;
-    const noteTop = gridBottom + 12;
-    const noteAvail = py + ph - 8 - noteTop;
-    if (noteAvail >= 32) {
-      const noteLines = wrapLines(i18n.ORBIT.RULE_NOTE, cw0 - 24, 10.5, 600, 2);
-      const noteH = Math.min(noteAvail, 18 + noteLines.length * 16 + 6);
-      fillRR(cx0, noteTop, cw0, noteH, 6, COLORS.tipBg, COLORS.line, 1);
-      const show = Math.max(0, Math.min(noteLines.length, Math.floor((noteH - 18) / 16)));
-      for (let i = 0; i < show; i++) {
-        drawText(noteLines[i], cx0 + 12, noteTop + 18 + i * 16, { size: 10.5, weight: 600, color: COLORS.ink3, maxWidth: cw0 - 24 });
-      }
-    }
-  }
-  function drawOrbitPlay(o, px, py, pw, ph, innerX, innerW, right) {
-    const pl = o.play;
-    const headY = py + 12, headH = 28;
-    const listW = 56;
-    fillRR(innerX, headY, listW, headH, 4, COLORS.tabOffBg, COLORS.line2, 1);
-    drawText(i18n.ORBIT.LIST_BTN, innerX + listW / 2, headY + headH / 2 + 0.5, { size: theme.TYPE.label, weight: 700, color: COLORS.ink2, align: 'center' });
-    hits.push({ kind: 'orbitList', x: innerX, y: headY, w: listW, h: headH });
-    o.listRect = { x: round2(innerX), y: round2(headY), w: listW, h: headH };
-    const closeW = 50;
-    const closeX = right - closeW;
-    fillRR(closeX, headY, closeW, headH, 4, COLORS.tabOffBg, COLORS.line2, 1);
-    drawText(i18n.ORBIT.CLOSE_BTN, closeX + closeW / 2, headY + headH / 2 + 0.5, { size: theme.TYPE.label, weight: 700, color: COLORS.ink2, align: 'center' });
-    hits.push({ kind: 'panelClose', x: closeX, y: headY, w: closeW, h: headH });
-    o.closeRect = { x: round2(closeX), y: round2(headY), w: closeW, h: headH };
-    const numW = measure(o.pointsText, 12, 700);
-    const chipW = 14 + numW;
-    const chipX = closeX - 8 - chipW;
-    drawStarGlyph(chipX + 6, py + 26, 4.5, COLORS.tok);
-    drawText(o.pointsText, chipX + 14, py + 26 + 0.5, { size: 12, weight: 700, color: COLORS.tok });
-    const titleL = innerX + listW + 8;
-    const titleR = chipX - 8;
-    const titleMax = Math.max(40, titleR - titleL);
-    drawText(pl.titleText, (titleL + titleR) / 2, py + 26 + 0.5, {
-      size: fitSize(pl.titleText, titleMax, 14.5, 9.5, 700), weight: 700, color: COLORS.ink, align: 'center', maxWidth: titleMax
-    });
-    ctx.fillStyle = COLORS.line;
-    ctx.fillRect(innerX, py + 50, innerW, 1);
-    const topY = py + 56;
-    const bottomLimit = py + ph - 8;
-    const ctrlH = 40;
-    const lineH = 20;
-    const rowY = bottomLimit - ctrlH;
-    const lineY = rowY - 4 - lineH;
-    const boardAvailH = Math.max(80, lineY - 6 - topY);
-    const cell = Math.max(24, Math.min(56, Math.floor(Math.min((innerW - 6) / pl.w, boardAvailH / pl.h))));
-    const bw = cell * pl.w, bh = cell * pl.h;
-    const bx = px + Math.round((pw - bw) / 2);
-    const by = topY + Math.max(0, Math.round((boardAvailH - bh) / 2));
-    const cxp = function (x) { return bx + (x + 0.5) * cell; };
-    const cyp = function (y) { return by + (y + 0.5) * cell; };
-    fillRR(bx - 4, by - 4, bw + 8, bh + 8, 6, COLORS.cardBg, COLORS.cardLine, 1);
-    ctx.save();
-    ctx.strokeStyle = COLORS.line;
-    ctx.lineWidth = 1;
-    for (let gx = 1; gx < pl.w; gx++) {
-      ctx.beginPath(); ctx.moveTo(bx + gx * cell, by); ctx.lineTo(bx + gx * cell, by + bh); ctx.stroke();
-    }
-    for (let gy = 1; gy < pl.h; gy++) {
-      ctx.beginPath(); ctx.moveTo(bx, by + gy * cell); ctx.lineTo(bx + bw, by + gy * cell); ctx.stroke();
-    }
-    ctx.restore();
-    for (let i = 0; i < pl.cells.length; i++) {
-      const c = pl.cells[i];
-      fillRR(bx + c.x * cell + 3, by + c.y * cell + 3, cell - 6, cell - 6, 4, COLORS.tabOffBg, COLORS.line2, 1);
-    }
-    ctx.save();
-    ctx.strokeStyle = pl.linked ? COLORS.out : COLORS.teal;
-    ctx.lineWidth = Math.max(2, Math.round(cell * 0.1));
-    ctx.lineCap = 'round';
-    ctx.lineJoin = 'round';
-    ctx.beginPath();
-    ctx.moveTo(cxp(pl.ex), cyp(pl.ey));
-    const beam = pl.beam || [];
-    let lx = pl.ex, ly2 = pl.ey, ld = pl.ed | 0;
-    for (let i = 0; i < beam.length; i++) {
-      ctx.lineTo(cxp(beam[i].x), cyp(beam[i].y));
-      lx = beam[i].x; ly2 = beam[i].y; ld = beam[i].d | 0;
-    }
-    if (!pl.linked && beam.length) {
-      const nx = lx + ODX[ld], ny = ly2 + ODY[ld];
-      ctx.lineTo(cxp(lx) + (cxp(nx) - cxp(lx)) * 0.45, cyp(ly2) + (cyp(ny) - cyp(ly2)) * 0.45);
-    }
-    ctx.stroke();
-    ctx.restore();
-    const hs = Math.max(12, Math.round(cell * 0.54));
-    for (let i = 0; i < pl.cells.length; i++) {
-      const c = pl.cells[i];
-      const mx = cxp(c.x), my = cyp(c.y);
-      const isHint = !!(orbitHint && orbitHint.x === c.x && orbitHint.y === c.y);
-      ctx.save();
-      ctx.strokeStyle = isHint ? COLORS.tok : COLORS.teal;
-      ctx.lineWidth = Math.max(2.5, Math.round(cell * 0.09));
-      ctx.lineCap = 'round';
-      ctx.beginPath();
-      if (c.rot) { ctx.moveTo(mx - hs / 2, my - hs / 2); ctx.lineTo(mx + hs / 2, my + hs / 2); }
-      else { ctx.moveTo(mx - hs / 2, my + hs / 2); ctx.lineTo(mx + hs / 2, my - hs / 2); }
-      ctx.stroke();
-      if (isHint) {
-        ctx.strokeStyle = COLORS.tok;
-        ctx.lineWidth = 1.6;
-        rrect(bx + c.x * cell + 2, by + c.y * cell + 2, cell - 4, cell - 4, 4);
-        ctx.stroke();
-      }
-      ctx.restore();
-    }
-    fillRR(bx + pl.ex * cell + 2, by + pl.ey * cell + 2, cell - 4, cell - 4, 5, COLORS.btnOnBg, COLORS.teal, 1.4);
-    drawArrowGlyph(cxp(pl.ex), cyp(pl.ey), pl.ed, Math.round(cell * 0.2), COLORS.teal);
-    const rx = cxp(pl.rx), ry = cyp(pl.ry);
-    const rr = Math.max(8, Math.round(cell * 0.2));
-    ctx.save();
-    ctx.strokeStyle = pl.linked ? COLORS.out : COLORS.ink2;
-    ctx.lineWidth = Math.max(2, Math.round(cell * 0.08));
-    ctx.beginPath(); ctx.arc(rx, ry, rr, 0, Math.PI * 2); ctx.stroke();
-    ctx.fillStyle = pl.linked ? COLORS.out : COLORS.ink3;
-    ctx.beginPath(); ctx.arc(rx, ry, Math.max(2, rr * 0.38), 0, Math.PI * 2); ctx.fill();
-    ctx.restore();
-    o.cellRects = [];
-    for (let gy = 0; gy < pl.h; gy++) {
-      const row = [];
-      for (let gx = 0; gx < pl.w; gx++) {
-        row.push({ x: round2(bx + gx * cell), y: round2(by + gy * cell), w: cell, h: cell });
-        hits.push({ kind: 'orbitCell', gx: gx, gy: gy, x: bx + gx * cell, y: by + gy * cell, w: cell, h: cell });
-      }
-      o.cellRects.push(row);
-    }
-    o.boardRect = { x: round2(bx), y: round2(by), w: round2(bw), h: round2(bh), cell: cell };
-    o.ctrlRect = { x: round2(innerX), y: round2(rowY), w: round2(innerW), h: ctrlH };
-    if (!pl.linked) {
-      if (!o.adMsg) {
-        const rightW = Math.min(120, measure(pl.statusRight, 11, 700) + 4);
-        const leftMax = Math.max(60, innerW - rightW - 12);
-        drawText(pl.statusLeft, innerX + 2, lineY + lineH / 2 + 0.5, {
-          size: fitSize(pl.statusLeft, leftMax, 11, 8.5, 600), weight: 600,
-          color: orbitHint ? COLORS.tok : COLORS.ink2, maxWidth: leftMax
-        });
-        drawText(pl.statusRight, innerX + innerW - 2, lineY + lineH / 2 + 0.5, { size: 11, weight: 700, color: COLORS.ink3, align: 'right', maxWidth: rightW });
-      }
-      const n = pl.controls.length;
-      const gap = 6;
-      const btnW = (innerW - gap * (n - 1)) / n;
-      o.ctrlRects = {};
-      o.resultRects = null;
-      for (let i = 0; i < n; i++) {
-        const b = pl.controls[i];
-        const rx2 = innerX + i * (btnW + gap), ry2 = rowY;
-        fillRR(rx2, ry2, btnW, ctrlH, 5, b.on ? COLORS.tabOffBg : COLORS.btnOffBg, b.on ? COLORS.line3 : COLORS.line, 1);
-        drawText(b.label, rx2 + btnW / 2, ry2 + ctrlH / 2 + 0.5, { size: 12.5, weight: 700, color: b.on ? COLORS.ink : COLORS.ink3, align: 'center' });
-        b.rect = { x: round2(rx2), y: round2(ry2), w: round2(btnW), h: ctrlH };
-        o.ctrlRects[b.id] = b.rect;
-        hits.push({ kind: b.id, x: rx2, y: ry2, w: btnW, h: ctrlH });
-      }
-    } else {
-      if (!o.adMsg) {
-        drawText(pl.resultText, innerX + innerW / 2, lineY + lineH / 2 + 0.5, {
-          size: fitSize(pl.resultText, innerW - 8, 14, 10, 700), weight: 700, color: COLORS.out, align: 'center', maxWidth: innerW - 8
-        });
-      }
-      const n = pl.resultButtons.length;
-      const gap = 8;
-      const btnW = n > 0 ? Math.min(200, (innerW - gap * (n - 1)) / n) : 0;
-      const totalW = btnW * n + gap * (n - 1);
-      const sx = innerX + Math.round((innerW - totalW) / 2);
-      o.ctrlRects = null;
-      o.resultRects = {};
-      for (let i = 0; i < n; i++) {
-        const b = pl.resultButtons[i];
-        const rx3 = sx + i * (btnW + gap), ry3 = rowY;
-        const primary = b.on && (b.id === 'orbitDouble' || b.id === 'orbitNext');
-        fillRR(rx3, ry3, btnW, ctrlH, 5, b.on ? (primary ? COLORS.btnOnBg : COLORS.tabOffBg) : COLORS.btnOffBg, b.on ? (primary ? COLORS.out : COLORS.line3) : COLORS.line, 1);
-        drawText(b.label, rx3 + btnW / 2, ry3 + ctrlH / 2 + 0.5, {
-          size: fitSize(b.label, btnW - 12, 12.5, 9, 700), weight: 700, color: b.on ? (primary ? COLORS.out : COLORS.ink) : COLORS.ink3, align: 'center', maxWidth: btnW - 12
-        });
-        b.rect = { x: round2(rx3), y: round2(ry3), w: round2(btnW), h: ctrlH };
-        o.resultRects[b.id] = b.rect;
-        if (b.on) hits.push({ kind: b.id, x: rx3, y: ry3, w: btnW, h: ctrlH });
-      }
-    }
-  }
-  function drawAtrium(o, L) {
-    if (!o) return;
-    const px = L.panelX, py = L.panelY, pw = L.panelW, ph = L.panelH;
-    const innerX = px + 10, innerW = pw - 20, right = px + pw - 10;
-    fillRR(px, py, pw, ph, 6, COLORS.panelBg, COLORS.line2, 1);
-    o.rect = { x: round2(px), y: round2(py), w: round2(pw), h: round2(ph) };
-    drawText(o.title, innerX + 2, py + 26, { size: theme.TYPE.title, weight: 700, color: COLORS.ink });
-    const backW = 54, backH = 28;
-    const backX = right - backW, backY = py + 12;
-    fillRR(backX, backY, backW, backH, 4, COLORS.tabOffBg, COLORS.line2, 1);
-    drawText(i18n.ATRIUM.BACK_BTN, backX + backW / 2, backY + backH / 2 + 0.5, { size: theme.TYPE.label, weight: 700, color: COLORS.ink2, align: 'center' });
-    hits.push({ kind: 'panelClose', x: backX, y: backY, w: backW, h: backH });
-    o.backRect = { x: round2(backX), y: round2(backY), w: backW, h: backH };
-    const ptsLabel = i18n.ATRIUM.POINTS;
-    const labW = measure(ptsLabel, 10.5, 600);
-    const numW = measure(o.pointsText, 13, 700);
-    const chipW = 22 + labW + 6 + numW + 10;
-    const chipX = backX - 8 - chipW;
-    if (chipX > innerX + 72) {
-      fillRR(chipX, py + 14, chipW, 24, 12, COLORS.cashBg, COLORS.line2, 1);
-      drawStarGlyph(chipX + 12, py + 26, 5.5, COLORS.tok);
-      drawText(ptsLabel, chipX + 21, py + 26 + 0.5, { size: 10.5, weight: 600, color: COLORS.ink2 });
-      drawText(o.pointsText, chipX + chipW - 8, py + 26 + 0.5, { size: 13, weight: 700, color: COLORS.tok, align: 'right' });
-    }
-    ctx.fillStyle = COLORS.line;
-    ctx.fillRect(innerX, py + 50, innerW, 1);
-    drawText(o.titleLine, innerX + 2, py + 70, { size: 11.5, weight: 700, color: o.hasTitle ? COLORS.tok : COLORS.ink3, maxWidth: Math.max(60, innerW - 96) });
-    drawText(o.collectText, right - 2, py + 70, { size: 10.5, weight: 600, color: COLORS.ink3, align: 'right' });
-    const tabsTop = py + 82, tabH = 30, tGap = 5;
-    const tw = (innerW - tGap * (o.slots.length - 1)) / Math.max(1, o.slots.length);
-    o.tabRects = [];
-    for (let i = 0; i < o.slots.length; i++) {
-      const sl = o.slots[i];
-      const gx = innerX + i * (tw + tGap);
-      fillRR(gx, tabsTop, tw, tabH, 4, sl.active ? COLORS.cyan : COLORS.tabOffBg, sl.active ? null : COLORS.line2, 1);
-      drawText(sl.label, gx + tw / 2, tabsTop + tabH / 2 + 0.5, {
-        size: fitSize(sl.label, tw - 8, 11, 8.5, 700), weight: 700,
-        color: sl.active ? COLORS.inkDark : COLORS.ink2, align: 'center', maxWidth: tw - 8
-      });
-      if (sl.itemId) drawDot(gx + tw - 7, tabsTop + 6, 2.2, sl.active ? COLORS.inkDark : COLORS.tok);
-      sl.rect = { x: round2(gx), y: round2(tabsTop), w: round2(tw), h: tabH };
-      o.tabRects.push(sl.rect);
-      hits.push({ kind: 'atriumSlot', id: sl.id, x: gx, y: tabsTop, w: tw, h: tabH });
-    }
-    const curY = tabsTop + tabH + 6;
-    drawText(o.currentText, innerX + 2, curY + 13, { size: 11, weight: 600, color: COLORS.ink2, maxWidth: Math.max(60, innerW - 60) });
-    o.clearRect = null;
-    if (o.canClear) {
-      const cw2 = 46, ch2 = 22;
-      const cx2 = right - cw2, cy2 = curY + 2;
-      fillRR(cx2, cy2, cw2, ch2, 4, COLORS.tabOffBg, COLORS.line2, 1);
-      drawText(o.clearText, cx2 + cw2 / 2, cy2 + ch2 / 2 + 0.5, { size: 10.5, weight: 700, color: COLORS.ink2, align: 'center' });
-      hits.push({ kind: 'atriumClear', x: cx2, y: cy2, w: cw2, h: ch2 });
-      o.clearRect = { x: round2(cx2), y: round2(cy2), w: cw2, h: ch2 };
-    }
-    const rowsTop = curY + 26;
-    const limitY = py + ph - 80;
-    const n = o.rows.length;
-    const rg = 6;
-    const rowH = n > 0 ? clamp(Math.floor((limitY - rowsTop - rg * (n - 1)) / n), 40, 58) : 0;
-    const rowX = px + 10, rowW = pw - 20;
-    for (let i = 0; i < n; i++) {
-      const it = o.rows[i];
-      const ry = rowsTop + i * (rowH + rg);
-      fillRR(rowX, ry, rowW, rowH, 5, COLORS.cardBg, it.on ? COLORS.cardLine : COLORS.line, 1);
-      const rL = rowX + 10;
-      const btnW = 78, btnH = Math.min(26, rowH - 12);
-      const btnX = rowX + rowW - 10 - btnW;
-      const btnY = ry + Math.round((rowH - btnH) / 2);
-      const tMaxW = Math.max(40, btnX - 8 - rL);
-      const nameSize = fitSize(it.name, tMaxW, 12.5, 9.5, 700);
-      drawText(it.name, rL, ry + Math.round(rowH * 0.36) + 0.5, { size: nameSize, weight: 700, color: it.owned ? COLORS.ink : COLORS.ink2, maxWidth: tMaxW });
-      const dl = wrapLines(it.descLine, tMaxW, 10, 600, 1);
-      drawText(dl[0] || '', rL, ry + Math.round(rowH * 0.72) + 1.5, { size: 10, weight: 600, color: (it.cost > 0 && !it.owned && !it.affordable) ? COLORS.ink3 : COLORS.ink2, maxWidth: tMaxW });
-      fillRR(btnX, btnY, btnW, btnH, 4, it.on ? COLORS.btnOnBg : COLORS.btnOffBg, it.on ? COLORS.out : COLORS.line2, 1);
-      drawText(it.btn, btnX + btnW / 2, btnY + btnH / 2 + 0.5, {
-        size: fitSize(it.btn, btnW - 10, 11, 8.5, 700), weight: 700,
-        color: it.on ? COLORS.out : COLORS.ink3, align: 'center', maxWidth: btnW - 10
-      });
-      it.rect = { x: round2(rowX), y: round2(ry), w: round2(rowW), h: round2(rowH) };
-      it.btnRect = { x: round2(btnX), y: round2(btnY), w: btnW, h: round2(btnH) };
-      if (it.tappable) hits.push({ kind: 'atriumItem', id: it.id, op: it.op, x: btnX, y: btnY, w: btnW, h: btnH });
-    }
-    const themesSize = fitSize(o.themesLine, innerW - 4, 10.5, 8, 600);
-    drawText(o.themesLine, innerX + 2, py + ph - 60, { size: themesSize, weight: 600, color: COLORS.ink2, maxWidth: innerW - 4 });
-    const noteSize = fitSize(o.footNote, innerW - 4, 9.5, 7.5, 600);
-    drawText(o.footNote, innerX + 2, py + ph - 44, { size: noteSize, weight: 600, color: COLORS.ink3, maxWidth: innerW - 4 });
-    drawAtriumMsg(o, px, py, pw, ph);
-  }
-  function drawAtriumMsg(o, px, py, pw, ph) {
-    if (!o.msg) return;
-    const tw = Math.min(pw - 40, Math.max(120, measure(o.msg, 11, 700) + 30));
-    const bx = px + Math.round((pw - tw) / 2);
-    const by = py + ph - 36;
-    fillRR(bx, by, tw, 26, 13, COLORS.tipBg, COLORS.tok, 1);
-    drawText(o.msg, px + pw / 2, by + 13 + 0.5, {
-      size: fitSize(o.msg, tw - 16, 11, 8.5, 700), weight: 700, color: COLORS.tok, align: 'center', maxWidth: tw - 16
-    });
-  }
-  function drawRecBanner(b, L, hasToast) {
-    if (!b) return;
-    const x = L.margin;
-    const bw = w - 2 * L.margin;
-    const bh = 34;
-    const repair = b.mode === 'repair';
-    const y = L.hudBottom + 6 + (hasToast ? 40 : 0);
-    const alpha = b.persistent ? 1 : clamp(b.remain / 0.3, 0, 1);
-    ctx.save();
-    ctx.globalAlpha = 0.35 + 0.65 * alpha;
-    fillRR(x, y, bw, bh, 5, repair ? COLORS.warnBg : COLORS.btnOnBg, repair ? COLORS.tok : COLORS.out, 1);
-    fillRR(x, y + 4, 3, bh - 8, 1.5, repair ? COLORS.tok : COLORS.out, null, 0);
-    const textX = x + 11;
-    const maxW = bw - 20;
-    const size = fitSize(b.text, maxW, 11, 8, 700);
-    const ty = b.frac != null ? y + 14 : y + bh / 2;
-    drawText(b.text, textX, ty + 0.5, { size: size, weight: 700, color: repair ? COLORS.ink : COLORS.out, maxWidth: maxW });
-    if (b.frac != null) {
-      const barX = x + 11;
-      const barY = y + bh - 9;
-      const barW = bw - 22;
-      ctx.fillStyle = COLORS.line2;
-      ctx.fillRect(barX, barY, barW, 3);
-      ctx.fillStyle = COLORS.tok;
-      ctx.fillRect(barX, barY, Math.max(1, barW * clamp(b.frac, 0, 1)), 3);
-    }
-    ctx.restore();
-    b.rect = { x: round2(x), y: round2(y), w: round2(bw), h: round2(bh) };
-  }
-  function drawRecovery(o, L) {
-    if (!o) return;
-    const px = L.panelX, py = L.panelY, pw = L.panelW, ph = L.panelH;
-    const innerX = px + 10, innerW = pw - 20, right = px + pw - 10;
-    fillRR(px, py, pw, ph, 6, COLORS.panelBg, COLORS.line2, 1);
-    o.rect = { x: round2(px), y: round2(py), w: round2(pw), h: round2(ph) };
-    drawText(o.title, innerX + 2, py + 26, { size: theme.TYPE.title, weight: 700, color: COLORS.ink });
-    const backW = 54, backH = 28;
-    const backX = right - backW, backY = py + 12;
-    fillRR(backX, backY, backW, backH, 4, COLORS.tabOffBg, COLORS.line2, 1);
-    drawText(i18n.RECOVERY.BACK_BTN, backX + backW / 2, backY + backH / 2 + 0.5, { size: theme.TYPE.label, weight: 700, color: COLORS.ink2, align: 'center' });
-    hits.push({ kind: 'panelClose', x: backX, y: backY, w: backW, h: backH });
-    o.backRect = { x: round2(backX), y: round2(backY), w: backW, h: backH };
-    const labW = measure(o.cashLabel, 10.5, 600);
-    const numW = measure(o.cashText, 13, 700);
-    const chipW = 20 + labW + 6 + numW + 10;
-    const chipX = backX - 8 - chipW;
-    if (chipX > innerX + 70) {
-      fillRR(chipX, py + 14, chipW, 24, 12, COLORS.cashBg, COLORS.line2, 1);
-      drawText(o.cashLabel, chipX + 10, py + 26 + 0.5, { size: 10.5, weight: 600, color: COLORS.ink2 });
-      drawText(o.cashText, chipX + chipW - 8, py + 26 + 0.5, { size: 13, weight: 700, color: COLORS.out, align: 'right' });
-    }
-    ctx.fillStyle = COLORS.line;
-    ctx.fillRect(innerX, py + 50, innerW, 1);
-    const cardX = innerX, cardW = innerW;
-    const cy = py + 58;
-    const cardH = 78;
-    fillRR(cardX, cy, cardW, cardH, 6, COLORS.cardBg, o.paused ? COLORS.tok : COLORS.cardLine, 1);
-    const rcx = cardX + 38, rcy = cy + cardH / 2, rr = 21;
-    drawRing(rcx, rcy, rr, o.ringFrac, o.paused ? COLORS.tok : COLORS.out, COLORS.line2, 5);
-    drawText(o.ringText, rcx, rcy + 0.5, {
-      size: fitSize(o.ringText, rr * 1.6, 12, 8.5, 700), weight: 700,
-      color: o.paused ? COLORS.tok : COLORS.out, align: 'center', maxWidth: rr * 1.7
-    });
-    const tL = rcx + rr + 12;
-    const tW = Math.max(60, cardX + cardW - 12 - tL);
-    const statusLines = wrapLines(o.statusLine, tW, 12, 700, 2);
-    for (let i = 0; i < statusLines.length; i++) {
-      drawText(statusLines[i], tL, cy + 22 + i * 16, { size: 12, weight: 700, color: o.paused ? COLORS.tok : COLORS.ink, maxWidth: tW });
-    }
-    const noteTop = cy + 22 + statusLines.length * 16 + 4;
-    const noteLines = wrapLines(o.repairNote, tW, 10, 600, 2);
-    for (let i = 0; i < noteLines.length; i++) {
-      if (noteTop + i * 13 > cy + cardH - 8) break;
-      drawText(noteLines[i], tL, noteTop + i * 13, { size: 10, weight: 600, color: COLORS.ink3, maxWidth: tW });
-    }
-    const listTop = cy + cardH + 10;
-    drawText(o.listTitle, innerX + 2, listTop + 8, { size: 12, weight: 700, color: COLORS.ink2 });
-    drawText(o.collectText, right - 2, listTop + 8, { size: 11, weight: 600, color: COLORS.ink3, align: 'right' });
-    const rowsTop = listTop + 22;
-    const limitY = py + ph - 84;
-    const n = o.rows.length;
-    const rg = 8;
-    const rowH = n > 0 ? clamp(Math.floor((limitY - rowsTop - rg * (n - 1)) / n), 64, 96) : 0;
-    const rowX = px + 10, rowW = pw - 20;
-    for (let i = 0; i < n; i++) {
-      const it = o.rows[i];
-      const ry = rowsTop + i * (rowH + rg);
-      fillRR(rowX, ry, rowW, rowH, 5, COLORS.cardBg, it.active ? COLORS.out : (it.on ? COLORS.cardLine : COLORS.line), 1);
-      const gx = rowX + 24, gy = ry + rowH / 2;
-      drawSiteGlyph(it.id, gx, gy, it.active ? COLORS.out : (it.unlocked ? COLORS.ink : COLORS.ink3));
-      const rL = rowX + 44;
-      const btnW = 96, btnH = 32;
-      const btnX = rowX + rowW - 10 - btnW;
-      const btnY = ry + Math.round((rowH - btnH) / 2);
-      const tMaxW = Math.max(50, btnX - 8 - rL);
-      const nameSize = fitSize(it.name, tMaxW, 13, 9.5, 700);
-      const nameY = ry + Math.round(rowH * 0.34) + 0.5;
-      drawText(it.name, rL, nameY, { size: nameSize, weight: 700, color: (it.unlocked || it.canUnlock) ? COLORS.ink : COLORS.ink2, maxWidth: tMaxW });
-      const dl = wrapLines(it.descLine, tMaxW, 10, 600, 2);
-      for (let li = 0; li < dl.length; li++) {
-        if (ry + Math.round(rowH * 0.6) + li * 13 > ry + rowH - 8) break;
-        drawText(dl[li], rL, ry + Math.round(rowH * 0.66) + li * 13, {
-          size: 10, weight: 600,
-          color: (!it.unlocked && !it.canUnlock) ? COLORS.ink3 : COLORS.ink2, maxWidth: tMaxW
-        });
-      }
-      fillRR(btnX, btnY, btnW, btnH, 5, it.on ? COLORS.btnOnBg : (it.active ? COLORS.tabOffBg : COLORS.btnOffBg), it.on ? COLORS.out : (it.active ? COLORS.line3 : COLORS.line2), 1);
-      drawText(it.btn, btnX + btnW / 2, btnY + btnH / 2 + 0.5, {
-        size: fitSize(it.btn, btnW - 12, 11.5, 8.5, 700), weight: 700,
-        color: it.on ? COLORS.out : (it.active ? COLORS.ink2 : COLORS.ink3), align: 'center', maxWidth: btnW - 12
-      });
-      it.rect = { x: round2(rowX), y: round2(ry), w: round2(rowW), h: round2(rowH) };
-      it.btnRect = { x: round2(btnX), y: round2(btnY), w: btnW, h: round2(btnH) };
-      if (it.tappable) hits.push({ kind: 'recSite', id: it.id, op: it.op, x: btnX, y: btnY, w: btnW, h: btnH });
-    }
-    const noteSize = fitSize(o.footNote, innerW - 4, 9.5, 7.5, 600);
-    drawText(o.footNote, innerX + 2, py + ph - 44, { size: noteSize, weight: 600, color: COLORS.ink3, maxWidth: innerW - 4 });
-    drawRecoveryMsg(o, px, py, pw, ph);
-  }
-  function drawRecoveryMsg(o, px, py, pw, ph) {
-    if (!o.msg) return;
-    const tw = Math.min(pw - 40, Math.max(120, measure(o.msg, 11, 700) + 30));
-    const bx = px + Math.round((pw - tw) / 2);
-    const by = py + ph - 36;
-    fillRR(bx, by, tw, 26, 13, COLORS.tipBg, COLORS.tok, 1);
-    drawText(o.msg, px + pw / 2, by + 13 + 0.5, {
-      size: fitSize(o.msg, tw - 16, 11, 8.5, 700), weight: 700, color: COLORS.tok, align: 'center', maxWidth: tw - 16
-    });
-  }
   function drawShop(o, L) {
     if (!o) return;
     const px = L.panelX, py = L.panelY, pw = L.panelW, ph = L.panelH;
@@ -3582,13 +2834,28 @@ function createLayer(opts) {
     }
     ctx.fillStyle = COLORS.line;
     ctx.fillRect(innerX, py + 50, innerW, 1);
-    const rowsTop = py + 58;
+    // D14 页签
+    const tabs = o.tabs || [];
+    const tabY = py + 54, tabH = 26, tabGap = 4;
+    const tabW = Math.floor((innerW - tabGap * (tabs.length - 1)) / Math.max(1, tabs.length));
+    for (let i = 0; i < tabs.length; i++) {
+      const tb = tabs[i];
+      const tx = innerX + i * (tabW + tabGap);
+      const act = tb.id === o.tab;
+      fillRR(tx, tabY, tabW, tabH, 4, act ? COLORS.btnOnBg : COLORS.tabOffBg, act ? COLORS.out : COLORS.line2, 1);
+      drawText(tb.label, tx + tabW / 2, tabY + tabH / 2 + 0.5, { size: fitSize(tb.label, tabW - 8, 11, 8.5, 700), weight: 700, color: act ? COLORS.out : COLORS.ink2, align: 'center', maxWidth: tabW - 8 });
+      hits.push({ kind: 'shopTab', id: tb.id, x: tx, y: tabY, w: tabW, h: tabH });
+      tb.rect = { x: round2(tx), y: round2(tabY), w: tabW, h: tabH };
+    }
+    const rowsTop = py + 90;
     const limitY = py + ph - 64;
     const n = o.rows.length;
     const rg = 8;
     const rowH = n > 0 ? clamp(Math.floor((limitY - rowsTop - rg * (n - 1)) / n), 58, 120) : 0;
     const rowX = innerX, rowW = innerW;
-    for (let i = 0; i < n; i++) {
+    if (o.tab === 'packs' || o.tab === 'crew') {
+      drawCardsPanel(o, L, o.cards);
+    } else for (let i = 0; i < n; i++) {
       const it = o.rows[i];
       const ry = rowsTop + i * (rowH + rg);
       fillRR(rowX, ry, rowW, rowH, 5, COLORS.cardBg, it.on ? COLORS.cyan : COLORS.line, 1);
@@ -3820,9 +3087,6 @@ function createLayer(opts) {
     }
   }
   function signature(model) {
-    const lab = model.lab;
-    const orb = model.orbit;
-    const atr = model.atrium;
     const slideT = model.toast && model.toast.remain > (relMod.TRACK.toastMs / 1000 - MOTION.toastSlideMs / 1000);
     const fxOn = !!(pressFx || panelFx || pulseFx || shakeFx || focusCard);
     const anim = (model.warn || slideT || fxOn) ? Math.round(animT * 30) : 0;
@@ -3842,11 +3106,6 @@ function createLayer(opts) {
       tip: (model.tip.fresh ? '1' : '0') + '~' + model.tip.text,
       panel: model.panel || '',
       star: model.star ? [model.star.page, model.star.pages, model.star.sub, model.star.ov.map(function (c) { return c.label + c.value; }).join('~'), model.star.rows.map(function (r) { return r.id + r.state + r.km + r.right + r.tag; }).join('|'), model.star.station.cur, model.star.station.next, model.star.station.ready ? 1 : 0, model.star.station.badge].join('#') : '',
-      lab: lab ? [lab.tab || '', (lab.tabs || []).map(function (t) { return t.id + ':' + (t.active ? 1 : 0); }).join(','),
-        lab.gemsText || '',
-        lab.node ? [lab.node.level, lab.node.rateText, lab.node.nextRateText || '', lab.node.costText || '',
-          lab.node.can ? 1 : 0, lab.node.protectLeft, lab.stats.wins, lab.stats.fails, lab.stats.feesText].join('~') : 'stub',
-        lab.stats ? lab.stats.wins : '', lab.stats ? lab.stats.fails : ''].join('#') : '',
       research: model.research ? [
         model.research.tab, model.research.gems,
         model.research.busy ? 1 : 0, model.research.msg, model.research.armed ? 1 : 0,
@@ -3866,37 +3125,21 @@ function createLayer(opts) {
         }).join('|'),
         model.research.confirm ? [model.research.confirm.slot, model.research.confirm.gems].join('~') : ''
       ].join('#') : '',
-      orbit: orb ? [
-        orb.view, orb.points,
-        orb.dailyPending ? 1 : 0, orb.daily.done ? 1 : 0, orb.daily.doubled ? 1 : 0, orb.daily.canDouble ? 1 : 0,
-        orb.status.current, orb.status.solvedCount, orb.adBusy ? 1 : 0, orb.adMsg || '',
-        orb.hint ? (orb.hint.x + ',' + orb.hint.y) : '',
-        orb.play ? [
-          orb.play.mode, orb.play.index, orb.play.linked ? 1 : 0, orb.play.moves, orb.play.canUndo ? 1 : 0,
-          orb.play.reason || '', (orb.play.rots || []).join(''),
-          (orb.play.controls || []).map(function (b) { return b.id + ':' + (b.on ? 1 : 0); }).join(','),
-          (orb.play.resultButtons || []).map(function (b) { return b.id + ':' + (b.on ? 1 : 0) + ':' + b.label; }).join(','),
-          orb.play.resultText || ''
-        ].join('~') : ''
-      ].join('|') : '',
-      atrium: atr ? [
-        atr.slotId, atr.points, atr.status.ownedCount, atr.status.placedCount, atr.status.title,
-        JSON.stringify(atr.status.placed), atr.msg,
-        (atr.rows || []).map(function (x) { return x.id + ':' + x.op + ':' + (x.on ? 1 : 0) + ':' + (x.placedSlot || '') + ':' + (x.affordable ? 1 : 0); }).join(',')
-      ].join('|') : '',
       strip: model.strip ? [model.strip.left, model.strip.right, model.strip.protected ? 1 : 0, model.strip.warn ? 1 : 0].join('~') : '',
-      rec: model.recovery ? [
-        model.recovery.site, model.recovery.paused ? 1 : 0, model.recovery.repair.remainingSec,
-        model.recovery.cash, model.recovery.msg,
-        (model.recovery.rows || []).map(function (x) { return x.id + ':' + x.op + ':' + (x.on ? 1 : 0) + ':' + (x.unlocked ? 1 : 0); }).join(',')
-      ].join('|') : '',
-      recBanner: model.recBanner ? [model.recBanner.mode, model.recBanner.text, model.recBanner.remain > 0 ? Math.ceil(model.recBanner.remain * 10) : 0].join('|') : '',
-      recEntry: model.recEntry ? model.recEntry.label : '',
       shop: model.shop ? [
-        model.shop.gems, model.shop.busy ? 1 : 0, model.shop.msg,
+        model.shop.gems, model.shop.busy ? 1 : 0, model.shop.msg, model.shop.tab || 'supply',
+        model.shop.tabs ? model.shop.tabs.map(function (t) { return t.id; }).join(',') : '',
         (model.shop.rows || []).map(function (x) {
           return [x.id, x.btn, x.sub, x.on ? 1 : 0, x.disabled ? 1 : 0].join('~');
-        }).join('|')
+        }).join('|'),
+        model.shop.cards ? [
+          model.shop.cards.gems, model.shop.cards.ownedCount, model.shop.cards.total,
+          model.shop.cards.page, model.shop.cards.pages, model.shop.cards.busy ? 1 : 0,
+          model.shop.cards.packs.map(function (p) { return p.id + ':' + p.sub + ':' + (p.buttons || []).map(function (b) { return b.label + (b.disabled ? 'x' : 'o'); }).join(','); }).join(';'),
+          model.shop.cards.reveal ? model.shop.cards.reveal.lines.map(function (l) { return l.name + l.rar + l.tag + (l.pity ? 'p' : ''); }).join(',') : '',
+          model.shop.cards.seats.map(function (s) { return s.cardId || '-'; }).join(','),
+          model.shop.cards.pageCards.map(function (c) { return c.id + ':' + c.lv + ':' + c.n + ':' + (c.seated ? 1 : 0) + ':' + (c.canUpgrade ? 1 : 0); }).join(',')
+        ].join('~') : ''
       ].join('#') : '',
       orders: model.orders ? [
         model.orders.done, model.orders.total, model.orders.doneText,
@@ -3940,9 +3183,6 @@ function createLayer(opts) {
     texts = [];
     hits = [];
     qaDraws = []; qaOverflow = []; qaClip = []; qaOverflowCount = 0; qaClipCount = 0;
-    orbitEntryRect = null;
-    atriumEntryRect = null;
-    recoveryEntryRect = null;
     settingsEntryRect = null;
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     ctx.clearRect(0, 0, w, h);
@@ -3961,14 +3201,6 @@ function createLayer(opts) {
     try {
       if (model.panel === 'lab' && model.research) {
         drawResearch(model.research, L);
-      } else if (model.panel === 'lab' && model.lab) {
-        drawLab(model.lab, L);
-      } else if (model.panel === 'orbit' && model.orbit) {
-        drawOrbit(model.orbit, L);
-      } else if (model.panel === 'atrium' && model.atrium) {
-        drawAtrium(model.atrium, L);
-      } else if (model.panel === 'recovery' && model.recovery) {
-        drawRecovery(model.recovery, L);
       } else if (model.panel === 'orders' && model.orders) {
         drawOrders(model.orders, L);
       } else if (model.panel === 'shop' && model.shop) {
@@ -3982,7 +3214,7 @@ function createLayer(opts) {
         ctx.fillRect(0, L.stackTop, w, L.navY - L.stackTop);
         ctx.fillStyle = COLORS.line;
         ctx.fillRect(0, L.stackTop, w, 1);
-        drawInfoRow(model.sheet, model.tip, model.strip, L, model.orbit ? { pending: !!model.orbit.dailyPending } : null, model.recEntry);
+        drawInfoRow(model.sheet, model.tip, model.strip, L);
         if (!collapsed) {
           drawTabs(model.tabs, L);
           drawCards(model.cards, L);
@@ -3990,15 +3222,11 @@ function createLayer(opts) {
         }
       }
     } finally { if (pfx) ctx.restore(); }
-    model.orbitEntry = orbitEntryRect;
-    model.atriumEntry = atriumEntryRect;
-    model.recoveryEntry = recoveryEntryRect;
-    const activeNav = model.panel === 'lab' ? 'lab' : (model.panel === 'orders' ? 'orders' : (model.panel === 'shop' ? 'shop' : (model.panel === 'map' ? 'map' : ((model.panel === 'orbit' || model.panel === 'atrium' || model.panel === 'recovery' || model.panel === 'settings') ? 'none' : 'launch'))));
+    const activeNav = model.panel === 'lab' ? 'lab' : (model.panel === 'orders' ? 'orders' : (model.panel === 'shop' ? 'shop' : (model.panel === 'map' ? 'map' : (model.panel === 'settings' ? 'none' : 'launch'))));
     drawNav(L, activeNav);
     drawToast(model.toast, L);
-    drawRecBanner(model.recBanner, L, !!model.toast);
     drawPressFx();
-    if (model.panel === 'lab' || model.panel === 'orbit' || model.panel === 'atrium' || model.panel === 'recovery' || model.panel === 'orders' || model.panel === 'shop' || model.panel === 'map' || model.panel === 'settings') {
+    if (model.panel === 'lab' || model.panel === 'orders' || model.panel === 'shop' || model.panel === 'map' || model.panel === 'settings') {
       for (let i = 0; i < model.tabs.length; i++) model.tabs[i].rect = null;
       for (let i = 0; i < model.cards.length; i++) { model.cards[i].rect = null; model.cards[i].visible = false; }
     } else if (collapsed) {
@@ -4023,7 +3251,7 @@ function createLayer(opts) {
     model.nav = [];
     for (let i = 0; i < NAV_ITEMS.length; i++) {
       const r = L.nav[i];
-      const isActive = model.panel === 'lab' ? NAV_ITEMS[i].key === 'lab' : (model.panel === 'orders' ? NAV_ITEMS[i].key === 'orders' : (model.panel === 'shop' ? NAV_ITEMS[i].key === 'shop' : (model.panel === 'map' ? NAV_ITEMS[i].key === 'map' : ((model.panel === 'orbit' || model.panel === 'atrium' || model.panel === 'recovery' || model.panel === 'settings') ? false : !!NAV_ITEMS[i].active))));
+      const isActive = model.panel === 'lab' ? NAV_ITEMS[i].key === 'lab' : (model.panel === 'orders' ? NAV_ITEMS[i].key === 'orders' : (model.panel === 'shop' ? NAV_ITEMS[i].key === 'shop' : (model.panel === 'map' ? NAV_ITEMS[i].key === 'map' : (model.panel === 'settings' ? false : !!NAV_ITEMS[i].active))));
       model.nav.push({
         key: NAV_ITEMS[i].key, label: NAV_ITEMS[i].label, active: isActive,
         rect: { x: round2(r.x), y: round2(r.y), w: round2(r.w), h: round2(r.h) }
@@ -4179,20 +3407,17 @@ function createLayer(opts) {
       if (k === 'resFinish') { if (res.armed) fbp('tap'); else if (res.ok) fbp('reward'); else if (res.reason === 'need-gems') fbp('deny'); return; }
       if (k === 'resConfirmOk') { if (res.ok) fbp('unlock'); else if (res.reason === 'need-gems' || res.reason === 'first-locked') fbp('deny'); return; }
       if (k === 'resUnlock') { if (res.stage === 'confirm') fbp('tap'); else if (res.reason === 'need-gems') fbp('deny'); return; }
-      if (k === 'relBuy') { if (res.ok) fbp('buy'); else fbp('deny'); return; }
-      if (k === 'recUnlock') { if (res.ok) fbp('unlock'); else if (res.reason === 'insufficient') fbp('deny'); return; }
-      if (k === 'recUse') { if (res.ok) fbp('tap'); return; }
-      if (k === 'atriumBuy') { if (res.ok) fbp('buy'); else if (res.reason === 'points') fbp('deny'); return; }
-      if (k === 'atriumPlace') { if (res.ok) fbp('flip'); return; }
-      if (k === 'atriumClear') { if (res.ok) fbp('tap'); return; }
       if (k === 'shopDaily') { if (res.ok) fbp('reward'); else fbp('deny'); return; }
+      if (k === 'shopTab') { fbp('tap'); return; }
+      if (k === 'shopCashPack') { if (res.ok) fbp('reward'); else fbp('deny'); return; }
+      if (k === 'cardsOpen' || k === 'cardsTen') { if (res.ok) fbp('reward'); else if (res.reason === 'need-gems' || res.reason === 'no-service' || res.reason === 'busy') fbp('deny'); return; }
+      if (k === 'cardsAd') { if (res.pending) return; if (res.ok) fbp('reward'); else if (res.reason === 'ad-skipped' || res.reason === 'ad-cap') fbp('deny'); else fbp('tap'); return; }
+      if (k === 'cardsUpgrade' || k === 'cardsUpgradeAll' || k === 'cardsAutoSeat' || k === 'cardsSeat') { if (res.ok) fbp('reward'); else if (res.reason === 'need-copies' || res.reason === 'max' || res.reason === 'not-owned' || res.reason === 'need-gems') fbp('deny'); return; }
+      if (k === 'cardsPage') { fbp('tap'); return; }
       if (k === 'shopGemsAd' || k === 'shopCashAd' || k === 'shopBoostAd' || k === 'resAdCut') return;
-      if (k === 'orbitCell') { if (res.ok) fbp('flip'); else if (res.reason) fbp('tap'); return; }
-      if (k === 'orbitSkip' || k === 'orbitDouble' || k === 'orbitNext' || k === 'orbitDailyStart') { if (res.ok) fbp('unlock'); return; }
-      if (k === 'orbitReset' || k === 'orbitUndo' || k === 'orbitHint') { if (res.ok) fbp('tap'); return; }
       if (k === 'setToggle' || k === 'setMute') { fbp('tap'); return; }
       if (k === 'setSlide') return;
-      if (k === 'settingsEntry' || k === 'panelToggle' || k === 'panelClose' || k === 'nav' || k === 'tab' || k === 'starPrev' || k === 'starNext' || k === 'starLevel' || k === 'orbitEntry' || k === 'atriumEntry' || k === 'recoveryEntry' || k === 'orbitList' || k === 'atriumSlot' || k === 'toastTech' || k === 'resTab' || k === 'resSlot' || k === 'resRocketPrev' || k === 'resRocketNext' || k === 'resRocketDot') { if (res.ok !== false) fbp('tap'); return; }
+      if (k === 'settingsEntry' || k === 'panelToggle' || k === 'panelClose' || k === 'nav' || k === 'tab' || k === 'starPrev' || k === 'starNext' || k === 'starLevel' || k === 'toastTech' || k === 'resTab' || k === 'resSlot' || k === 'resRocketPrev' || k === 'resRocketNext' || k === 'resRocketDot') { if (res.ok !== false) fbp('tap'); return; }
       if (k === 'resRocket') { if (res.ok) fbp('tap'); return; }
       if (k === 'resRocketFly') { if (res.ok) fbp('buy'); else if (res.reason) fbp('deny'); return; }
       if (k === 'resConfirmCancel') { fbp('tap'); return; }
@@ -4285,167 +3510,74 @@ function createLayer(opts) {
     } else if (hit.kind === 'panelClose') {
       openPanel(null);
       res = { kind: 'panelClose', ok: panel === null, reason: null, panel: panel, x: Math.round(x), y: Math.round(y) };
-    } else if (hit.kind === 'orbitEntry') {
-      const changed = openPanel(panel === 'orbit' ? null : 'orbit');
-      res = { kind: 'orbitEntry', ok: changed, reason: changed ? null : 'same', panel: panel, x: Math.round(x), y: Math.round(y) };
-    } else if (hit.kind === 'orbitDailyStart') {
+    } else if (hit.kind === 'shopTab') {
+      const tid = String(hit.id || '');
+      if (tid === 'packs' || tid === 'crew') shopTab = crewAvailable() ? tid : 'supply';
+      else if (tid === 'cash') shopTab = 'cash';
+      else shopTab = 'supply';
+      shopMsg = null;
+      crewMsg = null;
+      dirty = true;
+      res = { kind: 'shopTab', ok: true, tab: shopTab, x: Math.round(x), y: Math.round(y) };
+    } else if (hit.kind === 'shopCashPack') {
       let r = null;
-      try { r = orbit ? orbit.openDaily() : null; } catch (e) { noteError('orbit.openDaily', e); }
-      orbitHint = null;
-      orbitAdMsg = null;
-      res = { kind: 'orbitDailyStart', ok: !!(r && r.ok), reason: (r && r.reason) || null, x: Math.round(x), y: Math.round(y) };
-      if (res.ok && onOrbit) { try { onOrbit(res); } catch (e) { noteError('onOrbit', e); } }
-    } else if (hit.kind === 'orbitDouble') {
-      const r = requestOrbitDouble();
-      res = { kind: 'orbitDouble', ok: !!r.ok, reason: r.reason || null, pending: !!r.pending, x: Math.round(x), y: Math.round(y) };
-    } else if (hit.kind === 'orbitLevel') {
+      if (!shopAvailable() || !shop) r = { ok: false, reason: 'no-service' };
+      else { try { r = shop.buyCashPack(hit.packId); } catch (e) { noteError('shop.buyCashPack', e); r = null; } }
+      if (r && r.ok) shopSetMsg(i18n.CARDS.CASH_DONE(money.formatMoney(r.cash | 0)));
+      else if (r && r.reason === 'need-gems') shopSetMsg(i18n.CARDS.CASH_NEED_GEMS);
+      else shopSetMsg(i18n.SHOP.FAIL_MSG);
+      res = { kind: 'shopCashPack', ok: !!(r && r.ok), reason: (r && r.reason) || null, packId: hit.packId || null, added: r && r.ok ? (r.cash | 0) : 0, x: Math.round(x), y: Math.round(y) };
+      stats.shopOps.push({ kind: 'shopCashPack', ok: res.ok, reason: res.reason });
+      if (stats.shopOps.length > 30) stats.shopOps.shift();
+    } else if (hit.kind === 'cardsOpen' || hit.kind === 'cardsTen' || hit.kind === 'cardsAd') {
+      const r = tapCardsPack(hit);
+      res = { kind: hit.kind, ok: !!r.ok, pending: !!r.pending, reason: r.reason || null, pack: hit.pack || null, x: Math.round(x), y: Math.round(y) };
+    } else if (hit.kind === 'cardsUpgrade') {
       let r = null;
-      try { r = orbit ? orbit.openLevel(hit.index) : null; } catch (e) { noteError('orbit.openLevel', e); }
-      if (r && r.ok) { orbitHint = null; orbitAdMsg = null; }
-      res = { kind: 'orbitLevel', ok: !!(r && r.ok), reason: (r && r.reason) || null, id: hit.index, x: Math.round(x), y: Math.round(y) };
-      if (res.ok && onOrbit) { try { onOrbit(res); } catch (e) { noteError('onOrbit', e); } }
-    } else if (hit.kind === 'orbitCell') {
-      let r = null;
-      try {
-        const cs = orbit ? orbit.state() : null;
-        if (cs && cs.active && cs.linked) r = { ok: false, reason: 'solved' };
-        else if (orbit) r = orbit.rotate(hit.gx, hit.gy);
-      } catch (e) { noteError('orbit.rotate', e); }
-      if (r && r.ok) { orbitHint = null; orbitAdMsg = null; }
-      const after = orbit ? orbit.state() : null;
-      res = {
-        kind: 'orbitCell', ok: !!(r && r.ok), reason: (r && r.reason) || null, cell: [hit.gx, hit.gy],
-        linked: !!(r && r.ok && r.linked), moves: after && after.active ? after.moves : null,
-        x: Math.round(x), y: Math.round(y)
-      };
-      if (res.ok && onOrbit) { try { onOrbit(res); } catch (e) { noteError('onOrbit', e); } }
-    } else if (hit.kind === 'orbitReset') {
-      let r = null;
-      try { r = orbit ? orbit.reset() : null; } catch (e) { noteError('orbit.reset', e); }
-      if (r && r.ok) { orbitHint = null; orbitAdMsg = null; }
-      res = { kind: 'orbitReset', ok: !!(r && r.ok), reason: (r && r.reason) || null, x: Math.round(x), y: Math.round(y) };
-      if (res.ok && onOrbit) { try { onOrbit(res); } catch (e) { noteError('onOrbit', e); } }
-    } else if (hit.kind === 'orbitUndo') {
-      let r = null;
-      try { r = orbit ? orbit.undo() : null; } catch (e) { noteError('orbit.undo', e); }
-      if (r && r.ok) { orbitHint = null; orbitAdMsg = null; }
-      res = { kind: 'orbitUndo', ok: !!(r && r.ok), reason: (r && r.reason) || null, x: Math.round(x), y: Math.round(y) };
-      if (res.ok && onOrbit) { try { onOrbit(res); } catch (e) { noteError('onOrbit', e); } }
-    } else if (hit.kind === 'orbitHint') {
-      let r = null;
-      try { r = orbit ? orbit.hint() : null; } catch (e) { noteError('orbit.hint', e); }
-      if (r && r.ok) { orbitHint = { x: r.x, y: r.y }; orbitAdMsg = null; }
-      res = {
-        kind: 'orbitHint', ok: !!(r && r.ok), reason: (r && r.reason) || null,
-        hint: r && r.ok ? { x: r.x, y: r.y, remaining: r.remaining | 0 } : null,
-        x: Math.round(x), y: Math.round(y)
-      };
-    } else if (hit.kind === 'orbitSkip') {
-      let r = null;
-      try { r = orbit ? orbit.skip() : null; } catch (e) { noteError('orbit.skip', e); }
-      if (r && r.ok) { orbitHint = null; orbitAdMsg = null; }
-      res = {
-        kind: 'orbitSkip', ok: !!(r && r.ok), reason: (r && r.reason) || null,
-        skipped: r && r.skipped != null ? r.skipped : null, current: r ? r.current : null,
-        nextOk: !!(r && r.nextOk), x: Math.round(x), y: Math.round(y)
-      };
-      if (res.ok && onOrbit) { try { onOrbit(res); } catch (e) { noteError('onOrbit', e); } }
-    } else if (hit.kind === 'orbitNext') {
-      const cs = orbit ? orbit.state() : null;
-      const idx = cs && cs.active && cs.mode === 'level' ? (cs.index | 0) + 1 : -1;
-      let r = null;
-      try { r = orbit && idx >= 0 ? orbit.openLevel(idx) : null; } catch (e) { noteError('orbit.openLevel', e); }
-      if (r && r.ok) { orbitHint = null; orbitAdMsg = null; }
-      res = { kind: 'orbitNext', ok: !!(r && r.ok), reason: (r && r.reason) || null, id: idx, x: Math.round(x), y: Math.round(y) };
-      if (res.ok && onOrbit) { try { onOrbit(res); } catch (e) { noteError('onOrbit', e); } }
-    } else if (hit.kind === 'orbitList') {
-      let r = null;
-      try { r = orbit ? orbit.close() : null; } catch (e) { noteError('orbit.close', e); }
-      orbitHint = null;
-      orbitAdMsg = null;
-      res = { kind: 'orbitList', ok: !!(r && r.ok), reason: (r && r.reason) || null, x: Math.round(x), y: Math.round(y) };
-    } else if (hit.kind === 'atriumEntry') {
-      const changed = openPanel(panel === 'atrium' ? null : 'atrium');
-      res = { kind: 'atriumEntry', ok: changed, reason: changed ? null : 'same', panel: panel, x: Math.round(x), y: Math.round(y) };
-    } else if (hit.kind === 'recoveryEntry') {
-      const changed = openPanel(panel === 'recovery' ? null : 'recovery');
-      res = { kind: 'recoveryEntry', ok: changed, reason: changed ? null : 'same', panel: panel, x: Math.round(x), y: Math.round(y) };
-    } else if (hit.kind === 'recSite') {
-      let r = null;
-      if (!recovery) r = { ok: false, reason: 'no-service' };
-      else if (hit.op === 'use') { try { r = recovery.use(hit.id); } catch (e) { noteError('recovery.use', e); r = { ok: false, reason: 'error' }; } }
-      else { try { r = recovery.unlock(hit.id); } catch (e) { noteError('recovery.unlock', e); r = { ok: false, reason: 'error' }; } }
-      let siteName = hit.id;
-      try {
-        const snR = recovery ? recovery.status() : null;
-        if (snR && snR.sites) for (let i = 0; i < snR.sites.length; i++) if (snR.sites[i].id === hit.id) siteName = snR.sites[i].name;
-      } catch (e2) { /* 保持 id */ }
-      const kind = hit.op === 'use' ? 'recUse' : 'recUnlock';
-      if (r && r.ok) {
-        recoverySetMsg(kind === 'recUnlock' ? i18n.RECOVERY.MSG_UNLOCKED(siteName) : i18n.RECOVERY.MSG_USED(siteName));
-      } else if (r && r.reason === 'insufficient') {
-        recoverySetMsg(i18n.RECOVERY.MSG_SHORT(money.formatMoney(r.needCash | 0)));
-      } else {
-        recoverySetMsg(i18n.RECOVERY.MSG_FAIL);
+      if (crewAvailable() && !crewBusy) { try { r = cards.upgrade(hit.cardId); } catch (e) { noteError('cards.upgrade', e); r = null; } }
+      crewApplyResult('upgrade', r || { ok: false, reason: 'no-service' });
+      res = { kind: 'cardsUpgrade', ok: !!(r && r.ok), reason: r && !r.ok ? String(r.reason || 'error') : null, cardId: hit.cardId || null, x: Math.round(x), y: Math.round(y) };
+    } else if (hit.kind === 'cardsUpgradeAll') {
+      let count = 0;
+      if (crewAvailable() && !crewBusy) {
+        try {
+          let guard = 0;
+          while (guard++ < 200) {
+            const st = cards.status();
+            let did = false;
+            for (let i = 0; i < st.cards.length; i++) {
+              const cd = st.cards[i];
+              if (!cd.n) continue;
+              const q = cards.canUpgrade(cd.id);
+              if (!q || !q.ok) continue;
+              const rr = cards.upgrade(cd.id);
+              if (rr && rr.ok) { count++; did = true; break; }
+            }
+            if (!did) break;
+          }
+        } catch (e) { noteError('cards.upgradeAll', e); }
       }
-      res = {
-        kind: kind, ok: !!(r && r.ok), reason: (r && r.reason) || null, id: hit.id,
-        cost: r && isNum(r.cost) ? r.cost : null, cash: r && isNum(r.cash) ? r.cash : null,
-        needCash: r && isNum(r.needCash) ? r.needCash : null,
-        x: Math.round(x), y: Math.round(y)
-      };
-      if (res.ok && onRecovery) { try { onRecovery(res); } catch (e) { noteError('onRecovery', e); } }
-    } else if (hit.kind === 'atriumSlot') {
-      const sn = atriumSnap();
-      const ids = sn && sn.status && sn.status.slots ? sn.status.slots.map(function (s) { return s.id; }) : [];
-      if (ids.indexOf(hit.id) >= 0) {
-        atriumSlot = hit.id;
-        atriumSetMsg(null);
-        res = { kind: 'atriumSlot', ok: true, reason: null, id: hit.id, x: Math.round(x), y: Math.round(y) };
-      } else {
-        res = { kind: 'atriumSlot', ok: false, reason: 'no_slot', id: hit.id, x: Math.round(x), y: Math.round(y) };
-      }
-    } else if (hit.kind === 'atriumClear') {
+      if (count) crewApplyResult('upgradeAll', { ok: true, upgraded: count });
+      else { stats.cardsOps.push({ kind: 'upgradeAll', ok: false, n: 0 }); if (stats.cardsOps.length > 30) stats.cardsOps.shift(); crewSetMsg(i18n.CARDS.REASON_MAX); crewReport('upgradeAll', { ok: false, reason: 'max' }); dirty = true; }
+      res = { kind: 'cardsUpgradeAll', ok: count > 0, count: count, x: Math.round(x), y: Math.round(y) };
+    } else if (hit.kind === 'cardsAutoSeat') {
       let r = null;
-      try { r = atrium ? atrium.clear(atriumSlot) : null; } catch (e) { noteError('atrium.clear', e); }
-      let slLabel = '';
-      try { const snA = atrium.status(); for (let i = 0; i < snA.slots.length; i++) if (snA.slots[i].id === atriumSlot) slLabel = snA.slots[i].label; } catch (e2) { slLabel = ''; }
-      if (r && r.ok) atriumSetMsg(i18n.ATRIUM.MSG_CLEARED(slLabel));
-      else atriumSetMsg(i18n.ATRIUM.MSG_FAIL);
-      res = { kind: 'atriumClear', ok: !!(r && r.ok), reason: (r && r.reason) || null, id: atriumSlot, slot: null, x: Math.round(x), y: Math.round(y) };
-      if (res.ok && onAtrium) { try { onAtrium(res); } catch (e) { noteError('onAtrium', e); } }
-    } else if (hit.kind === 'atriumItem') {
-      const sn0 = atriumSnap();
-      const st0 = sn0 && sn0.status ? sn0.status : null;
-      let it0 = null;
-      if (st0) { for (let i = 0; i < st0.items.length; i++) if (st0.items[i].id === hit.id) it0 = st0.items[i]; }
+      if (crewAvailable() && !crewBusy) { try { r = cards.autoSeat(); } catch (e) { noteError('cards.autoSeat', e); r = null; } }
+      crewApplyResult('autoSeat', r || { ok: false, reason: 'no-service' });
+      res = { kind: 'cardsAutoSeat', ok: !!(r && r.ok), reason: r && !r.ok ? String(r.reason || 'error') : null, x: Math.round(x), y: Math.round(y) };
+    } else if (hit.kind === 'cardsSeat') {
       let r = null;
-      let kind = 'atriumPlace';
-      if (!atrium || !it0) {
-        r = { ok: false, reason: 'no_item' };
-      } else if (it0.owned) {
-        try { r = atrium.place(atriumSlot, hit.id); } catch (e) { noteError('atrium.place', e); r = null; }
-        if (!r) r = { ok: false, reason: 'error' };
-      } else {
-        kind = 'atriumBuy';
-        try { r = atrium.buy(hit.id); } catch (e) { noteError('atrium.buy', e); r = null; }
-        if (!r) r = { ok: false, reason: 'error' };
-      }
-      if (r.ok) {
-        if (kind === 'atriumBuy') atriumSetMsg(r.slot ? i18n.ATRIUM.MSG_PLACED_AUTO(it0.name) : i18n.ATRIUM.MSG_BOUGHT(it0.name));
-        else atriumSetMsg(i18n.ATRIUM.MSG_PLACED(it0.name));
-      } else if (r.reason === 'points') {
-        atriumSetMsg(i18n.ATRIUM.MSG_SHORT(r.short | 0));
-      } else {
-        atriumSetMsg(i18n.ATRIUM.MSG_FAIL);
-      }
-      res = {
-        kind: kind, ok: !!r.ok, reason: r.reason || null, id: hit.id,
-        slot: r.slot != null ? r.slot : (r.slotId || null),
-        points: r.points != null ? (r.points | 0) : null,
-        x: Math.round(x), y: Math.round(y)
-      };
-      if (res.ok && onAtrium) { try { onAtrium(res); } catch (e) { noteError('onAtrium', e); } }
+      if (crewAvailable() && !crewBusy) { try { r = hit.cardId ? cards.seat(hit.slot, hit.cardId) : cards.unseat(hit.slot); } catch (e) { noteError('cards.seat', e); r = null; } }
+      crewApplyResult('seat', r || { ok: false, reason: 'no-service' });
+      res = { kind: 'cardsSeat', ok: !!(r && r.ok), reason: r && !r.ok ? String(r.reason || 'error') : null, slot: hit.slot || null, cardId: hit.cardId || null, x: Math.round(x), y: Math.round(y) };
+    } else if (hit.kind === 'cardsPage') {
+      const st = crewStatus();
+      const pages = st ? Math.max(1, Math.ceil((st.owned || []).length / 4)) : 1;
+      const np = Math.min(pages - 1, Math.max(0, crewPage + (hit.dir | 0)));
+      const changed = np !== crewPage;
+      crewPage = np;
+      dirty = true;
+      res = { kind: 'cardsPage', ok: changed, page: crewPage, pages: pages, reason: changed ? null : 'edge', x: Math.round(x), y: Math.round(y) };
     } else if (hit.kind === 'shopDaily') {
       let r = null;
       try { r = shop ? shop.claimDaily() : null; } catch (e) { noteError('shop.daily', e); r = null; }
@@ -4679,19 +3811,6 @@ function createLayer(opts) {
         gems: r.ok ? (r.gems | 0) : (r.need != null ? (r.need | 0) : null),
         x: Math.round(x), y: Math.round(y)
       };
-    } else if (hit.kind === 'relBuy') {
-      let r;
-      try { r = reliability ? reliability.buy() : { ok: false, reason: 'no-service', cost: null }; } catch (e) { noteError('rel.buy', e); r = { ok: false, reason: 'error', cost: null }; }
-      if (r && r.ok) {
-        stats.techBuys.push({ level: r.level, prevLevel: r.prevLevel, cost: r.cost, at: Date.now() });
-        if (stats.techBuys.length > 20) stats.techBuys.shift();
-      }
-      res = {
-        kind: 'relBuy', ok: !!(r && r.ok), reason: (r && r.reason) || null,
-        level: (r && r.level) | 0, cost: r && isNum(r.cost) ? r.cost : null,
-        x: Math.round(x), y: Math.round(y)
-      };
-      if (onTechBuy) { try { onTechBuy(res); } catch (e) { noteError('onTechBuy', e); } }
     } else if (hit.kind === 'settingsEntry') {
       const changed = openPanel(panel === 'settings' ? null : 'settings');
       res = { kind: 'settingsEntry', ok: changed, reason: changed ? null : 'same', panel: panel, x: Math.round(x), y: Math.round(y) };
@@ -4753,22 +3872,6 @@ function createLayer(opts) {
     }
     stats.lastTap = res;
     if (res.kind === 'settingsEntry' || res.kind === 'setSlide' || res.kind === 'setMute' || res.kind === 'setToggle') stats.lastSettings = res;
-    if (res.kind && String(res.kind).indexOf('orbit') === 0 && res.kind !== 'orbitDouble') {
-      stats.orbitOps.push({
-        kind: res.kind, ok: !!res.ok, reason: res.reason || null,
-        id: res.id != null ? res.id : null, cell: res.cell || null,
-        linked: res.linked === true, hint: res.hint || null, panel: res.panel || null
-      });
-      if (stats.orbitOps.length > 30) stats.orbitOps.shift();
-    }
-    if (res.kind && String(res.kind).indexOf('atrium') === 0) {
-      stats.atriumOps.push({ kind: res.kind, ok: !!res.ok, reason: res.reason || null, id: res.id != null ? res.id : null });
-      if (stats.atriumOps.length > 30) stats.atriumOps.shift();
-    }
-    if (res.kind && String(res.kind).indexOf('rec') === 0) {
-      stats.recoveryOps.push({ kind: res.kind, ok: !!res.ok, reason: res.reason || null, id: res.id != null ? res.id : null, op: (res.kind === 'recUnlock' || res.kind === 'recUse') ? res.kind : null });
-      if (stats.recoveryOps.length > 30) stats.recoveryOps.shift();
-    }
     if (res.kind && String(res.kind).indexOf('res') === 0) {
       const op = {
         kind: res.kind, ok: !!res.ok, reason: res.reason || null,
@@ -4863,22 +3966,13 @@ function createLayer(opts) {
       tip: m ? m.tip : null,
       nav: m ? m.nav : [],
       panel: m ? m.panel : panel,
-      lab: m ? m.lab : null,
       research: m ? (m.research || null) : null,
       researchBusy: researchBusy,
       researchMsg: researchMsg ? researchMsg.text : '',
       researchSkipArm: resSkipArm ? { slot: resSkipArm.slot | 0, until: resSkipArm.until } : null,
-      orbit: m ? m.orbit : null,
-      orbitEntry: m ? (m.orbitEntry || null) : null,
-      atrium: m ? m.atrium : null,
-      atriumEntry: m ? (m.atriumEntry || null) : null,
-      atriumMsg: atriumMsg ? atriumMsg.text : '',
-      recovery: m ? (m.recovery || null) : null,
-      recoveryEntry: m ? (m.recoveryEntry || null) : null,
-      recoveryMsg: recoveryMsg ? recoveryMsg.text : '',
-      recBanner: m ? (m.recBanner || null) : null,
       orders: m ? (m.orders || null) : null,
       shop: m ? (m.shop || null) : null,
+      crew: crewAvailable() ? crewModel() : null,
       star: m ? (m.star || null) : null,
       settings: m ? (m.settings || null) : null,
       settingsMsg: settingsMsg ? settingsMsg.text : '',
@@ -4887,12 +3981,6 @@ function createLayer(opts) {
       lastSettings: lastSettingsOp,
       shopBusy: shopBusy,
       shopMsg: shopMsg ? shopMsg.text : '',
-      orbitHint: orbitHint ? { x: orbitHint.x, y: orbitHint.y } : null,
-      orbitAdBusy: orbitAdBusy,
-      orbitAdLast: orbitAdLast ? {
-        rewarded: !!orbitAdLast.rewarded, reason: orbitAdLast.reason || null, adStatus: orbitAdLast.adStatus || null,
-        ok: !!orbitAdLast.ok, extra: orbitAdLast.extra | 0, points: orbitAdLast.points == null ? null : (orbitAdLast.points | 0)
-      } : null,
       strip: m ? m.strip : null,
       toast: m ? m.toast : null,
       warn: m ? !!m.warn : warnT > 0,
@@ -4903,6 +3991,7 @@ function createLayer(opts) {
       viewport: m ? m.viewport || null : lastViewport,
       layout: m ? m.layout : null,
       hits: hits.length,
+      hitList: hits.map(function (h) { return { kind: h.kind, id: h.id != null ? h.id : null, x: h.x, y: h.y, w: h.w, h: h.h }; }),
       texts: texts.slice(),
       stats: {
         taps: stats.taps,
@@ -4910,10 +3999,6 @@ function createLayer(opts) {
         tabSwitches: stats.tabSwitches,
         buys: stats.buys.slice(),
         techBuys: stats.techBuys.slice(),
-        orbitOps: stats.orbitOps.slice(),
-        orbitDoubles: stats.orbitDoubles,
-        atriumOps: stats.atriumOps.slice(),
-        recoveryOps: stats.recoveryOps.slice(),
         shopOps: stats.shopOps.slice(),
         researchOps: stats.researchOps.slice(),
         sceneOps: stats.sceneOps.slice(),
@@ -5244,7 +4329,6 @@ function createLayer(opts) {
     const d = dt > 0 ? dt : 0;
     animT += d;
     pollReliability();
-    pollRecovery();
     let animating = false;
     if (toast) {
       toast.remain -= d;
@@ -5257,18 +4341,6 @@ function createLayer(opts) {
       animating = true;
       if (warnT === 0) dirty = true;
     }
-    if (orbitAdMsg) {
-      orbitAdMsg.remain -= d;
-      if (orbitAdMsg.remain <= 0) { orbitAdMsg = null; dirty = true; }
-    }
-    if (atriumMsg) {
-      atriumMsg.remain -= d;
-      if (atriumMsg.remain <= 0) { atriumMsg = null; dirty = true; }
-    }
-    if (recoveryMsg) {
-      recoveryMsg.remain -= d;
-      if (recoveryMsg.remain <= 0) { recoveryMsg = null; dirty = true; }
-    }
     if (shopMsg) {
       shopMsg.remain -= d;
       if (shopMsg.remain <= 0) { shopMsg = null; dirty = true; }
@@ -5277,16 +4349,16 @@ function createLayer(opts) {
       researchMsg.remain -= d;
       if (researchMsg.remain <= 0) { researchMsg = null; dirty = true; }
     }
+    if (crewMsg) {
+      crewMsg.remain -= d;
+      if (crewMsg.remain <= 0) { crewMsg = null; dirty = true; }
+    }
     if (settingsMsg) {
       settingsMsg.remain -= d;
       if (settingsMsg.remain <= 0) { settingsMsg = null; dirty = true; }
     }
     if (resSkipArm) {
       if (Date.now() / 1000 >= resSkipArm.until) { resSkipArm = null; dirty = true; }
-    }
-    if (recNotice) {
-      recNotice.remain -= d;
-      if (recNotice.remain <= 0) { recNotice = null; dirty = true; }
     }
     if (focusCard && Date.now() / 1000 >= focusCard.until) { focusCard = null; dirty = true; }
     let ovAnim = false;

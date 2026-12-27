@@ -36,6 +36,16 @@ const FALLBACK = {
   adCutFloorSec: 60
 };
 
+// D14：可靠性工程并入槽位研究引擎（原独立 launch-reliability 面板的升级链改为研究项）。
+// costTable 为逐级显式现金成本（不走 costGrowth 等比，也不受 priceCap 与"首个免费"影响）；
+// 每级 -0.6pp（0.006），满级 10 级把失效率从 8% 降到 2%。
+const RELIABILITY_ITEM = {
+  id: 'reliability', tab: 'reliability', name: '可靠性工程', stat: '发射失效率',
+  modifier: '', dir: -1, perLevel: 0.006, maxLevel: 10,
+  baseCost: 15000, costGrowth: 1, baseSec: 60, secGrowth: 1.45,
+  costTable: [15000, 40000, 95000, 220000, 500000, 1100000, 2400000, 5200000, 11000000, 22000000]
+};
+
 function isNum(v) { return typeof v === 'number' && isFinite(v); }
 function num(v, d) { return isNum(+v) ? +v : d; }
 
@@ -62,7 +72,8 @@ function buildItems(config) {
   const out = [];
   const map = {};
   const rockets = {};
-  const lists = [Array.isArray(c.rocketItems) ? c.rocketItems : [], Array.isArray(c.items) ? c.items : []];
+  const hasRel = (Array.isArray(c.items) ? c.items : []).some(function (x) { return x && x.id === 'reliability'; });
+  const lists = [Array.isArray(c.rocketItems) ? c.rocketItems : [], Array.isArray(c.items) ? c.items : [], hasRel ? [] : [RELIABILITY_ITEM]];
   for (let li = 0; li < lists.length; li++) {
     const list = lists[li];
     for (let i = 0; i < list.length; i++) {
@@ -88,7 +99,10 @@ function buildItems(config) {
         mkEvery: Math.max(0, Math.floor(num(it.mkEvery, 0))),
         pctFn: typeof it.pctAt === 'function' ? it.pctAt : null,
         costMultFn: typeof it.costMult === 'function' ? it.costMult : null,
-        gainMultFn: typeof it.gainMult === 'function' ? it.gainMult : null
+        gainMultFn: typeof it.gainMult === 'function' ? it.gainMult : null,
+        costTable: Array.isArray(it.costTable) && it.costTable.length
+          ? it.costTable.map(function (v) { return Math.max(1, Math.ceil(num(v, 1))); })
+          : null
       };
       map[row.id] = row;
       out.push(row);
@@ -249,6 +263,15 @@ function create(opts) {
 
   // 原版 Ee()：基础成本公式；rocketItems 再乘 costMult(level) 并做两位有效数字向上取整（mt）
   function rawCost(it, lvl) {
+    if (it.costTable) {
+      const idx = Math.max(0, Math.min(it.costTable.length - 1, Math.floor(lvl)));
+      let fixed = Math.max(1, it.costTable[idx]);
+      if (it.costMultFn) {
+        const m = fnNum(it.costMultFn, lvl, 1);
+        fixed = Math.max(1, Math.ceil(fixed * (m > 0 ? m : 1)));
+      }
+      return fixed;
+    }
     const base = Math.ceil(it.baseCost * Math.pow(it.costGrowth, lvl));
     const cap = priceCap();
     const lo = Math.ceil(it.baseCost);
@@ -266,7 +289,7 @@ function create(opts) {
     if (!it) return null;
     const lvl = levelOf(id);
     if (lvl >= maxLv(it)) return null;
-    if (allFresh()) return 0;
+    if (allFresh() && !it.costTable) return 0;
     return rawCost(it, lvl);
   }
 
@@ -586,12 +609,16 @@ function create(opts) {
     const cap = priceCap();
     const choice = s.rocket && typeof s.rocket === 'object' && typeof s.rocket.id === 'string'
       ? { id: s.rocket.id, seen: Math.max(0, Math.floor(num(s.rocket.seen, 0))) } : null;
+    const tabs = c.tabs.map(function (t) { return { id: String(t.id || ''), label: String(t.label || '') }; });
+    if (itemMap && itemMap.reliability && !tabs.some(function (t) { return t.id === 'reliability'; })) {
+      tabs.push({ id: 'reliability', label: 'RELIABILITY' });
+    }
     return {
       version: SAVE_VERSION,
       maxLevel: c.maxLevel, secCap: c.secCap, priceCapSec: c.priceCapSec,
       skipGemsPerMin: c.skipGemsPerMin, adCutSec: c.adCutSec,
       slotGems: c.slotGems.map(function (x) { return Math.max(0, Math.floor(num(x, 0))); }),
-      tabs: c.tabs.map(function (t) { return { id: String(t.id || ''), label: String(t.label || '') }; }),
+      tabs: tabs,
       items: rows,
       rocketItems: rocketRows,
       rocketIds: Object.keys(rocketMap || {}),

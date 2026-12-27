@@ -254,7 +254,8 @@ const RESEARCH = {
     thermalDisc: '发射塔折扣',
     batching: '批处理调度',
     promptCache: '提示词缓存',
-    ingressDisc: '工厂折扣'
+    ingressDisc: '工厂折扣',
+    reliability: '可靠性工程'
   },
   ITEM_STATS: {
     tokenPricing: '发射收益',
@@ -267,7 +268,8 @@ const RESEARCH = {
     thermalDisc: '发射塔与着陆场成本',
     batching: '货舱产能',
     promptCache: '收益倍率',
-    ingressDisc: '工厂升级成本'
+    ingressDisc: '工厂升级成本',
+    reliability: '发射失效率'
   },
   itemName: function (id, en) {
     return RESEARCH.ITEM_NAMES[id] || en || '研发项目';
@@ -356,104 +358,6 @@ const SHEET = {
   }
 };
 
-// D2 玩法 A「星轨校准」面板文案（星图点为玩法内新代币；奖励数值一律由 orbit-puzzle.js 的 REWARD / 状态传入，本对象不写死数值）
-const ORBIT = {
-  TITLE: '星轨校准',
-  ENTRY: '星轨',
-  POINTS: '星图点',
-  BACK_BTN: '返回',
-  CLOSE_BTN: '关闭',
-  LIST_BTN: '列表',
-  DAILY_TITLE: '每日题',
-  DAILY_DESC: function (reward) { return '每日首通 +' + reward + ' 星图点 · 本地日期出题，离线可玩，每日 0 点刷新'; },
-  DAILY_DONE: function (reward) { return '今日已完成 · 已获得 ' + reward + ' 星图点'; },
-  DAILY_DOUBLED: function (reward, extra) { return '今日已双倍 · 共 ' + (reward + extra) + ' 星图点'; },
-  DAILY_START: '开始每日题',
-  DAILY_DOUBLE: function (extra) { return '看视频双倍 +' + extra; },
-  DAILY_DOUBLED_BTN: '已双倍',
-  LEVELS_TITLE: '固定关卡',
-  LEVELS_PROGRESS: function (solved, total) { return '已通关 ' + solved + ' / ' + total + ' 关'; },
-  LEVEL_TITLE: function (n) { return '第 ' + n + ' 关'; },
-  DAILY_PLAY_TITLE: function (dateKey) { return '每日题 · ' + dateKey; },
-  HINT_LINE: function (x, y) { return '提示：翻转第 ' + (y + 1) + ' 行第 ' + (x + 1) + ' 列的镜面'; },
-  STATUS_MOVES: function (moves, par) { return '步数 ' + moves + ' · 最少 ' + par + ' 步'; },
-  STATUS_MOVES_DAILY: function (moves) { return '步数 ' + moves; },
-  LINKED: '轨道已连通',
-  UNLINKED: '光束未抵达轨道舱',
-  BTN_RESET: '重置',
-  BTN_UNDO: '撤销',
-  BTN_HINT: '提示',
-  BTN_SKIP: '跳过',
-  RESULT_LEVEL: function (rewarded) { return rewarded > 0 ? ('校准完成！星图点 +' + rewarded) : '已通关'; },
-  RESULT_DAILY: function (rewarded) { return rewarded > 0 ? ('每日题完成！星图点 +' + rewarded) : '每日题已完成'; },
-  DOUBLED_TAG: function (extra) { return '已双倍 +' + extra; },
-  BTN_NEXT: '下一关',
-  AD_BUSY: '广告加载中…',
-  AD_SKIPPED: '未看完广告，未获得双倍',
-  AD_UNAVAILABLE: '广告暂不可用',
-  DOUBLE_OK: function (extra) { return '双倍成功！星图点 +' + extra; },
-  DOUBLE_FAIL: function (reason) { return '双倍未发放（' + reason + '）'; },
-  RULE_NOTE: '点按镜面翻转 90°，让光束从发射台连通轨道舱。提示高亮下一面镜面，不扣星图点；连通后可点「下一关」或「列表」。'
-};
-
-// D2 玩法 B「星港观景台」面板文案（物品名/描述/槽位名/主题名/价格/里程碑由 atrium.js 的 status() 提供，本对象只放界面标签与提示）
-const ATRIUM = {
-  TITLE: '星港观景台',
-  ENTRY: '观景台',
-  POINTS: '星图点',
-  BACK_BTN: '返回',
-  TITLE_LINE_NONE: '当前称号：暂无',
-  TITLE_LINE: function (t) { return '当前称号：' + t; },
-  COLLECT: function (owned, total) { return '收藏 ' + owned + ' / ' + total; },
-  SLOT_CUR: function (name) { return '当前：' + name; },
-  SLOT_CUR_NONE: '当前：空置',
-  CLEAR: '清空',
-  BTN_PLACE: '摆放',
-  BTN_PLACED: '已摆放',
-  BTN_BUY: function (cost) { return '购买 ' + cost; },
-  BTN_SHORT: '星图点不足',
-  BTN_MILESTONE: '未达成',
-  DESC_COST: function (cost) { return '星图点 ' + cost; },
-  FOOT_NOTE: '集齐主题自动获得称号 · 异常存档自动回退默认布置',
-  MSG_BOUGHT: function (name) { return '已购买：' + name; },
-  MSG_PLACED_AUTO: function (name) { return '已购买并摆放：' + name; },
-  MSG_PLACED: function (name) { return '已摆放：' + name; },
-  MSG_CLEARED: function (label) { return label ? ('已清空：' + label) : '已清空该槽位'; },
-  MSG_SHORT: function (short) { return short > 0 ? ('星图点不足，还差 ' + short) : '星图点不足'; },
-  MSG_FAIL: '操作未完成'
-};
-
-// D4 回收场扩展面板文案（回收场名/描述/价格/状态由 recovery-site.js 的 status() 提供；金额走 core/money.js，秒数由服务传入，本对象不写死数值）
-const RECOVERY = {
-  TITLE: '回收场',
-  ENTRY: '回收场',
-  ENTRY_BUSY: function (sec) { return '维修' + sec + 's'; },
-  BACK_BTN: '返回',
-  CASH: '现金',
-  RING_READY: '就绪',
-  RING_SEC: function (sec) { return sec + 's'; },
-  STATUS_READY: '回收场就绪 · 可正常发射',
-  STATUS_REPAIR: function (sec, total) { return '维修中 · 剩余 ' + sec + ' 秒 / 共 ' + total + ' 秒'; },
-  REPAIR_NOTE: '维修期间暂停发起新发射；不扣现金，离线/切后台继续计时。',
-  LIST_TITLE: '回收场图鉴',
-  COLLECT: function (unlocked, total) { return '已解锁 ' + unlocked + ' / ' + total; },
-  BTN_CURRENT: '使用中',
-  BTN_USE: '切换',
-  BTN_UNLOCK: function (cost) { return '解锁 ' + cost; },
-  BTN_SHORT: '现金不足',
-  DESC_COST: function (cost) { return '解锁 ' + cost; },
-  FOOT_NOTE: '维修期间暂停发起新发射 · 不扣现金 · 离线继续计时',
-  TOAST_REPAIR: function (sec) { return '回收失败：回收场维修 ' + sec + ' 秒，暂停发射'; },
-  TOAST_DONE: '回收场维修完成，恢复发射',
-  BANNER_REPAIR: function (sec) { return '回收场维修中 · 剩余 ' + sec + ' 秒 · 暂停发射'; },
-  STRIP_PAUSE: function (sec) { return '回收场维修中 · 暂停发射（剩余 ' + sec + ' 秒）'; },
-  STRIP_RIGHT: '维修中',
-  MSG_UNLOCKED: function (name) { return '已解锁：' + name; },
-  MSG_USED: function (name) { return '已切换到：' + name; },
-  MSG_SHORT: function (need) { return '现金不足，还差 ' + need; },
-  MSG_FAIL: '操作未完成'
-};
-
 // D6 商店 / 广告激励中心（原版 Shop 的免费与广告激励部分：每日宝石 / 视频宝石 / 视频现金 / 2× 收入增益；不含内购）
 const SHOP = {
   TITLE: '商店',
@@ -499,14 +403,60 @@ const SHOP = {
   }
 };
 
+
+// D14 抽取与船员（商店内页签）：抽包 / 船员 / 现金包。
+const CARDS = {
+  TAB_SUPPLY: '补给', TAB_PACKS: '抽包', TAB_CREW: '船员', TAB_CASH: '现金包',
+  SUB_SUPPLY: '每日宝石 · 视频奖励 · 收入增益',
+  SUB_PACKS: '用宝石或视频抽取船员卡',
+  SUB_CREW: '上阵船员获得加成 · 升级消耗重复卡',
+  SUB_CASH: '用宝石兑换现金',
+  GEMS_LINE: function (gems, owned, total) { return '宝石 ' + gems + ' · 已拥有 ' + owned + '/' + total + ' 张'; },
+  PITY: function (rarity, every, remain) { return '每 ' + every + ' 抽保底 ' + rarity + ' · 距保底还有 ' + remain + ' 抽'; },
+  SINGLE: function (cost) { return '单抽 ' + cost; },
+  TEN: function (cost) { return '十连 ' + cost; },
+  AD: function (left, perDay) { return '看视频免费 ' + left + '/' + perDay; },
+  AD_BUSY: '广告加载中…',
+  AD_DONE: '免费船员卡已发放',
+  AD_SKIP: '广告未看完，未发放奖励。',
+  AD_FAIL: '广告暂时无法加载，请稍后再试。',
+  AD_CAP: '今日免费次数已用完。',
+  REVEAL_TITLE: '最近抽取',
+  REVEAL_MORE: function (n) { return '… 另有 ' + n + ' 张'; },
+  NEW: '新', DUP: function (g) { return '重复 +' + g + ' 宝石'; }, PITY_ON: '保底',
+  NEED_GEMS: function (cost) { return '宝石不足（需要 ' + cost + '）'; },
+  REASON_MAX: '已满级',
+  REASON_NEED_COPIES: function (need, have) { return '需要 ' + need + ' 张副本（当前 ' + have + '）'; },
+  REASON_NOT_OWNED: '尚未拥有',
+  LINEUP_TITLE: '上阵阵容（点击槽位卸下）',
+  EMPTY_SEAT: '未上阵',
+  AUTO_SEAT: '自动上阵',
+  UPGRADE_ALL: '一键升级',
+  ROSTER_TITLE: function (owned, total) { return '船员列表 ' + owned + '/' + total; },
+  EMPTY_ROSTER: '还没有船员卡，去「抽包」抽取吧。',
+  LV: 'Lv ', COPIES: function (n, need) { return '副本 ' + n + '/' + need; }, MAXED: '已满级',
+  CREW_BONUS: function (pct) { return '效果 +' + pct + '%'; },
+  SEAT_BTN: '上阵', UNSEAT_BTN: '卸下', UPGRADE_BTN: '升级',
+  PAGE: function (a, b) { return (a + 1) + ' / ' + b; },
+  PREV: '上一页', NEXT: '下一页',
+  COLL: function (pct) { return '收藏加成 +' + pct + '%'; },
+  FOOT_PACKS: '保底计数跨十连累计 · 免费次数每日 0 点刷新',
+  FOOT_CREW: '升级消耗重复卡 · 传说卡解锁永久被动',
+  RARITY: { common: '普通', rare: '稀有', epic: '史诗', legendary: '传说' },
+  CASH_SUB: function (min) { return '兑换 ' + min + ' 分钟的收益'; },
+  CASH_BTN: function (cash) { return '兑换 ' + cash; },
+  CASH_NEED_GEMS: '宝石不足',
+  CASH_DONE: function (cash) { return '现金 +' + cash; }
+};
+
 // D5 「订单」面板（原版 Clients/Bookings：每站 5 个客户订单，随发射累计自动完成并结算现金 + 宝石）。
 // 订单容量 / 奖励秒数由原版 api.Ru(tier) 与 OC.META.jobs.rewards 提供；金额走 core/money.js，本对象只放界面标签与客户名汉化。
 const ORDER_CLIENTS = {
-  pixelpal: { en: 'SCHOOL TRIP', name: '学校参观团', need: '早场参观', blurb: '一个班级来体验早场参观。' },
-  lexa: { en: 'FILM CLUB', name: '摄影俱乐部', need: '经典影展周', blurb: '一周的经典老片放映。' },
-  nova: { en: 'GAMER MEETUP', name: '玩家聚会', need: '游戏之夜', blurb: '大银幕上的游戏主题夜。' },
-  mediq: { en: 'NURSES NIGHT', name: '夜班医护团', need: '午夜场', blurb: '夜班结束后来放松一晚。' },
-  orbitbank: { en: 'BANK GALA', name: '轨道银行年会', need: '包场参观', blurb: '一家银行包下全部场地。' },
+  pixelpal: { en: 'WEATHER OFFICE', name: '气象局', need: '首发卫星', blurb: '两颗小型气象卫星。' },
+  lexa: { en: 'UNI CUBESATS', name: '高校立方星', need: '学生卫星', blurb: '一个班级课题卫星发射任务。' },
+  nova: { en: 'FARM WATCH', name: '农业监测', need: '作物相机', blurb: '持续监测农田长势的遥感卫星。' },
+  mediq: { en: 'SEA RESCUE', name: '海上救援', need: '信标卫星', blurb: '帮助海上搜救更快定位船只。' },
+  orbitbank: { en: 'MAP MAKERS', name: '测绘局', need: '勘测任务', blurb: '更新全新的海岸线测绘地图。' },
   // 高站客户目录（原版 OC.META.clientsByTier 2–5 与 ZOOM.tierClients 兜底表；当前版本只开放首站，
   // 这里预先全量汉化，避免高站开放/读档出现英文客户名；need/blurb 中的算力术语按中文习惯意译）
   rovewise: { en: 'ROVEWISE', name: '巡路智行', need: '4-8 词条', blurb: '行程规划，和你们芯片干的活一样。' },
@@ -887,10 +837,8 @@ module.exports = {
   REL: REL,
   RESEARCH: RESEARCH,
   SHEET: SHEET,
-  ORBIT: ORBIT,
-  ATRIUM: ATRIUM,
-  RECOVERY: RECOVERY,
   SHOP: SHOP,
+  CARDS: CARDS,
   ORDERS: ORDERS,
   ORDER_CLIENTS: ORDER_CLIENTS,
   STARMAP: STARMAP,

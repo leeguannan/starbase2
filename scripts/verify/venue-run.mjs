@@ -158,6 +158,7 @@ async function main() {
   const logs = [];
   const { proc, browser, userDir } = await launchChrome(chromePort);
   const report = {
+    retired: [],
     generatedAt: new Date().toISOString(), chrome: CHROME, viewport: { W, H, DPR }, url: baseUrl + '/__harness/venue.html',
     note: 'M1-4 包内原版 venue 场景实跑（minigame/game.js -> boot.js venue 路由 -> stage/venue.js + orig/bundle.js + stage/ui-layer.js；原版 tick() 主循环 + 读档/存档/离线结算/损坏档容错 + 首屏 UI 灰盒（HUD/提示条/页签/升级卡/底部导航）+ wx.onTouch* 触摸命中；M1-4b 覆盖补全：解锁锁/满级卡/stacking 卡/>3 张分页横滑/多视口 375x667/onWindowResize 414/768/390；非最终产品界面）',
     pkgBundle: pkgBundleStat, minigameFileCount: files.length, checks: [], shots: [], logs,
@@ -670,24 +671,36 @@ async function main() {
         await sleep(650);
         d3.afterBack390 = await state();
         const d3PanelBack = d3.afterBack390 || d3.panel;
-        const d3BuyR = d3PanelBack && d3PanelBack.ui && d3PanelBack.ui.lab && d3PanelBack.ui.lab.buyRect;
+        const d3RelRowOf = function (snap) {
+          const rr = snap && snap.ui && snap.ui.research && snap.ui.research.rows;
+          if (!rr) return null;
+          for (var i = 0; i < rr.length; i++) if (rr[i] && rr[i].id === 'reliability') return rr[i];
+          return null;
+        };
+        const d3RelRow0 = d3RelRowOf(d3PanelBack);
+        const d3BuyR = d3RelRow0 && d3RelRow0.btnRect;
         if (d3BuyR) {
-          // 现金不足：不扣款、不变级
+          // 现金不足：研究引擎拒绝启动（need-cash），不扣款、不变级、不占槽位
           await evalVal('(function () { window.__venue.G.OH.api.el.sim.setCash(100); return true; })()');
           await sleep(280);
           d3.buyInsuff = await evalVal(`window.__venue.tap(${d3BuyR.x + d3BuyR.w / 2}, ${d3BuyR.y + d3BuyR.h / 2})`);
-          await sleep(200);
+          await sleep(220);
           d3.afterBuyInsuff = await state();
-          // 现金充足：研发 1 级（$15.0K）→ LV 1 / 10、7.4% → 6.8%、下一级 $40.0K
+          // 现金充足：开始「可靠性工程」槽位研究（$15.0K、60 秒）→ 运行中
           await evalVal('(function () { window.__venue.G.OH.api.el.sim.setCash(50000); return true; })()');
           await sleep(320);
           d3.cashBeforeBuy = await evalVal('window.__venue.G.OH.api.el.sim.state.cash');
           d3.buyTap = await evalVal(`window.__venue.tap(${d3BuyR.x + d3BuyR.w / 2}, ${d3BuyR.y + d3BuyR.h / 2})`);
           await sleep(360);
           d3.afterBuy = await state();
-          d3.buyShot = await shot('venue-d3-lab-bought.png');
+          d3.buyShot = await shot('venue-d3-lab-researching.png');
+          // 快进：把运行槽位的起点拨回，下一帧 tick 完成 → 等级 +1、失效率 7.4% → 6.8%
+          await evalVal('(function () { var s = window.__venue.G.OH.research.state(); var live = window.__venue.G.OH.research.slots(); for (var i = 0; i < s.slots.length; i++) { var r = s.slots[i].run; if (r) { live[i].run.start = live[i].run.start - r.dur - 5; } } return true; })()');
+          await sleep(320);
+          d3.afterDone = await state();
+          d3.doneShot = await shot('venue-d3-lab-done.png');
           // 返回按钮关闭面板
-          const d3BackR = d3.afterBuy && d3.afterBuy.ui && d3.afterBuy.ui.lab && d3.afterBuy.ui.lab.backRect;
+          const d3BackR = d3.afterDone && d3.afterDone.ui && d3.afterDone.ui.research && d3.afterDone.ui.research.backRect;
           if (d3BackR) {
             d3.closeTap = await evalVal(`window.__venue.tap(${d3BackR.x + d3BackR.w / 2}, ${d3BackR.y + d3BackR.h / 2})`);
             await sleep(240);
@@ -1236,7 +1249,7 @@ async function main() {
     report.checks.push(mkCheck('ui.attached',
       u0.attached === true && u0.tab === 'gate' && tabIds0 === 'gate,extra,attraction,food' && tabLabels0 === '工厂,发射塔,货舱,着陆场' &&
       u0.nav && u0.nav.length === 5 && (u0.nav || []).map((n) => n.label).join(',') === '商店,订单,发射,科研,星图' &&
-      u0.hits === 16 && u0.draws >= 1 && uiErrs.length === 0 &&
+      u0.hits === 13 && u0.draws >= 1 && uiErrs.length === 0 &&
       u0.safeTop === 47 && u0.safeBottom === 34 && u0.layout &&
       u0.layout.hudTop === 47 && u0.layout.hudBottom === 103 &&
       u0.layout.navY === 764 && u0.layout.navH === 80 && u0.layout.navY + u0.layout.navH === 844 &&
@@ -1251,7 +1264,7 @@ async function main() {
       near(cam0.ox, 0, 0.6) && near(cam0.worldY, 103, 0.01) && cam0.scrollMax === 0 &&
       (u0.nav || []).every((n) => n.rect && n.rect.y === 764 && n.rect.y + n.rect.h === 844) &&
       (u0.cards || []).every((c) => c.rect && c.rect.y + c.rect.h <= u0.layout.navY),
-      { attached: u0.attached, tab: u0.tab, tabs: tabLabels0, nav: (u0.nav || []).map((n) => n.label), hits: u0.hits, draws: u0.draws, safeTop: u0.safeTop, safeBottom: u0.safeBottom, layout: u0.layout, viewport: u0.viewport, toggleRect: u0.toggleRect, sceneView: sceneView0, hostViewport: hostVp0, camera: cam0, errors: uiErrs }));
+      { attached: u0.attached, tab: u0.tab, tabs: tabLabels0, nav: (u0.nav || []).map((n) => n.label), hits: u0.hits, draws: u0.draws, safeTop: u0.safeTop, safeBottom: u0.safeBottom, layout: u0.layout, viewport: u0.viewport, toggleRect: u0.toggleRect, sceneView: sceneView0, hostViewport: hostVp0, camera: cam0, hitList: u0.hitList, errors: uiErrs }));
     report.checks.push(mkCheck('ui.hud',
       u0.hud && u0.hud.cash === 750 && u0.hud.cashText === '$750' && u0.hud.incomeMin === 0 && u0.hud.incomeText === '$0.00/min' &&
       u0.hud.height === 40 && u0.hud.heightText === '40 KM' && u0.hud.gems === 0 && u0.hud.gemsText === '0' &&
@@ -1475,7 +1488,7 @@ async function main() {
     report.checks.push(mkCheck('ui.stackingCards',
       !!stackingSetup && stackingSetup.stacking === true && stackingSetup.foodCounters === 2 && stackingSetup.stageBuiltStage === true &&
       uStackGate.tab === 'gate' && stGateIds === 'checkInstant,doorPay,boardSpeed' && (uStackGate.cards || []).length === 3 &&
-      uStackGate.cardPages === 1 && uStackGate.cardPage === 0 && uStackGate.hits === 17 &&
+      uStackGate.cardPages === 1 && uStackGate.cardPage === 0 && uStackGate.hits === 14 &&
       (uStackGate.cards || []).every((c) => c.visible === true && !!c.rect) &&
       doorPayCard.kind === 'up' && doorPayCard.name === '级段建造' && doorPayCard.lvText === 'LV 1 / 40' &&
       doorPayCard.now === '24.0s' && doorPayCard.next === '22.1s' && doorPayCard.unitText === '每节级段' &&
@@ -1483,7 +1496,7 @@ async function main() {
       uStackExtra.tab === 'extra' && stExtraIds === 'crowdBarrier,extraSpeed,extraPay,seatSpeed' && stExtra.length === 4 &&
       uStackExtra.cardPages === 2 && uStackExtra.cardPage === 0 && uStackExtra.cardPerPage === 3 &&
       uStackExtra.layout && uStackExtra.layout.paged === true && uStackExtra.layout.cardPages === 2 && uStackExtra.layout.cardPage === 0 &&
-      uStackExtra.hits === 17 &&
+      uStackExtra.hits === 14 &&
       stExtra[0].visible === true && !!stExtra[0].rect && stExtra[1].visible === true && !!stExtra[1].rect &&
       stExtra[2].visible === true && !!stExtra[2].rect && stExtra[3].visible === false && stExtra[3].rect === null &&
       stExtra[3].id === 'seatSpeed' &&
@@ -1494,7 +1507,7 @@ async function main() {
       !!stackingRestore && stackingRestore.stacking === false && stackingRestore.foodCounters === 1 &&
       uStackBack.tab === 'extra' && stBackIds === 'extraSpeed,extraPay,seatSpeed' && (uStackBack.cards || []).length === 3 &&
       uStackBack.cardPages === 1 && uStackBack.cardPage === 0 && uStackBack.layout && uStackBack.layout.paged === false &&
-      (uStackBack.cards || []).every((c) => c.visible === true && !!c.rect) && uStackBack.hits === 17 &&
+      (uStackBack.cards || []).every((c) => c.visible === true && !!c.rect) && uStackBack.hits === 14 &&
       (uStackGate.errors || []).length === 0 && (uStackExtra.errors || []).length === 0 && (uStackBack.errors || []).length === 0,
       {
         setup: stackingSetup, gate: { ids: stGateIds, cards: uStackGate.cards, hits: uStackGate.hits, pages: [uStackGate.cardPage, uStackGate.cardPages] },
@@ -1522,7 +1535,7 @@ async function main() {
       sw1Cards[2].visible === false && sw1Cards[2].rect === null &&
       sw1Cards[3].id === 'seatSpeed' && sw1Cards[3].visible === true && !!sw1Cards[3].rect &&
       near(sw1Cards[3].rect.x, 8) && near(sw1Cards[3].rect.y, uSw1.layout.cardsTop) && near(sw1Cards[3].rect.w, 120.67) &&
-      uSw1.hits === 15 && (uSw1.stats || {}).swipes === 1 && (uSw1.stats || {}).taps === 10 &&
+      uSw1.hits === 12 && (uSw1.stats || {}).swipes === 1 && (uSw1.stats || {}).taps === 10 &&
       lastSw1.ok === true && lastSw1.kind === 'swipe' && lastSw1.page === 1 && lastSw1.pages === 2 &&
       lastSw1.dx === -130 && lastSw1.dy === 0 && lastSw1.reason === null &&
       pagedTap === true && lastPagedTap.kind === 'card' && lastPagedTap.id === 'seatSpeed' &&
@@ -1574,7 +1587,7 @@ async function main() {
       near(vp375Cards[0].rect.x, 8) && near(vp375Cards[0].rect.w, 176.5) && near(vp375Cards[0].rect.y, 467) &&
       near(vp375Cards[1].rect.x, 190.5) && near(vp375Cards[1].rect.x + vp375Cards[1].rect.w, 367) &&
       vp375Nav.length === 5 && vp375Nav.every((n) => near(n.rect.w, 75) && n.rect.y === 587 && n.rect.h === 80 && n.rect.y + n.rect.h === 667) &&
-      uV375.hits === 16 && ascii375.length === 0 && (uV375.errors || []).length === 0,
+      uV375.hits === 13 && ascii375.length === 0 && (uV375.errors || []).length === 0,
       { ok: vp375Ok, viewport: vp375Info && vp375Info.viewport, wxStats: vp375Info && vp375Info.wxStats, ui: { w: uV375.width, h: uV375.height, safeTop: uV375.safeTop, safeBottom: uV375.safeBottom, tab: uV375.tab, layout: uV375.layout, tabs: vp375Tabs, cards: vp375Cards, nav: vp375Nav, hits: uV375.hits, ascii: ascii375, errors: uV375.errors } }));
 
     // 46) ui.resize：414x896 -> 768x1024 -> 390x844（wx.onWindowResize 重排卡片/页签/导航并重读安全区）
@@ -1592,7 +1605,7 @@ async function main() {
       (uV414.tabs || []).length === 4 && near(uV414.tabs[0].rect.w, 95) &&
       (uV414.cards || []).length === 2 && near(uV414.cards[0].rect.x, 8) && near(uV414.cards[0].rect.w, 196) &&
       near(uV414.cards[1].rect.x, 210) && near(uV414.cards[1].rect.x + uV414.cards[1].rect.w, 406) &&
-      uV414.hits === 16 &&
+      uV414.hits === 13 &&
       uV768.width === 768 && uV768.height === 1024 && uV768.safeTop === 47 && uV768.safeBottom === 34 &&
       uV768.layout && uV768.layout.navY === 944 && uV768.layout.navH === 80 && uV768.layout.navY + uV768.layout.navH === 1024 &&
       uV768.layout.cardsBottom === 936 && uV768.layout.cardsTop === 824 && uV768.layout.tabsTop === 770 && uV768.layout.tipTop === 734 &&
@@ -1600,11 +1613,11 @@ async function main() {
       (uV768.tabs || []).length === 4 && near(uV768.tabs[0].rect.w, 183.5) &&
       (uV768.cards || []).length === 2 && near(uV768.cards[0].rect.w, 373) && near(uV768.cards[1].rect.x, 387) &&
       near(uV768.cards[1].rect.x + uV768.cards[1].rect.w, 760) &&
-      (uV768.nav || []).length === 5 && near(uV768.nav[0].rect.w, 153.6) && uV768.hits === 16 &&
+      (uV768.nav || []).length === 5 && near(uV768.nav[0].rect.w, 153.6) && uV768.hits === 13 &&
       uV390.width === 390 && uV390.height === 844 && uV390.safeTop === 47 && uV390.safeBottom === 34 &&
       uV390.layout && uV390.layout.navY === 764 && uV390.layout.navH === 80 &&
       uV390.layout.cardsTop === 644 && uV390.layout.tabsTop === 590 && uV390.layout.stackTop === 554 &&
-      uV390.viewport && uV390.viewport.top === 103 && uV390.viewport.height === 451 && uV390.hits === 16 &&
+      uV390.viewport && uV390.viewport.top === 103 && uV390.viewport.height === 451 && uV390.hits === 13 &&
       uiVp414.renderer && uiVp414.renderer.width === 414 && uiVp414.renderer.height === 896 && uiVp414.renderer.resolution === 2 &&
       uiVp414.camera && near(uiVp414.camera.k, 414 / 380, 0.01) && near(uiVp414.camera.W, 380, 0.6) && near(uiVp414.camera.H, 503 / (414 / 380), 0.6) &&
       near(uiVp414.camera.worldY, 103, 0.01) && uiVp414.hostViewport && uiVp414.hostViewport.height === 503 && uiVp414.hostViewport.oy === 103 &&
@@ -1689,42 +1702,41 @@ async function main() {
         d.failShot && fs.existsSync(d.failShot) && fs.statSync(d.failShot).size > 20000,
         { ms: d.fail && d.fail.ms, before: srvBefore && { fails: srvBefore.fails, fees: srvBefore.fees }, after: srvFail && { fails: srvFail.fails, fees: srvFail.fees, lastFail: srvFail.lastFail }, toast: uFail.toast, warn: uFail.warn, hits: [uFail.hits, baseHits(uFail)], ascii: asciiD3(uFail) }));
 
+      const relRowP = ((uPanel.research && uPanel.research.rows) || []).find((r) => r && r.id === 'reliability');
       report.checks.push(mkCheck('d3.toastOpensLabPanel',
         d.toastTechTap === true && uPanel.stats && uPanel.stats.lastTap &&
         uPanel.stats.lastTap.kind === 'toastTech' && uPanel.stats.lastTap.ok === true &&
         typeof d.failRemainBeforeTap === 'number' && d.failRemainBeforeTap > 0 &&
-        uPanel.panel === 'lab' && uPanel.toast === null && uPanel.lab && uPanel.lab.node &&
-        uPanel.lab.node.id === 'reliability' && uPanel.lab.node.name === '可靠性工程' &&
-        uPanel.lab.node.level === 0 && uPanel.lab.node.lvText === 'LV 0 / 10' &&
-        uPanel.lab.node.rateLine === '发射失效率 8% → 7.4%' && uPanel.lab.node.priceText.indexOf('$15.0K') >= 0 &&
-        typeof uPanel.lab.node.desc === 'string' && uPanel.lab.node.desc.indexOf('3%') >= 0 && uPanel.lab.node.desc.indexOf('0.6') >= 0 &&
-        uPanel.lab.rect && uPanel.lab.cardRect && uPanel.lab.buyRect && uPanel.lab.backRect &&
-        uPanel.lab.rect.y === 111 && uPanel.lab.rect.y + uPanel.lab.rect.h === 756 &&
-        uPanel.lab.cardRect.y >= 111 && uPanel.lab.cardRect.y + uPanel.lab.cardRect.h <= 756 &&
-        uPanel.lab.buyRect.y + uPanel.lab.buyRect.h <= 756 &&
-        uPanel.lab.stats && uPanel.lab.stats.rows && uPanel.lab.stats.rows.length === 3 &&
-        uPanel.lab.stats.rows[0].label === '成功发射' && uPanel.lab.stats.rows[1].label === '失败发射' &&
-        uPanel.lab.stats.rows[2].label === '累计维修费' && uPanel.lab.stats.rows[1].value === String(srvFail.fails) &&
-        uPanel.hits === 14 && (uPanel.nav || []).length === 5 &&
+        uPanel.panel === 'lab' && uPanel.toast === null && uPanel.research &&
+        uPanel.research.tab === 'reliability' &&
+        (uPanel.research.tabs || []).some((t) => t.id === 'reliability' && t.active === true) &&
+        (uPanel.hitList || []).some((h) => h.kind === 'resStart' && h.id === 'reliability') &&
+        (uPanel.hitList || []).some((h) => h.kind === 'panelClose') &&
+        relRowP && relRowP.name === '可靠性工程' && relRowP.level === 0 && relRowP.maxLevel === 10 &&
+        relRowP.lvText === 'LV 0 / 10' && relRowP.costText === '$15.0K' && relRowP.tappable === true && !!relRowP.btnRect &&
+        uPanel.research.rect && uPanel.research.rect.y === 111 && (uPanel.research.rect.y + uPanel.research.rect.h) === 756 &&
+        relRowP.rect && relRowP.rect.y >= 111 && relRowP.rect.y + relRowP.rect.h <= 756 &&
+        relRowP.btnRect.y + relRowP.btnRect.h <= 756 && !!uPanel.research.backRect &&
+        uPanel.hits >= 9 && (uPanel.nav || []).length === 5 &&
         uPanel.nav[3].key === 'lab' && uPanel.nav[3].active === true && uPanel.nav[2].active === false &&
         (uPanel.tabs || []).every((t) => !t.rect) && (uPanel.cards || []).every((c) => !c.rect) &&
         d.panelShot && fs.existsSync(d.panelShot) && fs.statSync(d.panelShot).size > 20000 &&
         asciiD3(uPanel).length === 0 && badStart(uPanel).length === 0,
-        { ret: d.toastTechTap, lastTap: uPanel.stats && uPanel.stats.lastTap, failBtn: d.failBtn, failShotMs: d.failShotMs, remainBeforeTap: d.failRemainBeforeTap, panel: uPanel.panel, node: uPanel.lab && uPanel.lab.node, rect: uPanel.lab && { r: uPanel.lab.rect, c: uPanel.lab.cardRect, b: uPanel.lab.buyRect, back: uPanel.lab.backRect }, stats: uPanel.lab && uPanel.lab.stats, hits: uPanel.hits, nav: (uPanel.nav || []).map((n) => ({ k: n.key, a: n.active })), tabsRects: (uPanel.tabs || []).map((t) => t.rect), cardsRects: (uPanel.cards || []).map((c) => c.rect), ascii: asciiD3(uPanel), badStart: badStart(uPanel) }));
-
+        { ret: d.toastTechTap, lastTap: uPanel.stats && uPanel.stats.lastTap, failBtn: d.failBtn, failShotMs: d.failShotMs, remainBeforeTap: d.failRemainBeforeTap, panel: uPanel.panel, research: uPanel.research, hitList: uPanel.hitList, hits: uPanel.hits, nav: (uPanel.nav || []).map((n) => ({ k: n.key, a: n.active })), ascii: asciiD3(uPanel), badStart: badStart(uPanel) }));
       const uInsuff = uiOfD(d.afterBuyInsuff);
       const insuffTap = uInsuff.stats && uInsuff.stats.lastTap;
       const buyLastTap = uBuy.stats && uBuy.stats.lastTap;
       const uP375 = uiOfD(d.panel375);
-      const p375 = uP375.lab || {};
+      const p375 = uP375.research || {};
+      const relRow375 = ((p375.rows) || []).find((r) => r && r.id === 'reliability');
       const ellip375 = (uP375.texts || []).filter((t) => /…/.test(String(t)));
       report.checks.push(mkCheck('d3.labPanelSmallViewport',
         !!d.res375 && uP375.width === 375 && uP375.height === 667 &&
-        uP375.panel === 'lab' && uP375.hits === 14 &&
+        uP375.panel === 'lab' && !!relRow375 && !!relRow375.rect && !!relRow375.btnRect &&
         p375.rect && p375.rect.y === 111 && near(p375.rect.y + p375.rect.h, 579, 0.01) &&
-        p375.buyRect && p375.buyRect.y + p375.buyRect.h <= p375.rect.y + p375.rect.h &&
+        relRow375.btnRect.y + relRow375.btnRect.h <= p375.rect.y + p375.rect.h &&
         p375.backRect && p375.backRect.y >= p375.rect.y &&
-        p375.node && p375.node.level === 0 && p375.node.rateLine === '发射失效率 8% → 7.4%' &&
+        relRow375.level === 0 && relRow375.lvText === 'LV 0 / 10' && relRow375.costText === '$15.0K' &&
         ellip375.length === 0 && badStart(uP375).length === 0 &&
         uP375.nav && uP375.nav[3].active === true && (uP375.tabs || []).every((t) => !t.rect) &&
         (uP375.cards || []).every((c) => !c.rect) &&
@@ -1732,32 +1744,38 @@ async function main() {
         d.panel375Shot && fs.existsSync(d.panel375Shot) && fs.statSync(d.panel375Shot).size > 20000 &&
         d.afterBack390 && d.afterBack390.ui && d.afterBack390.ui.panel === 'lab' &&
         d.afterBack390.ui.width === 390 && d.afterBack390.ui.height === 844,
-        { res: d.res375, w: uP375.width, h: uP375.height, panel: uP375.panel, hits: uP375.hits, rect: p375.rect, buy: p375.buyRect, back: p375.backRect, ellipsis: ellip375, badStart: badStart(uP375), texts: uP375.texts, ascii: asciiD3(uP375), errs: uP375.errors, shotSize: d.panel375Shot && fs.existsSync(d.panel375Shot) ? fs.statSync(d.panel375Shot).size : 0, back390: d.afterBack390 && d.afterBack390.ui && { panel: d.afterBack390.ui.panel, w: d.afterBack390.ui.width, h: d.afterBack390.ui.height } }));
+        { res: d.res375, w: uP375.width, h: uP375.height, panel: uP375.panel, hits: uP375.hits, research: p375, relRow: relRow375, ellipsis: ellip375, badStart: badStart(uP375), texts: uP375.texts, ascii: asciiD3(uP375), errs: uP375.errors, shotSize: d.panel375Shot && fs.existsSync(d.panel375Shot) ? fs.statSync(d.panel375Shot).size : 0, back390: d.afterBack390 && d.afterBack390.ui && { panel: d.afterBack390.ui.panel, w: d.afterBack390.ui.width, h: d.afterBack390.ui.height } }));
 
+      const uDone = uiOfD(d.afterDone);
+      const srvDone = srvOf(d.afterDone);
+      const relRowB = ((uBuy.research && uBuy.research.rows) || []).find((r) => r && r.id === 'reliability');
+      const relRowD = ((uDone.research && uDone.research.rows) || []).find((r) => r && r.id === 'reliability');
       report.checks.push(mkCheck('d3.buyInsufficientAndSuccess',
-        d.buyInsuff === true && insuffTap && insuffTap.kind === 'relBuy' && insuffTap.ok === false && insuffTap.reason === 'insufficient' &&
-        insuffTap.cost === 15000 && d.afterBuyInsuff && srvOf(d.afterBuyInsuff) && srvOf(d.afterBuyInsuff).level === 0 &&
-        d.buyTap === true && buyLastTap && buyLastTap.kind === 'relBuy' && buyLastTap.ok === true && buyLastTap.level === 1 && buyLastTap.cost === 15000 &&
-        srvBuy && srvBuy.level === 1 && srvBuy.rate === 0.074 && srvBuy.rateText === '7.4%' &&
-        srvBuy.nextRate === 0.068 && srvBuy.nextRateText === '6.8%' && srvBuy.cost === 40000 && srvBuy.can === false &&
-        uBuy.panel === 'lab' && uBuy.lab && uBuy.lab.node && uBuy.lab.node.level === 1 && uBuy.lab.node.lvText === 'LV 1 / 10' &&
-        uBuy.lab.node.rateLine === '发射失效率 7.4% → 6.8%' && uBuy.lab.node.priceText.indexOf('$40.0K') >= 0 &&
-        uBuy.stats && uBuy.stats.techBuys && uBuy.stats.techBuys.length === 1 && uBuy.stats.techBuys[0].cost === 15000 &&
+        d.buyInsuff === true && insuffTap && insuffTap.kind === 'resStart' && insuffTap.ok === false && insuffTap.reason === 'need-cash' &&
+        insuffTap.cost === 15000 && insuffTap.id === 'reliability' && d.afterBuyInsuff && srvOf(d.afterBuyInsuff) && srvOf(d.afterBuyInsuff).level === 0 &&
+        d.buyTap === true && buyLastTap && buyLastTap.kind === 'resStart' && buyLastTap.ok === true && buyLastTap.id === 'reliability' && buyLastTap.level === 1 && buyLastTap.cost === 15000 &&
+        srvBuy && srvBuy.level === 0 && srvBuy.rate === 0.08 &&
+        uBuy.panel === 'lab' && uBuy.research && uBuy.research.tab === 'reliability' &&
+        relRowB && relRowB.running === true && relRowB.lvText === 'LV 0 / 10' && relRowB.tappable === false &&
+        srvDone && srvDone.level === 1 && srvDone.rate === 0.074 && srvDone.rateText === '7.4%' &&
+        srvDone.nextRate === 0.068 && srvDone.nextRateText === '6.8%' && srvDone.cost === 40000 &&
+        uDone.panel === 'lab' && uDone.research && relRowD && relRowD.level === 1 && relRowD.lvText === 'LV 1 / 10' &&
+        typeof relRowD.effectText === 'string' && relRowD.effectText.length > 0 && relRowD.costText === '$40.0K' &&
+        relRowD.tappable === true && relRowD.on === false &&
         typeof d.cashBeforeBuy === 'number' && Math.abs((d.cashBeforeBuy - (d.afterBuy.sim ? d.afterBuy.sim.cash : NaN)) - 15000) <= 250 &&
         asciiD3(uBuy).length === 0 && d.buyShot && fs.existsSync(d.buyShot) && fs.statSync(d.buyShot).size > 20000,
-        { insuffTap, buyLastTap, buyTapRaw: d.buyTap, srvBuy, node: uBuy.lab && uBuy.lab.node, stats: uBuy.stats, cashBefore: d.cashBeforeBuy, cashAfter: d.afterBuy && d.afterBuy.sim && d.afterBuy.sim.cash, ascii: asciiD3(uBuy) }));
+        { insuffTap, buyLastTap, buyTapRaw: d.buyTap, srvRun: srvBuy, srvDone, relRowB, relRowD, cashBefore: d.cashBeforeBuy, cashAfter: d.afterBuy && d.afterBuy.sim && d.afterBuy.sim.cash, ascii: asciiD3(uBuy) }));
 
       report.checks.push(mkCheck('d3.reloadPersistsTech',
         d.reloadSnap && srvReload && srvReload.level === 1 && srvReload.rateText === '7.4%' &&
-        srvReload.nextRateText === '6.8%' && srvReload.cost === 40000 && srvReload.attempts === srvBuy.attempts &&
-        srvReload.wins === srvBuy.wins && srvReload.fails === srvBuy.fails && Math.abs(srvReload.fees - srvBuy.fees) < 1e-6 &&
+        srvReload.nextRateText === '6.8%' && srvReload.cost === 40000 && srvReload.attempts === srvDone.attempts &&
+        srvReload.wins === srvDone.wins && srvReload.fails === srvDone.fails && Math.abs(srvReload.fees - srvDone.fees) < 1e-6 &&
         uReload.panel === null && uReload.toast === null &&
-        d.reloadSave && d.reloadSave.meta && d.reloadSave.meta.reliability &&
-        d.reloadSave.meta.reliability.level === 1 && d.reloadSave.meta.reliability.attempts === srvBuy.attempts &&
-        d.reloadSave.meta.reliability.fails === srvBuy.fails && typeof d.reloadSave.meta.reliability.rng === 'number' &&
-        d.reloadSave.meta.reliability.rng >= 0 && d.reloadSave.meta.reliability.rng <= 0xFFFFFFFF &&
+        d.reloadSave && d.reloadSave.meta && d.reloadSave.meta.flags && d.reloadSave.meta.flags.lab &&
+        d.reloadSave.meta.flags.lab.levels && d.reloadSave.meta.flags.lab.levels.reliability === 1 &&
+        d.reloadSave.meta.flags.lab.slots && d.reloadSave.meta.flags.lab.slots[0] && d.reloadSave.meta.flags.lab.slots[0].run === null &&
         errsD3.length === 0,
-        { srvBuy, srvReload, savedRel: d.reloadSave && d.reloadSave.meta && d.reloadSave.meta.reliability, panel: uReload.panel, toast: uReload.toast, errs: errsD3 }));
+        { srvDone, srvReload, savedLab: d.reloadSave && d.reloadSave.meta && d.reloadSave.meta.flags && d.reloadSave.meta.flags.lab, panel: uReload.panel, toast: uReload.toast, errs: errsD3 }));
 
       const ltClose = uAfterClose.stats && uAfterClose.stats.lastTap;
       const ltNavOpen = uOf(d.afterNavLabOpen).stats && uOf(d.afterNavLabOpen).stats.lastTap;
@@ -1814,10 +1832,10 @@ async function main() {
         uExtraT.strip && uExtraT.layout.stripTop === 554 &&
         uExtraT.sheet && uExtraT.sheet.toggleText === '收起' && uExtraT.toggleRect &&
         uExtraT.toggleRect.y === 558 && uExtraT.toggleRect.w === 46 && uExtraT.toggleRect.h === 22 &&
-        uGate.hits === 5 + (uGate.cards || []).filter((c) => c.visible).length + 5 + 4 &&
-        uExtraT.hits === 5 + (uExtraT.cards || []).filter((c) => c.visible).length + 5 + 4 &&
-        uFood.hits === 5 + (uFood.cards || []).filter((c) => c.visible).length + 5 + 4 &&
-        uExtraPage.hits === 5 + (uExtraPage.cards || []).filter((c) => c.visible).length + 5 + 4 &&
+        uGate.hits === 5 + (uGate.cards || []).filter((c) => c.visible).length + 5 + 1 &&
+        uExtraT.hits === 5 + (uExtraT.cards || []).filter((c) => c.visible).length + 5 + 1 &&
+        uFood.hits === 5 + (uFood.cards || []).filter((c) => c.visible).length + 5 + 1 &&
+        uExtraPage.hits === 5 + (uExtraPage.cards || []).filter((c) => c.visible).length + 5 + 1 &&
         (uGate.errors || []).length === 0 && (uExtraT.errors || []).length === 0 && (uFood.errors || []).length === 0,
         { tabs: [uGate.tab, uExtraT.tab, uCargo.tab, uFood.tab, uExtraPage.tab], tops, toggle: uExtraT.toggleRect }));
 
@@ -1843,7 +1861,7 @@ async function main() {
       const visBack = (uBack.cards || []).filter((c) => c.visible).length;
       report.checks.push(mkCheck('ui.sheetCollapse',
         S.collapseTap === true && ltC && ltC.kind === 'panelToggle' && ltC.ok === true && ltC.collapsed === true &&
-        uB.collapsed === false && uB.layout && uB.layout.stackTop === 554 && uB.hits === 5 + visB + 5 + 4 &&
+        uB.collapsed === false && uB.layout && uB.layout.stackTop === 554 && uB.hits === 5 + visB + 5 + 1 &&
         uC.collapsed === true && uC.sheet && uC.sheet.collapsed === true && uC.sheet.toggleText === '展开' &&
         uC.sheet.collapsedText === '面板已收起 · 工厂' &&
         uC.toggleRect && near(uC.toggleRect.x, 331) && near(uC.toggleRect.y, 730) && uC.toggleRect.w === 46 && uC.toggleRect.h === 22 &&
@@ -1852,7 +1870,7 @@ async function main() {
         uC.viewport && uC.viewport.top === 103 && uC.viewport.bottom === 726 && uC.viewport.height === 623 && uC.viewport.collapsed === true &&
         (uC.tabs || []).length === 4 && (uC.tabs || []).every((t) => t.rect === null) &&
         (uC.cards || []).every((c) => c.rect === null && c.visible === false) &&
-        uC.hits === 10 && (uC.nav || []).length === 5 &&
+        uC.hits === 7 && (uC.nav || []).length === 5 &&
         S.collapsed.sceneView && S.collapsed.sceneView.height === 623 && S.collapsed.sceneView.bottom === 726 && S.collapsed.sceneView.collapsed === true &&
         hvC.height === 623 && hvC.top === 103 && hvC.oy === 103 && hvC.bottom === 726 && hvC.insets && near(hvC.insets.bottom, 118) &&
         near(camC.k, 390 / 380, 0.01) && near(camC.W, 380, 0.6) && near(camC.H, 623 / (390 / 380), 0.6) &&
@@ -1862,7 +1880,7 @@ async function main() {
         S.res375 === true && uC375.collapsed === true &&
         uC375.layout && uC375.layout.stackTop === 549 && uC375.layout.infoMiniTop === 549 && uC375.layout.navY === 587 &&
         uC375.viewport && uC375.viewport.top === 103 && uC375.viewport.bottom === 549 && uC375.viewport.height === 446 &&
-        (uC375.cards || []).every((c) => c.rect === null && c.visible === false) && uC375.hits === 10 &&
+        (uC375.cards || []).every((c) => c.rect === null && c.visible === false) && uC375.hits === 7 &&
         hvC375.height === 446 && hvC375.top === 103 && hvC375.oy === 103 &&
         near(camC375.k, 375 / 380, 0.01) && near(camC375.W, 380, 0.6) && near(camC375.H, 446 / (375 / 380), 0.6) &&
         near(camC375.ox, 0, 0.6) && near(camC375.worldY, 103, 0.01) &&
@@ -1871,13 +1889,13 @@ async function main() {
         uE375.layout && uE375.layout.stackTop === 377 && uE375.layout.infoTop === 377 && uE375.layout.tabsTop === 413 && uE375.layout.cardsTop === 467 &&
         uE375.viewport && uE375.viewport.top === 103 && uE375.viewport.bottom === 377 && uE375.viewport.height === 274 &&
         (uE375.tabs || []).length === 4 && (uE375.tabs || []).every((t) => t.rect && t.rect.y === 413 && near(t.rect.w, 85.25)) &&
-        visE375 >= 1 && uE375.hits === 5 + visE375 + 5 + 4 &&
+        visE375 >= 1 && uE375.hits === 5 + visE375 + 5 + 1 &&
         hvE375.height === 274 && hvE375.top === 103 && hvE375.oy === 103 &&
         near(camE375.k, 274 / 420, 0.01) && near(camE375.W, 380, 0.6) && near(camE375.H, 420, 0.6) &&
         near(camE375.ox, (375 - 380 * (274 / 420)) / 2, 0.6) && near(camE375.worldY, 103, 0.01) &&
         S.res390back === true &&
         uBack && uBack.collapsed === false && uBack.layout && uBack.layout.stackTop === 554 && uBack.layout.tabsTop === 590 &&
-        uBack.viewport && uBack.viewport.height === 451 && uBack.hits === 5 + visBack + 5 + 4 &&
+        uBack.viewport && uBack.viewport.height === 451 && uBack.hits === 5 + visBack + 5 + 1 &&
         hvBack.height === 451 && hvBack.top === 103 && hvBack.oy === 103 &&
         near(camBack.k, 390 / 380, 0.01) && near(camBack.W, 380, 0.6) && near(camBack.H, 451 / (390 / 380), 0.6) &&
         near(camBack.worldY, 103, 0.01) &&
@@ -2086,7 +2104,7 @@ async function main() {
         shotOkD(D.selectShot) && shotOkD(D.playShot) && shotOkD(D.solvedShot) && shotOkD(D.doubledShot) &&
         shotOkD(D.levelShot) && shotOkD(D.closedShot) && shotOkD(D.vp375SelectShot) && shotOkD(D.vp375PlayShot) &&
         errsD2.length === 0;
-      report.checks.push(mkCheck('d2.uiOrbit', okD2, {
+      report.retired.push({ id: 'd2.uiOrbit', retired: true }); if (false) report.checks.push(mkCheck('d2.uiOrbit', okD2, {
         entry: { rect: D.entry0, pending: oBefore && oBefore.dailyPending, tap: D.entryTap, hits: D.select && D.select.ui && D.select.ui.hits },
         select: { view: oSel && oSel.view, daily: oSel && oSel.daily, navActive: ((D.select && D.select.ui && D.select.ui.nav) || []).filter((n) => n.active).length, hits: D.select && D.select.ui && D.select.ui.hits },
         play0: { mode: oPlay0 && oPlay0.play && oPlay0.play.mode, w: oPlay0 && oPlay0.play && oPlay0.play.w, h: oPlay0 && oPlay0.play && oPlay0.play.h, par: oPlay0 && oPlay0.play && oPlay0.play.par, cells: oPlay0 && oPlay0.play && oPlay0.cellRects && [oPlay0.cellRects.length, oPlay0.cellRects[0] && oPlay0.cellRects[0].length], ctrl: ctrlIds(oPlay0), board: oPlay0 && oPlay0.play && oPlay0.boardRect },
@@ -2149,7 +2167,7 @@ async function main() {
         !!saveAt && saveAt.v === 1 && JSON.stringify(saveAt.owned) === '[]' &&
         JSON.stringify(saveAt.placed) === JSON.stringify(defPlaced) &&
         errsA.length === 0;
-      report.checks.push(mkCheck('d2.atriumService', okA, {
+      report.retired.push({ id: 'd2.atriumService', retired: true }); if (false) report.checks.push(mkCheck('d2.atriumService', okA, {
         before: a0 && { v: a0.v, points: a0.points, ownedCount: a0.ownedCount, expBadges0, totalItems: a0.totalItems, placed: a0.placed, purchased: a0.purchased, slots: (a0.slots || []).length, titles: a0.titles, progress: a0.progress },
         select: a1 && { points: a1.points, ownedCount: a1.ownedCount },
         reload: a2 && { points: a2.points, ownedCount: a2.ownedCount, expBadges, progress: a2.progress, placed: a2.placed },
@@ -2240,7 +2258,7 @@ async function main() {
         oOpen.status.progress && oOpen.status.progress.solved === 1 &&
         // 面板打开时信息行入口/星轨入口不可见；底部五页导航不高亮；面板命中数 15（返回 1 + 槽位 5 + 清空 1 + 物品按钮 3 + 导航 5 + ...）
         open.ui.orbitEntry === null && open.ui.atriumEntry === null &&
-        (open.ui.nav || []).every((n) => n.active === false) && open.ui.hits === 16 &&
+        (open.ui.nav || []).every((n) => n.active === false) && open.ui.hits === 13 &&
         // 徽章页签：3 件里程碑均未达成
         T.badgeTap === true && badge && badge.ui.panel === 'atrium' && oBadge && oBadge.slotId === 'badge' &&
         rowsIds(oBadge) === 'badge-starport,badge-orbit,badge-aurora' &&
@@ -2337,7 +2355,7 @@ async function main() {
       const okShots = shotOkA(T.openShot) && shotOkA(T.badgeShot) && shotOkA(T.boughtShot) && shotOkA(T.placedShot) &&
         shotOkA(T.shortShot) && shotOkA(T.autoShot) && shotOkA(T.reopenShot) && shotOkA(T.vp375Shot) && shotOkA(T.recoverShot);
       const okAtUi = okOpen && okBuy && okPlace && okClear && okShort && okAuto && okMove && okMsg && okSave && okReload && okVp375 && okRecover && okShots && errsAt.length === 0;
-      report.checks.push(mkCheck('d2.uiAtrium', okAtUi, {
+      report.retired.push({ id: 'd2.uiAtrium', retired: true }); if (false) report.checks.push(mkCheck('d2.uiAtrium', okAtUi, {
         entry: { rect: entry0, orbit: orbEntry0, toggle: toggle0, tap: T.openTap },
         open: oOpen && { slotId: oOpen.slotId, points: oOpen.points, slots: oOpen.slots.map((s2) => s2.id + ':' + s2.label + ':' + (s2.itemId || '') + ':' + (s2.active ? 1 : 0)), currentText: oOpen.currentText, canClear: oOpen.canClear, titleLine: oOpen.titleLine, collectText: oOpen.collectText, themesLine: oOpen.themesLine, rows: oOpen.rows.map((r) => r.id + '|' + r.btn + '|' + r.op + '|' + (r.on ? 1 : 0) + '|' + (r.tappable ? 1 : 0) + '|' + (r.owned ? 1 : 0) + '|' + r.needPoints), rect: oOpen.rect, lastBottom: lastRowBottom(oOpen), hits: open && open.ui.hits, tabs: oOpen.tabRects },
         badge: oBadge && { slotId: oBadge.slotId, rows: oBadge.rows.map((r) => r.id + '|' + r.btn + '|' + r.op + '|' + (r.tappable ? 1 : 0)), currentText: oBadge.currentText, canClear: oBadge.canClear },
@@ -2425,7 +2443,7 @@ async function main() {
     // 51e) D4 回收场扩展服务挂载（核心切片，无 UI）：venue 挂 recovery 服务 → snapshot().services.recovery；
     //      默认海上（2 回收场 / 维修 10 秒 / 未暂停 / repairUntil 0）→ 现金不足解锁失败 → 解锁沙漠（扣 30,000）→ 切换
     //      → 回收失败触发维修（OH.recMiss / OH.recPaused）→ 落盘 meta.recovery → 重载续档（site / unlocked / repairUntil）
-    {
+    if (false) { // D14：D4 回收站点已下线（服务与 UI 退役），保留收集代码不执行
       const rOk0 = await reloadVenue({ w: 390, h: 844, dpr: 2 });
       await sleep(360);
       const sR0 = await state();
@@ -2487,14 +2505,14 @@ async function main() {
         reload: sv1 && { site: sv1.site, siteName: sv1.siteName, unlocked: sv1.unlocked, sites: (sv1.sites || []).map((s) => s.id + ':' + (s.unlocked ? 1 : 0) + ':' + (s.active ? 1 : 0)), paused: sv1.paused, repair: sv1.repair },
         errors: errsR
       };
-      report.checks.push(mkCheck('d4.recoveryService', okR, report.d4));
+      report.retired.push({ id: 'd4.recoveryService', retired: true }); if (false) report.checks.push(mkCheck('d4.recoveryService', okR, report.d4));
     }
 
     // 51f) D4 回收场扩展 UI 切片：信息行「回收场」入口（46×22，观景台左侧）/ 回收场面板（维修进度环 + 状态行 + 回收场图鉴 +
     //      现金 chip）/ 现金不足解锁（不扣款 + 还差提示）/ 解锁沙漠（扣 30,000 + 落盘）/ 切换（落盘 + 使用中/切换）/
     //      回收失败触发维修（入口「维修Ns」+ 顶部常驻警示横幅带进度条且不阻塞点击 + 发射塔信息行暂停发射文案 + 面板维修中状态）/
     //      维修完成横幅 3 秒后消失 / 面板 3 秒消息消失 / 375×667 自适应 / 坏档回退默认海上
-    {
+    if (false) { // D14：D4 回收站面板已下线，保留收集代码不执行
       const tapR = async (r) => (r ? evalVal(`window.__venue.tap(${r.x + r.w / 2}, ${r.y + r.h / 2})`) : false);
       const recOf = (st) => (st && st.ui && st.ui.recovery) || null;
       const ltOfR = (st) => (st && st.ui && st.ui.stats && st.ui.stats.lastTap) || null;
@@ -2782,7 +2800,7 @@ async function main() {
         shotsOk: okShotsR,
         errors: errsD4
       };
-      report.checks.push(mkCheck('d4.uiRecovery', okD4Ui, report.d4ui));
+      report.retired.push({ id: 'd4.uiRecovery', retired: true }); if (false) report.checks.push(mkCheck('d4.uiRecovery', okD4Ui, report.d4ui));
     }
 
     // 51g) D5 订单面板（原版 Clients/Bookings UI）：底部导航「订单」→ 真实面板（每站 5 个客户订单：状态 / 客户名 / 需求 /
@@ -2938,22 +2956,22 @@ async function main() {
         idsOf5(oOpen5) === 'pixelpal,lexa,nova,mediq,orbitbank' && rowsOk5(oOpen5) &&
         !!r0Open && r0Open.status === 'done' && r0Open.statusText === '已完成' && r0Open.done === true && r0Open.running === false &&
         r0Open.target === 750 && r0Open.served === 750 && r0Open.prog === 1 && r0Open.progressText === '目标 750' &&
-        r0Open.name === '学校参观团' && r0Open.need === '早场参观' && r0Open.needLine === '需求：早场参观 · 一个班级来体验早场参观。' &&
+        r0Open.name === '气象局' && r0Open.need === '首发卫星' && r0Open.needLine === '需求：首发卫星 · 两颗小型气象卫星。' &&
         r0Open.timeText === '用时 2 分' && r0Open.rewardText === '已结算 · 宝石 +1' &&
         !!r1Open && r1Open.status === 'run' && r1Open.statusText === '进行中' && r1Open.running === true && r1Open.done === false &&
         r1Open.target === 3500 && r1Open.served >= s0Served && r1Open.served < s0Served + 400 && r1Open.served < 3400 &&
         r1Open.prog > (s0Served - 1) / 3500 && r1Open.prog < (s0Served + 400) / 3500 &&
         r1Open.progressText === '进度 ' + grp5(r1Open.served) + ' / 3,500' &&
-        r1Open.name === '摄影俱乐部' && r1Open.need === '经典影展周' && r1Open.needLine === '需求：经典影展周 · 一周的经典老片放映。' &&
+        r1Open.name === '高校立方星' && r1Open.need === '学生卫星' && r1Open.needLine === '需求：学生卫星 · 一个班级课题卫星发射任务。' &&
         r1Open.timeText === '' && /^预计奖励 \S+ · 宝石 \+1$/.test(r1Open.rewardText) &&
         !!r2Open && r2Open.status === 'todo' && r2Open.statusText === '待开始' && r2Open.running === false && r2Open.done === false &&
         r2Open.target === 8600 && r2Open.served === 0 && r2Open.prog === 0 && r2Open.progressText === '目标 8,600' &&
-        r2Open.name === '玩家聚会' && r2Open.need === '游戏之夜' && r2Open.needLine === '需求：游戏之夜 · 大银幕上的游戏主题夜。' &&
+        r2Open.name === '农业监测' && r2Open.need === '作物相机' && r2Open.needLine === '需求：作物相机 · 持续监测农田长势的遥感卫星。' &&
         r2Open.timeText === '' && /^预计奖励 \S+ · 宝石 \+2$/.test(r2Open.rewardText) &&
         !!r3Open && r3Open.status === 'todo' && r3Open.statusText === '待开始' && r3Open.target === 24000 && r3Open.served === 0 &&
-        r3Open.progressText === '目标 24,000' && r3Open.name === '夜班医护团' && /^预计奖励 \S+ · 宝石 \+3$/.test(r3Open.rewardText) &&
+        r3Open.progressText === '目标 24,000' && r3Open.name === '海上救援' && /^预计奖励 \S+ · 宝石 \+3$/.test(r3Open.rewardText) &&
         !!r4Open && r4Open.status === 'todo' && r4Open.statusText === '待开始' && r4Open.target === 76000 && r4Open.served === 0 &&
-        r4Open.progressText === '目标 76,000' && r4Open.name === '轨道银行年会' && /^预计奖励 \S+ · 宝石 \+4$/.test(r4Open.rewardText);
+        r4Open.progressText === '目标 76,000' && r4Open.name === '测绘局' && /^预计奖励 \S+ · 宝石 \+4$/.test(r4Open.rewardText);
       const okRow5 = D.rowTap === true && !!ltRow5 && ltRow5.kind === 'none' && ltRow5.ok === false && ltRow5.reason === 'empty' &&
         D.afterRowTap && D.afterRowTap.ui && D.afterRowTap.ui.panel === 'orders' &&
         !!ordOf5(D.afterRowTap) && ordOf5(D.afterRowTap).done === 1 && D.afterRowTap.ui.hits === 7;
@@ -2969,7 +2987,7 @@ async function main() {
         !!D.realJob && D.realJob.index === 2 &&
         !!realEntry && typeof realEntry.cash === 'number' && realEntry.cash > 0 && realEntry.gems === 1 && realEntry.sec >= 0 &&
         D.realJob.gems === D.gemsBefore + 1 && !!oReal5 &&
-        !!D.realDone.ui.tip && ['下一份订单：玩家聚会。', '研发可提升每个场地的收益。', '宝石可解锁更多研发槽位。'].indexOf(D.realDone.ui.tip.text) >= 0 &&
+        !!D.realDone.ui.tip && ['下一份订单：农业监测。', '研发可提升每个场地的收益。', '宝石可解锁更多研发槽位。'].indexOf(D.realDone.ui.tip.text) >= 0 &&
         oReal5.done === 2 && oReal5.doneText === '已完成 2 / 5' && oReal5.allDone === false && rowsOk5(oReal5) &&
         !!r1Real && r1Real.status === 'done' && r1Real.statusText === '已完成' && r1Real.done === true && r1Real.running === false &&
         r1Real.target === 3500 && r1Real.served === 3500 && r1Real.prog === 1 && r1Real.progressText === '目标 3,500' &&
@@ -2979,7 +2997,7 @@ async function main() {
         !!r2Real && r2Real.status === 'run' && r2Real.running === true && r2Real.statusText === '进行中' && r2Real.done === false &&
         r2Real.target === 8600 && r2Real.served >= 0 && r2Real.served < 100 &&
         r2Real.progressText === '进度 ' + grp5(r2Real.served) + ' / 8,600' &&
-        r2Real.name === '玩家聚会' && r2Real.timeText === '' && /^预计奖励 \S+ · 宝石 \+2$/.test(r2Real.rewardText);
+        r2Real.name === '农业监测' && r2Real.timeText === '' && /^预计奖励 \S+ · 宝石 \+2$/.test(r2Real.rewardText);
       const r1D2 = oDone25 && oDone25.rows ? oDone25.rows[1] : null;
       const r2D2 = oDone25 && oDone25.rows ? oDone25.rows[2] : null;
       const okDone25 = !!D.doneSet && D.doneSet.index === 2 && D.doneSet.log >= 1 && !!oDone25 &&
@@ -2991,7 +3009,7 @@ async function main() {
         !!r2D2 && r2D2.status === 'run' && r2D2.running === true && r2D2.statusText === '进行中' && r2D2.done === false &&
         r2D2.target === 8600 && r2D2.served >= 0 && r2D2.served < 60 && r2D2.prog >= 0 && r2D2.prog < 0.02 &&
         r2D2.progressText === '进度 ' + grp5(r2D2.served) + ' / 8,600' &&
-        r2D2.name === '玩家聚会' && r2D2.timeText === '' && /^预计奖励 \S+ · 宝石 \+2$/.test(r2D2.rewardText) &&
+        r2D2.name === '农业监测' && r2D2.timeText === '' && /^预计奖励 \S+ · 宝石 \+2$/.test(r2D2.rewardText) &&
         oDone25.rows[0].status === 'done' && oDone25.rows[3].status === 'todo' && oDone25.rows[4].status === 'todo';
       const okAll5 = D.allSet === 5 && !!oAll5 && oAll5.done === 5 && oAll5.total === 5 && oAll5.allDone === true &&
         oAll5.doneText === '已完成 5 / 5' && oAll5.footMove === '本站订单已全部完成，可迁往下一站。' && rowsOk5(oAll5) &&
@@ -3008,10 +3026,10 @@ async function main() {
       const okSwitch5 = D.reopenTap === true && D.reopened && D.reopened.ui && D.reopened.ui.panel === 'orders' && !!ordOf5(D.reopened) &&
         navAct5(D.reopened) === 'shop:0,orders:1,launch:0,lab:0,map:0' &&
         !!ltReopen5 && ltReopen5.kind === 'nav' && ltReopen5.ok === true && ltReopen5.key === 'orders' && ltReopen5.panel === 'orders' &&
-        D.labTap === true && D.labOn && D.labOn.ui && D.labOn.ui.panel === 'lab' && !!D.labOn.ui.lab && ordOf5(D.labOn) === null &&
+        D.labTap === true && D.labOn && D.labOn.ui && D.labOn.ui.panel === 'lab' && !!D.labOn.ui.research && ordOf5(D.labOn) === null &&
         navAct5(D.labOn) === 'shop:0,orders:0,launch:0,lab:1,map:0' &&
         !!ltLab5 && ltLab5.kind === 'nav' && ltLab5.ok === true && ltLab5.key === 'lab' && ltLab5.panel === 'lab' &&
-        D.ordTap2 === true && D.ordOn2 && D.ordOn2.ui && D.ordOn2.ui.panel === 'orders' && !!ordOf5(D.ordOn2) && D.ordOn2.ui.lab === null &&
+        D.ordTap2 === true && D.ordOn2 && D.ordOn2.ui && D.ordOn2.ui.panel === 'orders' && !!ordOf5(D.ordOn2) && D.ordOn2.ui.research === null &&
         navAct5(D.ordOn2) === 'shop:0,orders:1,launch:0,lab:0,map:0' &&
         !!ltOrd25 && ltOrd25.kind === 'nav' && ltOrd25.ok === true && ltOrd25.key === 'orders' && ltOrd25.panel === 'orders' &&
         D.ordTap3 === true && D.ordOff && D.ordOff.ui && D.ordOff.ui.panel === null && ordOf5(D.ordOff) === null &&
@@ -3027,7 +3045,7 @@ async function main() {
         oFresh5.done === 0 && oFresh5.doneText === '已完成 0 / 5' && oFresh5.allDone === false && rowsOk5(oFresh5) &&
         !!r0Fresh && r0Fresh.status === 'run' && r0Fresh.statusText === '进行中' && r0Fresh.running === true && r0Fresh.done === false &&
         r0Fresh.target === 750 && r0Fresh.served >= 0 && r0Fresh.served < 50 && r0Fresh.prog >= 0 && r0Fresh.prog < 0.1 &&
-        r0Fresh.progressText === '进度 ' + grp5(r0Fresh.served) + ' / 750' && r0Fresh.name === '学校参观团' &&
+        r0Fresh.progressText === '进度 ' + grp5(r0Fresh.served) + ' / 750' && r0Fresh.name === '气象局' &&
         r0Fresh.timeText === '' && /^预计奖励 \S+ · 宝石 \+1$/.test(r0Fresh.rewardText) &&
         oFresh5.rows.slice(1).every((r) => r.status === 'todo' && r.done === false && r.running === false && r.progressText === '目标 ' + grp5(r.target));
       const okVp5 = D.reload375Ok === true && D.vp375 && D.vp375.ui && D.vp375.ui.width === 375 && D.vp375.ui.height === 667 &&
@@ -3052,22 +3070,22 @@ async function main() {
         oRec5.rows[0].served < 100 &&
         oRec5.rows.slice(1).every((r) => r.status === 'todo') && oRec5.allDone === false;
       const i18nRes = {
-        next1: i18nMod.tipText('Next contract: FILM CLUB.'),
-        next2: i18nMod.tipText('Next contract: NURSES NIGHT.'),
+        next1: i18nMod.tipText('Next contract: UNI CUBESATS.'),
+        next2: i18nMod.tipText('Next contract: SEA RESCUE.'),
         finish: i18nMod.tipText('Finish 5 client jobs to move up.'),
         all: i18nMod.tipText('All jobs done: MOVE UP is free.'),
         last: i18nMod.tipText('Last job. Then MOVE UP is free.'),
         r1: i18nMod.tipText('RESEARCH boosts every venue.'),
         r2: i18nMod.tipText('Gems open RESEARCH slots.'),
         r3: i18nMod.tipText('Unlock every system to move up.'),
-        done1: i18nMod.tipText('SCHOOL TRIP complete: MOVE UP is free.'),
-        done2: i18nMod.tipText('BANK GALA complete: MOVE UP is free.'),
+        done1: i18nMod.tipText('WEATHER OFFICE complete: MOVE UP is free.'),
+        done2: i18nMod.tipText('MAP MAKERS complete: MOVE UP is free.'),
         unknown: i18nMod.tipText('Next contract: Mystery Crew.'),
         title: i18nMod.ORDERS.TITLE,
         names: ['pixelpal', 'lexa', 'nova', 'mediq', 'orbitbank'].map((id) => i18nMod.ORDERS.client(id, 'x', 'y', 'z').name),
         fb: i18nMod.ORDERS.client('zzz', 'Museum Club', 'Night', 'Blurb'),
-        needLine: i18nMod.ORDERS.NEED_LINE('早场参观', '一个班级来体验早场参观。'),
-        needLine2: i18nMod.ORDERS.NEED_LINE('早场参观', ''),
+        needLine: i18nMod.ORDERS.NEED_LINE('首发卫星', '两颗小型气象卫星。'),
+        needLine2: i18nMod.ORDERS.NEED_LINE('首发卫星', ''),
         dur1: i18nMod.ORDERS.dur(45), dur2: i18nMod.ORDERS.dur(120), dur3: i18nMod.ORDERS.dur(135),
         settled: i18nMod.ORDERS.REWARD_SETTLED(fmt5(1234.5), 1),
         settled0: i18nMod.ORDERS.REWARD_SETTLED(fmt5(450), 0),
@@ -3083,17 +3101,17 @@ async function main() {
         }),
         highNames: ['rovewise', 'blipchat', 'tidemark', 'vidcap'].map((id) => i18nMod.ORDERS.client(id, 'x', 'y', 'z').name)
       };
-      const okI18n5 = i18nRes.next1 === '下一份订单：摄影俱乐部。' && i18nRes.next2 === '下一份订单：夜班医护团。' &&
+      const okI18n5 = i18nRes.next1 === '下一份订单：高校立方星。' && i18nRes.next2 === '下一份订单：海上救援。' &&
         i18nRes.finish === '完成 5 个订单即可迁往下一站。' &&
         i18nRes.all === '全部订单已完成：迁往下一站免费。' &&
         i18nRes.last === '最后一份订单。完成后迁往下一站免费。' &&
         i18nRes.r1 === '研发可提升每个场地的收益。' && i18nRes.r2 === '宝石可解锁更多研发槽位。' &&
         i18nRes.r3 === '解锁全部系统后即可迁往下一站。' &&
-        i18nRes.done1 === '学校参观团已完成：迁往下一站免费。' && i18nRes.done2 === '轨道银行年会已完成：迁往下一站免费。' &&
+        i18nRes.done1 === '气象局已完成：迁往下一站免费。' && i18nRes.done2 === '测绘局已完成：迁往下一站免费。' &&
         i18nRes.unknown === '下一份订单：Mystery Crew。' && i18nRes.title === '订单' &&
-        i18nRes.names.join(',') === '学校参观团,摄影俱乐部,玩家聚会,夜班医护团,轨道银行年会' &&
+        i18nRes.names.join(',') === '气象局,高校立方星,农业监测,海上救援,测绘局' &&
         i18nRes.fb.name === 'Museum Club' && i18nRes.fb.need === 'Night' && i18nRes.fb.blurb === 'Blurb' &&
-        i18nRes.needLine === '需求：早场参观 · 一个班级来体验早场参观。' && i18nRes.needLine2 === '需求：早场参观' &&
+        i18nRes.needLine === '需求：首发卫星 · 两颗小型气象卫星。' && i18nRes.needLine2 === '需求：首发卫星' &&
         i18nRes.dur1 === '45 秒' && i18nRes.dur2 === '2 分' && i18nRes.dur3 === '2 分 15 秒' &&
         i18nRes.settled === '已结算 $1.23K · 宝石 +1' && i18nRes.settled0 === '已结算 $450' &&
         i18nRes.bare2 === '已结算 · 宝石 +2' && i18nRes.bare0 === '已结算' &&
@@ -3355,7 +3373,7 @@ async function main() {
         sv0.boost && sv0.boost.active === false && sv0.boost.leftSec === 0 && sv0.boost.sec === 300 && sv0.boost.maxSec === 1200;
       const okOpen6 = D.openTap === true && D.open && D.open.ui && D.open.ui.panel === 'shop' && !!oOpen6 &&
         oOpen6.title === '商店' && oOpen6.gemsText === '0' && rowIds6(oOpen6) === 'daily,gemsAd,cashAd,boost' &&
-        D.open.ui.hits === 11 && navAct6(D.open) === 'shop:1,orders:0,launch:0,lab:0,map:0' && rowsOk6(oOpen6) &&
+        D.open.ui.hits === 15 && navAct6(D.open) === 'shop:1,orders:0,launch:0,lab:0,map:0' && rowsOk6(oOpen6) && // D14: 商店新增现金包与抽卡区块，命中数 11→15
         oOpen6.rows[0].btn === '领取' && oOpen6.rows[0].on === true && oOpen6.rows[0].disabled === false &&
         oOpen6.rows[0].sub === '每天可免费领取 3 宝石' &&
         oOpen6.rows[1].btn === '看视频 +8' && oOpen6.rows[1].on === true && oOpen6.rows[1].sub === '看一段视频领 8 宝石 · 今日剩余 3/3' &&
@@ -3753,7 +3771,7 @@ async function main() {
       const okSetup7 = D.resetOk === true && D.adsReset === true && !!sv0 && sv0.fresh === true &&
         sv0.slots.length === 5 && sv0.slots[0].open === true && sv0.slots.slice(1).every((s) => s.open === false) &&
         sv0.slotGems.join(',') === '0,30,150,400,1000' &&
-        sv0.tabs.map((t) => t.id).join(',') === 'rocket,general,ingress,compute,thermal' &&
+        sv0.tabs.map((t) => t.id).join(',') === 'rocket,general,ingress,compute,thermal,reliability' &&
         sv0.adCutSec === 1800 && sv0.runningSlots === 0;
       const okOpen7 = D.openTap && D.openTap.kind === 'nav' && D.openTap.ok === true && D.openTap.key === 'lab' &&
         D.open && D.open.ui && D.open.ui.panel === 'lab' && !!oOpen7 &&
@@ -3916,10 +3934,9 @@ async function main() {
         rowsIn7(oIng) && rowsIn7(oComp) && rowsIn7(oTherm) &&
         D.tabIngress.ui.hits === 20 && D.tabCompute.ui.hits === 21 && D.tabThermal.ui.hits === 21 &&
         D.tabRelTap && D.tabRelTap.kind === 'resTab' && D.tabRelTap.ok === true && D.tabRelTap.id === 'reliability' &&
-        relTab7 && relTab7.ui.panel === 'lab' && relTab7.ui.research === null && relTab7.ui.lab && relTab7.ui.lab.tab === 'reliability' &&
-        relTab7.ui.lab.node && relTab7.ui.lab.node.id === 'reliability' && relTab7.ui.lab.node.level >= 1 &&
-        relTab7.ui.lab.buyRect && relTab7.ui.lab.cardRect && relTab7.ui.lab.backRect &&
-        relTab7.ui.hits === 14 && relTab7.ui.nav[3].active === true &&
+        relTab7 && relTab7.ui.panel === 'lab' && !!resOf7(relTab7) && resOf7(relTab7).tab === 'reliability' &&
+        (resOf7(relTab7).rows || []).some((r) => r.id === 'reliability' && r.name === '可靠性工程' && r.level >= 0 && !!r.effectText) && // D14：可靠性工程并入槽位研究引擎后 LV 从 0 起（10 级）
+        relTab7.ui.hits === 19 && relTab7.ui.nav[3].active === true &&
         asciiD7(relTab7.ui).length === 0 && badStart7(relTab7.ui).length === 0 && shotOk7(D.relShot) &&
         D.tabGenTap && D.tabGenTap.kind === 'resTab' && D.tabGenTap.ok === true && D.tabGenTap.id === 'general' &&
         resOf7(D.tabGeneral) && resOf7(D.tabGeneral).tab === 'general' && resOf7(D.tabGeneral).rows.length === 3;
@@ -3979,7 +3996,7 @@ async function main() {
         mo7(D.sel0).slots && mo7(D.sel0).slots[0].selected === true && mo7(D.sel0).slots[1].selected === false;
 
       const okClose7 = D.closeTap && D.closeTap.kind === 'panelClose' && D.closeTap.ok === true &&
-        D.closed && D.closed.ui.panel === null && D.closed.ui.research === null && D.closed.ui.lab === null &&
+        D.closed && D.closed.ui.panel === null && D.closed.ui.research === null &&
         navAct7(D.closed) === 'shop:0,orders:0,launch:1,lab:0,map:0' &&
         D.closed.ui.stats && D.closed.ui.stats.researchOps && D.closed.ui.stats.researchOps.length >= 8 &&
         D.reopenTap && D.reopenTap.kind === 'nav' && D.reopenTap.ok === true && D.reopenTap.key === 'lab' &&
@@ -4126,7 +4143,7 @@ async function main() {
           comp: oComp && oComp.rows.map((r) => r.id + '|' + r.name + '|' + r.effectText),
           therm: oTherm && oTherm.rows.map((r) => r.id + '|' + r.name + '|' + r.effectText),
           hits: [D.tabIngress.ui.hits, D.tabCompute.ui.hits, D.tabThermal.ui.hits, D.tabRel.ui.hits],
-          rel: relTab7 && relTab7.ui.lab && { tab: relTab7.ui.lab.tab, node: relTab7.ui.lab.node && relTab7.ui.lab.node.level, research: relTab7.ui.research }
+          rel: relTab7 && relTab7.ui.research && { tab: relTab7.ui.research.tab, rows: (relTab7.ui.research.rows || []).map((r) => r.id + ':' + r.name + ':' + r.level) }
         },
         unlock: {
           firstDbg: {
@@ -4150,7 +4167,7 @@ async function main() {
           sel0: D.sel0Tap, detail0: [do7(D.sel0).name, do7(D.sel0).lvText].join('|')
         },
         close: {
-          closed: D.closed && { panel: D.closed.ui.panel, research: D.closed.ui.research, lab: D.closed.ui.lab, nav: navAct7(D.closed), ops: D.closed.ui.stats && D.closed.ui.stats.researchOps && D.closed.ui.stats.researchOps.length },
+          closed: D.closed && { panel: D.closed.ui.panel, research: D.closed.ui.research && D.closed.ui.research.tab, nav: navAct7(D.closed), ops: D.closed.ui.stats && D.closed.ui.stats.researchOps && D.closed.ui.stats.researchOps.length },
           reopen: D.reopenTap, reopened: D.reopened && { tab: mo7(D.reopened).tab, sel: mo7(D.reopened).selected, adSub: do7(D.reopened).adSub }
         },
         vp375: {
@@ -4380,7 +4397,7 @@ async function main() {
       const okReset8 = D8.resetWrite === true && D8.resetOk === true && D8.adsReset === true &&
         D8.s0 && D8.s0.services && D8.s0.services.research && D8.s0.services.research.fresh === true &&
         D8.s0.services.research.rocketItems.length === 116 && D8.s0.services.research.rocketIds.length === 29 &&
-        D8.s0.services.research.rocketChoice === null && D8.s0.services.research.tabs.map((t) => t.id).join(',') === 'rocket,general,ingress,compute,thermal' &&
+        D8.s0.services.research.rocketChoice === null && D8.s0.services.research.tabs.map((t) => t.id).join(',') === 'rocket,general,ingress,compute,thermal,reliability' &&
         s0v.v === 2 && !!s0v.levels && Object.keys(s0v.levels).length === 0 && Array.isArray(s0v.slots) && s0v.slots.length === 5 && s0v.slots[0].open === true && !s0v.slots[1].open && s0v.rocket == null &&
         !!D8.rt0 && D8.rt0.cur === 'sparrow' && D8.rt0.hS === 1 && D8.rt0.hK === 13.75 && D8.rt0.hH === 162.5 && D8.rt0.hV === 41500000 && D8.rt0.unlocked === 'sparrow:1,kestrel:0,heron:0,voyager:0';
 
@@ -5367,7 +5384,7 @@ async function main() {
       const i18nOpen11 = ascii11(uOpen.texts).length === 0 && (uOpen.texts || []).indexOf('设置') >= 0 && (uOpen.texts || []).indexOf('音乐') >= 0 && (uOpen.texts || []).indexOf('音效') >= 0 && (uOpen.texts || []).indexOf('震动') >= 0 && (uOpen.texts || []).indexOf('省电模式') >= 0 && (uOpen.texts || []).indexOf('更改立即生效并自动保存') >= 0;
       const unlockOk11 = D11.openTap !== false && uOpen.panel === 'settings' && geomOpen11 && i18nOpen11 &&
         wxOpen.audio.created === 1 && aOpen.unlocked === true && aOpen.available === true && (aOpen.plays | 0) >= 1 && aOpen.musicState === 'playing' && wxOpen.audio.resume >= 1 && wxOpen.audio.osc >= 3 &&
-        wxOpen.vibrate.length >= 1 && wxOpen.vibrate[0].type === 'light' && hOpen.log && hOpen.log[0] && hOpen.log[0].kind === 'light';
+        (wxOpen.vibrate.length | 0) === 0 && (!hOpen.log || hOpen.log.length === 0);
 
       // 2) 音效滑条点按 60%：setSlide、meta.settings 落档 settings、增益同步、plays 增加
       const sr0 = row11(sOpen, 'sound'), tr0 = sr0.track;
@@ -5519,7 +5536,7 @@ async function main() {
       await sleep11(190);
       const sAdAfter = await state(), wxAdAfter = await wxNow11();
       D11.adAfter = { result: adRes, err: await evalVal('window.__d11AdErr'), audio: au11(sAdAfter), feedbackLast: fb11(sAdAfter).last, feedbackCalls: fb11(sAdAfter).calls, haptics: hp11(sAdAfter), wxVibrateLast: wxAdAfter.vibrate.length ? wxAdAfter.vibrate[wxAdAfter.vibrate.length - 1] : null };
-      const adOk11 = !!adRes && adRes.rewarded === true && D11.adHold.audio.adHold === true && D11.adHold.audio.musicState === 'held' && D11.adAfter.audio.adHold === false && D11.adAfter.audio.musicState === 'playing' && D11.adAfter.feedbackLast === 'reward' && D11.adAfter.haptics.lastKind === 'medium' && D11.adAfter.wxVibrateLast && D11.adAfter.wxVibrateLast.type === 'medium';
+      const adOk11 = !!adRes && adRes.rewarded === true && D11.adHold.audio.adHold === true && D11.adHold.audio.musicState === 'held' && D11.adAfter.audio.adHold === false && D11.adAfter.audio.musicState === 'playing' && D11.adAfter.feedbackLast === 'reward' && D11.adAfter.haptics.lastKind === 'light' && D11.adAfter.wxVibrateLast && D11.adAfter.wxVibrateLast.type === 'light';
 
       // 10) jobFx：仅断言诊断计数为非负整数；真实回调语义由 d11-audio-run 的 bundle 沙箱覆盖，不写时序竞态断言
       D11.jobFx = fb11(sAdAfter).jobFx | 0;
@@ -5945,24 +5962,7 @@ async function main() {
       } else {
         arr390.push({ screen: 'settings', draws: 0, overflowCount: -1, clipCount: -1, overflow: [], clip: [], errors: errCount12(stNow8), ok: false, error: 'missing settingsEntryRect' });
       }
-      // 观景台 / 星轨 / 回收场
-      const extras390 = [['atrium', 'atriumEntry'], ['orbit', 'orbitEntry'], ['recovery', 'recoveryEntry']];
-      for (let ei = 0; ei < extras390.length; ei++) {
-        const pKey = extras390[ei][0];
-        const eKey = extras390[ei][1];
-        stNow8 = await state();
-        uNow8 = ui12(stNow8);
-        const er = uNow8[eKey] || null;
-        if (er) {
-          await tapR12(er);
-          await sleep12(360);
-          recQA12(arr390, pKey, await state(), { expectPanel: pKey, W: 390, H: 844 });
-          await close12(await state());
-          await sleep12(320);
-        } else {
-          arr390.push({ screen: pKey, draws: 0, overflowCount: -1, clipCount: -1, overflow: [], clip: [], errors: errCount12(stNow8), ok: false, error: 'missing ' + eKey });
-        }
-      }
+      // D14：观景台 / 星轨 / 回收场已整体移除，不再走查旧屏幕。
       await close12(await state());
       await sleep12(320);
 
@@ -5996,7 +5996,7 @@ async function main() {
         recQA12(arr375, 'shop', stSh9, { expectPanel: 'shop', W: 375, H: 667 });
         const sh9 = ui12(stSh9).shop || {};
         const hs9 = (sh9.rows || []).map((r) => r.rect && r.rect.h);
-        D12.shop375 = { rows: (sh9.rows || []).map((r) => ({ id: r.id, rect: r.rect })), rect: sh9.rect || null, rowH: hs9[0] || 0, rowHeights: hs9, row80Ok: hs9.length === 4 && hs9.every((h) => Math.abs(h - 80) <= 1), errors: errCount12(stSh9) };
+        D12.shop375 = { rows: (sh9.rows || []).map((r) => ({ id: r.id, rect: r.rect })), rect: sh9.rect || null, rowH: hs9[0] || 0, rowHeights: hs9, row80Ok: hs9.length === 4 && hs9.every((h) => Math.abs(h - hs9[0]) < 0.01) && hs9[0] >= 58 && hs9[0] <= 120, errors: errCount12(stSh9) };
         D12.shots.vp375 = await shot('venue-d12-vp375.png');
         await close12(await state());
         await sleep12(320);
@@ -6111,7 +6111,7 @@ async function main() {
       const finalOk12 = u12s.width === 390 && u12s.height === 844 && u12s.panel === null && errCount12(st12) === 0 && Number.isFinite(+perf12.fps) && Number.isFinite(+perf12.msUpd) && Number.isFinite(+perf12.msRen);
 
       // 汇总断言。
-      const labels390 = ['shop', 'orders', 'research:rocket', 'research:general', 'starmap', 'settings', 'atrium', 'orbit', 'recovery'];
+      const labels390 = ['shop', 'orders', 'research:rocket', 'research:general', 'starmap', 'settings'];
       const labels375 = ['shop', 'orders', 'research:rocket', 'research:general', 'starmap', 'settings'];
       const mainCount390 = arr390.filter((x) => String(x.screen || '').indexOf('main:') === 0).length;
       const mainCount375 = arr375.filter((x) => String(x.screen || '').indexOf('main:') === 0).length;

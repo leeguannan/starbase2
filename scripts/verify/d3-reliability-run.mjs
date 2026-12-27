@@ -158,7 +158,7 @@ function runModuleChecks() {
     f5 === true && near(cashSmall, 0.0097, 1e-9);
   mkCheck('module.rateFloorL10AndCashFloor', floorOk, { s3, s4, cash10, cashZero, cashSmall, f3, f4, f5 });
 
-  // 5) 买入 / 现金不足 / 满级
+  // 5) 买入接口已并入研究引擎（D14）：旧直购恒合并、不扣款、不升级；等级由研究引擎写入
   const bm = {}, bs = { cash: 15000 };
   const bEvents = [];
   const bInst = relMod.create({ getMeta: () => bm, getState: () => bs, seed: 7, onChange: (k, p) => bEvents.push({ k, p }) });
@@ -169,13 +169,16 @@ function runModuleChecks() {
   const buys = [];
   for (let i = 0; i < 12; i++) buys.push(bInst.buy());
   const endSnap = bInst.snapshot();
-  const buyOk = r1.ok === true && r1.level === 1 && r1.prevLevel === 0 && r1.cost === 15000 &&
-    r2.ok === false && r2.reason === 'insufficient' && r2.cost === 40000 && r2.level === 1 &&
-    midSnap.level === 1 && midSnap.rateText === '7.4%' && midSnap.nextRateText === '6.8%' && near(midSnap.rate, 0.074, 1e-9) &&
-    bs.cash >= 0 && buys.filter((r) => r.ok).length === 9 && buys[9].ok === false && buys[9].reason === 'max' && buys[9].cost === null &&
-    endSnap.level === 10 && endSnap.rateText === '2%' && endSnap.nextRateText === null && endSnap.cost === null && endSnap.can === false &&
-    bEvents.filter((e) => e.k === 'buy').length === 10 && bs.cash === 1e12 - (40000 + 95000 + 220000 + 500000 + 1100000 + 2400000 + 5200000 + 11000000 + 22000000);
-  mkCheck('module.buyAndMax', buyOk, { r1, r2, buys: buys.map((b) => ({ ok: b.ok, reason: b.reason || null, level: b.level, cost: b.cost })), endSnap, cash: bs.cash, bEvents: bEvents.length });
+  const merged = (r) => r.ok === false && r.reason === 'merged' && r.cost === null && r.level === 0;
+  const buyOk = merged(r1) && merged(r2) && buys.every(merged) &&
+    midSnap.level === 0 && midSnap.rateText === '8%' && midSnap.nextRateText === '7.4%' && near(midSnap.rate, 0.08, 1e-9) &&
+    endSnap.level === 0 && endSnap.rateText === '8%' && endSnap.nextRateText === '7.4%' && endSnap.cost === 15000 && endSnap.can === true &&
+    bs.cash === 1e12 && bEvents.length === 0;
+  // 满级由研究引擎写入 meta.reliability.level=10（此处直接注入验证快照 2% 封顶）
+  if (bm.reliability) bm.reliability.level = 10; else bm.reliability = { level: 10, attempts: 0, wins: 0, fails: 0, fees: 0, rng: 1 };
+  const endTop = bInst.snapshot();
+  const topOk = endTop.level === 10 && endTop.rateText === '2%' && endTop.nextRateText === null && endTop.cost === null && endTop.can === false;
+  mkCheck('module.buyAndMax', buyOk && topOk, { r1, r2, buys: buys.map((b) => ({ ok: b.ok, reason: b.reason || null, level: b.level, cost: b.cost })), endSnap, endTop, cash: bs.cash, bEvents: bEvents.length });
 
   // 6) 蒙特卡洛 10 万次（L0/L5/L10）+ 不触碰 Math.random
   const mc = {};

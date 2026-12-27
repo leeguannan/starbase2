@@ -359,6 +359,15 @@ function create(opts) {
     const s = attach();
     let total = 0;
     const done = [];
+    let owned = 0, notMaxed = 0;
+    for (const id in s.own) {
+      if (!Object.prototype.hasOwnProperty.call(s.own, id)) continue;
+      const own = s.own[id];
+      if (!own || !BY_ID[id]) continue;
+      owned++;
+      const lv = clampInt(own.lv, 1, MAX_LEVEL);
+      if (lv < MAX_LEVEL) notMaxed++;
+    }
     for (let i = 0; i < CATALOG.length; i++) {
       const id = CATALOG[i].id;
       let guard = 0;
@@ -370,7 +379,13 @@ function create(opts) {
         done.push(id);
       }
     }
-    return { ok: true, kind: 'upgradeAll', upgraded: total, ids: done };
+    const out = { ok: true, kind: 'upgradeAll', upgraded: total, ids: done };
+    if (total === 0) {
+      out.ok = false;
+      // D14-fix：区分「有船员但副本不足」(need-copies) 与「全部已满级」(max)，不再一律误报已满级
+      out.reason = owned === 0 ? 'empty' : (notMaxed > 0 ? 'need-copies' : 'max');
+    }
+    return out;
   }
 
   function seat(slot, cardId) {
@@ -446,18 +461,27 @@ function create(opts) {
       const card = BY_ID[id];
       if (card && card.perk && PERKS[card.perk] && PERKS[card.perk].add) bayAdd += PERKS[card.perk].add;
     }
+    const coll6 = round6(coll);
+    // 收藏加成接入收益倍率：tokenValueMult × (1 + coll)；空卡库 coll=0 时恒为 1.0（零漂移）
+    if (coll6 > 0) mods.tokenValueMult = round6(mods.tokenValueMult * (1 + coll6));
     if (bayAdd > 0) mods.coreRoom = bayAdd;
-    return { coll: round6(coll), crew: crew, mods: mods, bayAdd: bayAdd, perkKeys: perkKeys };
+    return { coll: coll6, crew: crew, mods: mods, bayAdd: bayAdd, perkKeys: perkKeys };
   }
 
+  let applying = false;
   function apply() {
-    const s = attach();
-    const b = bonuses();
-    if (applyFn) {
-      try { applyFn(b); } catch (e) { /* 宿主应用失败不回滚抽卡结果 */ }
-    }
-    notify('apply', b);
-    return b;
+    // 重入保护：宿主 onChange('apply') 若再触发 cards.apply()，直接返回 null，避免无限递归
+    if (applying) return null;
+    applying = true;
+    try {
+      const s = attach();
+      const b = bonuses();
+      if (applyFn) {
+        try { applyFn(b); } catch (e) { /* 宿主应用失败不回滚抽卡结果 */ }
+      }
+      notify('apply', b);
+      return b;
+    } finally { applying = false; }
   }
 
   function packsStatus() {

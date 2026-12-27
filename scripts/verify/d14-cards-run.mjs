@@ -12,6 +12,7 @@ import { fileURLToPath } from 'node:url';
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
 const require = createRequire(import.meta.url);
 const cards = require(path.join(ROOT, 'minigame', 'js', 'gameplay', 'cards.js'));
+const shop = require(path.join(ROOT, 'minigame', 'js', 'gameplay', 'shop.js'));
 const checks = [];
 let fails = 0;
 function mkCheck(name, ok, detail) {
@@ -262,6 +263,102 @@ mkCheck('packPricingAndAd',
     st.packs[0].pity.every === 10 && st.packs[1].pity.every === 12 && st.packs[0].adLeft === 3 && st.packs[1].adLeft === 0 &&
     Array.isArray(st.seatsBySlot) && st.seatsBySlot.length === 6,
     { version: st.version, total: st.total, packs: st.packs.map((p) => ({ id: p.id, costSingle: p.costSingle, adLeft: p.adLeft })) });
+}
+
+// ---- 19 D14-fix：onChange('apply') 内再调 cards.apply() 不会无限递归
+{
+  let changeCalls = 0, maxDepth = 0, depth = 0, err = null, svc = null;
+  try {
+    svc = cards.create({
+      getMeta: () => ({ gems: 1000, flags: {} }),
+      now: () => DAY1,
+      seed: 1,
+      spendGems: () => true,
+      onChange: (kind) => {
+        changeCalls++;
+        if (kind === 'apply') {
+          depth++;
+          if (depth > maxDepth) maxDepth = depth;
+          svc.apply(); // 模拟宿主「收到 apply 通知后又调 apply」的回归路径
+          depth--;
+        }
+      }
+    });
+    svc.apply();
+  } catch (e) { err = String((e && e.stack) || e); }
+  mkCheck('onChangeApplyNoRecursion', err === null && changeCalls === 1 && maxDepth === 1 && svc !== null && svc.status().ownedCount === 0, { err, changeCalls, maxDepth });
+}
+
+// ---- 20 D14-fix：空卡库 coll===0，全部乘数保持 1.0（数值零漂移）
+{
+  const h = mk({ meta: { gems: 100, flags: {} } });
+  const b = h.svc.apply();
+  const modsAllOne = cards.MULT_KEYS.every((k) => b.mods[k] === 1);
+  mkCheck('collEmptyLibraryBaseline', b.coll === 0 && modsAllOne && cards.MULT_KEYS.indexOf('tokenValueMult') >= 0, { coll: b.coll, mods: b.mods });
+}
+
+// ---- 21 D14-fix：有卡时收藏加成 coll>0 生效并接入 tokenValueMult
+{
+  const own = {}; own[CAT[0].id] = { lv: 1, n: 0 };
+  const h = mk({ meta: { gems: 0, flags: {}, cards: { v: 3, rng: 1, own, seats: {}, pity: { crewJunior: 0, crewSenior: 0 }, opened: { crewJunior: 0, crewSenior: 0 }, ads: { day: '', used: 0 }, dupGems: 0, gemsSpent: 0 } } });
+  const b = h.svc.bonuses();
+  const expect = Math.round((1 + CAT[0].coll1) * 1e6) / 1e6;
+  mkCheck('collPositiveWiredToMult', b.coll > 0 && b.mods.tokenValueMult > 1 && Math.abs(b.mods.tokenValueMult - expect) < 1e-9, { coll: b.coll, mult: b.mods.tokenValueMult, expect, coll1: CAT[0].coll1 });
+}
+
+// ---- 22 D14-fix：upgradeAll 三种无升级场景 reason 精确（empty / need-copies / max）+ 可升级成功路径
+{
+  const mkWithOwn = (own) => mk({ meta: { gems: 0, flags: {}, cards: { v: 3, rng: 1, own, seats: {}, pity: { crewJunior: 0, crewSenior: 0 }, opened: { crewJunior: 0, crewSenior: 0 }, ads: { day: '', used: 0 }, dupGems: 0, gemsSpent: 0 } } });
+  const rEmpty = mk({ meta: { gems: 0, flags: {} } }).svc.upgradeAll();
+  const rNeed = mkWithOwn({ [CAT[0].id]: { lv: 1, n: 0 } }).svc.upgradeAll();
+  const rMax = mkWithOwn({ [CAT[0].id]: { lv: 10, n: 0 } }).svc.upgradeAll();
+  const hOk = mkWithOwn({ [CAT[0].id]: { lv: 1, n: 1 } });
+  const rOk = hOk.svc.upgradeAll();
+  const stOk = hOk.svc.status().owned.find((x) => x.id === CAT[0].id);
+  mkCheck('upgradeAllReasonsExact',
+    rEmpty.ok === false && rEmpty.reason === 'empty' && rEmpty.upgraded === 0 &&
+    rNeed.ok === false && rNeed.reason === 'need-copies' && rNeed.upgraded === 0 &&
+    rMax.ok === false && rMax.reason === 'max' && rMax.upgraded === 0 &&
+    rOk.ok === true && rOk.upgraded === 1 && stOk && stOk.lv === 2,
+    { rEmpty, rNeed, rMax, rOk, lv: stOk && stOk.lv });
+}
+
+// ---- 23 D14-fix：shop.buyCashPack 完整验证（60 宝石→60m 保底 1800×scale；180 宝石→240m 保底 7200×scale；宝石不足拒绝；扣宝石/加现金准确）
+{
+  const meta = { gems: 200, flags: {} };
+  const sim = { state: { cash: 1000 } };
+  const changes = [];
+  let cps = 0;
+  const scale = 2;
+  const svc = shop.create({
+    getMeta: () => meta, getSim: () => sim, now: () => DAY1,
+    moneyScale: () => scale, cashPerSec: () => cps,
+    onChange: (kind, detail) => changes.push({ kind, detail })
+  });
+  const r1 = svc.buyCashPack('cash_m');
+  const after1 = { gems: meta.gems, cash: sim.state.cash };
+  const r2 = svc.buyCashPack('cash_l'); // 140 宝石 < 180 → 拒绝
+  const after2 = { gems: meta.gems, cash: sim.state.cash };
+  meta.gems = 180;
+  const r3 = svc.buyCashPack('cash_l');
+  const after3 = { gems: meta.gems, cash: sim.state.cash };
+  const before = { gems: meta.gems, cash: sim.state.cash };
+  const r4 = svc.buyCashPack('cash_l'); // 0 宝石 → 拒绝
+  const after4 = { gems: meta.gems, cash: sim.state.cash };
+  cps = 10; // cashPerSec=10 → 60m=36000 > 保底 3600
+  meta.gems = 60;
+  const r5 = svc.buyCashPack('cash_m');
+  const after5 = { gems: meta.gems, cash: sim.state.cash };
+  mkCheck('buyCashPackPricingAndFloor',
+    r1.ok === true && r1.id === 'cash_m' && r1.gemsSpent === 60 && r1.added === 1800 * scale && r1.minutes === 60 &&
+    after1.gems === 140 && after1.cash === 1000 + 1800 * scale &&
+    r2.ok === false && r2.reason === 'need-gems' && after2.gems === 140 && after2.cash === 1000 + 1800 * scale &&
+    r3.ok === true && r3.id === 'cash_l' && r3.gemsSpent === 180 && r3.added === 7200 * scale && r3.minutes === 240 &&
+    after3.gems === 0 && after3.cash === 1000 + 1800 * scale + 7200 * scale &&
+    r4.ok === false && r4.reason === 'need-gems' && after4.gems === before.gems && after4.cash === before.cash &&
+    r5.ok === true && r5.added === Math.floor(10 * 60 * 60) && after5.gems === 0 && after5.cash === after4.cash + 36000,
+    { r1, after1, r2, r3, after3, r4, r5, after5 });
+  mkCheck('buyCashPackNotifies', changes.length === 3 && changes.every((c) => c.kind === 'cashPack'), { changes: changes.map((c) => c.kind) });
 }
 
 console.log('CHECKS', checks.length, 'PASS', checks.length - fails, 'FAIL', fails);

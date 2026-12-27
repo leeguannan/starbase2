@@ -6149,6 +6149,87 @@ async function main() {
       report.checks.push(mkCheck('d12.typography', okD12Q, { checks: D12.checks, qaStart: qaStart12, qaWalk390: D12.qaWalk390, qaWalk375: D12.qaWalk375, shop375: D12.shop375, vp375Start: D12.vp375Start, settingsEntry375: D12.settingsEntry375 || null, final: D12.final }));
     }
 
+
+    // ===================== D14-fix 专项核验（用户实测修复验收） =====================
+    {
+      const fix = { steps: [] };
+      try {
+        const fHit = async (filter) => evalVal(`(function(){var s=window.__venue.snapshot();var u=s&&s.ui||{};var hs=(u.hitList||[]);var h=hs.filter(${filter})[0];if(!h)return null;return {kind:h.kind,id:h.id,x:h.x+h.w/2,y:h.y+h.h/2};})()`);
+        const fTap = async (r) => { if (!r) return false; await evalVal(`window.__venue.tap(${r.x}, ${r.y})`); await sleep(520); return true; };
+        const fNav = async (key) => evalVal(`(function(){var s=window.__venue.snapshot();var u=s&&s.ui||{};var nav=u.nav||[];for(var i=0;i<nav.length;i++){if(nav[i]&&nav[i].key==='${key}'){var r=nav[i].rect;return r?{x:r.x+r.w/2,y:r.y+r.h/2}:null;}}return null;})()`);
+
+        // 0) 把面板关净并回到发货主界面/注入宝石
+        let fst = await state();
+        if (fst && fst.ui && fst.ui.panel != null) {
+          const fc = await fHit("function(h){return h.kind==='panelClose';}");
+          await fTap(fc);
+        }
+        await evalVal('(function(){var el=window.__venue.G.OH.api.el; if(el&&el.meta){el.meta.gems=Math.max(5000,el.meta.gems|0);} return true;})()');
+        await sleep(600);
+        fix.steps.push({ gems: await evalVal('(window.__venue.G.OH.api.el.meta.gems|0)') });
+
+        // ① 抽卡按钮：宝石而非 $
+        await fTap(await fNav('shop'));
+        await fTap(await fHit("function(h){return h.kind==='shopTab'&&h.id==='packs';}"));
+        await sleep(350);
+        fst = await state();
+        const fcrew = (fst && fst.ui && fst.ui.crew) || {};
+        const flabels = [];
+        (fcrew.packs || []).forEach((p) => (p.buttons || []).forEach((b) => flabels.push(b.label)));
+        const gemLabelsOk = flabels.length === 5 && flabels.every((l) => typeof l === 'string' && l.indexOf('$') < 0) &&
+          flabels.some((l) => l.indexOf('30 宝石') >= 0) && flabels.some((l) => l.indexOf('270 宝石') >= 0) &&
+          flabels.some((l) => l.indexOf('60 宝石') >= 0) && flabels.some((l) => l.indexOf('540 宝石') >= 0);
+        report.checks.push(mkCheck('d14fix.gemLabels', gemLabelsOk, { labels: flabels }));
+
+        // ② 抽包页渲染全部 56 张卡（亮/灰区分）
+        const ften = await fHit("function(h){return h.kind==='cardsTen'&&String(h.id||'').indexOf('crewJunior:gems:10')>=0;}") || await fHit("function(h){return h.kind==='cardsTen';}");
+        if (ften) { await fTap(ften); await sleep(900); }
+        fst = await state();
+        const fcrew2 = (fst && fst.ui && fst.ui.crew) || {};
+        const fcards = fcrew2.allCards || [];
+        const fowned = fcards.filter((c) => c.owned === true).length;
+        const flocked = fcards.filter((c) => c.owned === false).length;
+        const ftexts = (fst && fst.ui && fst.ui.texts) || [];
+        const fAllOk = fcards.length === 56 && fcrew2.total === 56 && fowned === (fcrew2.ownedCount | 0) && flocked === 56 - fowned &&
+          fcards.every((c) => typeof c.color === 'string' && c.color.length > 0) &&
+          ftexts.some((t) => String(t).indexOf('全部船员') >= 0) && ftexts.some((t) => String(t) === '未获得');
+        // 拖拽滚动验证
+        const froster = await fHit("function(h){return h.kind==='cardsRoster';}");
+        let fscroll = null;
+        if (froster) {
+          await evalVal(`window.__venue.touchStart(${froster.x}, ${froster.y})`); await sleep(30);
+          await evalVal(`window.__venue.touchMove(${froster.x}, ${froster.y - 100})`); await sleep(30);
+          await evalVal(`window.__venue.touchEnd(${froster.x}, ${froster.y - 100})`); await sleep(400);
+          const fst2 = await state();
+          fscroll = fst2 && fst2.ui && fst2.ui.crewRoster ? fst2.ui.crewRoster.scroll : null;
+        }
+        report.checks.push(mkCheck('d14fix.allCards56', fAllOk && !!froster && typeof fscroll === 'number' && fscroll > 0,
+          { n: fcards.length, owned: fowned, locked: flocked, roster: !!froster, scroll: fscroll, hasTitle: ftexts.some((t) => String(t).indexOf('全部船员') >= 0), hasLocked: ftexts.some((t) => String(t) === '未获得') }));
+
+        // ③ 一键升级无副本 → 不提示「已满级」
+        await fTap(await fHit("function(h){return h.kind==='shopTab'&&h.id==='crew';}"));
+        await sleep(300);
+        const freset = await evalVal('(function(){var el=window.__venue.G.OH.api.el; var own=(el.meta.cards&&el.meta.cards.own)||{}; var k=Object.keys(own).length; Object.keys(own).forEach(function(id){own[id].n=0;}); return k;})()');
+        await sleep(200);
+        const fup = await fHit("function(h){return h.kind==='cardsUpgradeAll';}");
+        await fTap(fup);
+        await sleep(400);
+        fst = await state();
+        const fmsg = (fst && fst.ui && fst.ui.crew && fst.ui.crew.msg) || '';
+        const fupOk = !!fup && freset > 0 && fmsg.indexOf('暂无可升级船员（副本不足）') >= 0 && fmsg.indexOf('已满级') < 0;
+        report.checks.push(mkCheck('d14fix.upgradeAllNoCopies', fupOk, { msg: fmsg, reset: freset }));
+
+        // ④ relFail 触发 haptics heavy（deny 路径）
+        await sleep(600);
+        const frel = await evalVal(`(function(){var g=window.__venue.G; var rel=g.OH.reliability; rel.setRandom(function(){return 0;}); var s=rel.state(); s.attempts=99; var fail=rel.onLaunch(g.OH.api.el.sim.state, null, null, 0, null); rel.clearRandom(); var d=g.__starharbor && g.__starharbor.snapshot ? g.__starharbor.snapshot() : null; return { fail: fail, attempts: s.attempts, fails: s.fails, fbLast: d && d.feedback ? d.feedback.last : null, lastKind: d && d.feedback && d.feedback.haptics ? d.feedback.haptics.lastKind : null }; })()`);
+        await sleep(200);
+        const frelOk = !!frel && frel.fail === true && frel.fbLast === 'deny' && frel.lastKind === 'heavy';
+        report.checks.push(mkCheck('d14fix.relFailHeavyHaptic', frelOk, frel));
+      } catch (e) {
+        report.checks.push(mkCheck('d14fix.block', false, { error: String(e && e.stack || e).slice(0, 1200) }));
+      }
+    }
+
     allOk = report.checks.every((c) => c.ok);
   } catch (e) {
     allOk = false;

@@ -739,7 +739,10 @@ function start() {
         now: origNow,
         launches: (api.el.sim && api.el.sim.state && api.el.sim.state.launches) | 0,
         onChange: function (kind) {
-          if (kind === 'fail') relDirty = true; // 研发购买由 onTechBuy 同步落盘
+          if (kind === 'fail') {
+            relDirty = true; // 研发购买由 onTechBuy 同步落盘
+            fbCall('deny', function () { fb.deny(); }); // D14-fix：发射失败走重震（tap/flip/buy 仍不震）
+          }
         },
         getReliabilityLevel: function () {
           try { return research ? (research.levelOf('reliability') | 0) : 0; } catch (e) { return 0; }
@@ -884,7 +887,11 @@ function start() {
           }
           if (typeof api.Tu === 'function') { try { api.Tu(); } catch (e) { recordError('cards.Tu', e); } }
         },
-        onChange: function () { cardsDirty = true; try { if (cards) cards.apply(); } catch (e) { recordError('cards.apply', e); } }
+        onChange: function (kind) {
+          cardsDirty = true;
+          if (kind === 'apply') return; // D14-fix：apply 自身的通知不再回调 apply（防递归）
+          try { if (cards) cards.apply(); } catch (e) { recordError('cards.apply', e); }
+        }
       });
       OH.cards = cards; // D14：本地抽卡引擎（诊断/测试接缝）
       try { cards.apply(); } catch (e) { recordError('cards.apply', e); }

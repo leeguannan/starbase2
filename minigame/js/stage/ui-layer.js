@@ -146,6 +146,10 @@ function createLayer(opts) {
   let crewReveal = null;        // 最近一次抽卡结果
   let crewLastAd = null;        // 最近一次广告抽结果
   const CREW_RARITY_COLOR = { common: COLORS.ink2, rare: COLORS.blue, epic: COLORS.violet, legendary: COLORS.tok };
+  // D14-fix：抽包页底部「全部船员」56 张总览（可上下拖动滚动）
+  let crewRosterScroll = 0;     // 当前滚动偏移（px）
+  let crewRosterMax = 0;        // 最大滚动偏移（布局时计算）
+  let crewRosterDrag = null;    // { y0, scroll0, moved }
   let labTab = 'general';
   let resSelSlot = null;
   let resSkipArm = null;        // { slot, at, until }
@@ -1449,8 +1453,9 @@ function createLayer(opts) {
     } else {
       const reason = (r && r.reason) || 'error';
       if (reason === 'need-gems') crewSetMsg(I.NEED_GEMS((r && r.cost | 0) || 0));
-      else if (reason === 'max') crewSetMsg(I.REASON_MAX);
-      else if (reason === 'need-copies') crewSetMsg(I.REASON_NEED_COPIES(r.need | 0, r.have | 0));
+      else if (reason === 'max') crewSetMsg(kind === 'upgradeAll' ? I.REASON_MAX_ALL : I.REASON_MAX);
+      else if (reason === 'need-copies') crewSetMsg(kind === 'upgradeAll' ? I.REASON_NO_COPIES_ALL : I.REASON_NEED_COPIES(r.need | 0, r.have | 0));
+      else if (reason === 'empty') crewSetMsg(kind === 'upgradeAll' ? I.REASON_EMPTY : I.REASON_NOT_OWNED);
       else if (reason === 'not-owned') crewSetMsg(I.REASON_NOT_OWNED);
       else if (reason === 'ad-cap') crewSetMsg(I.AD_CAP);
       else if (reason === 'ad-skipped') crewSetMsg(I.AD_SKIP);
@@ -1522,8 +1527,9 @@ function createLayer(opts) {
       const buttons = [];
       const singleOn = (st.gems | 0) >= (p.costSingle | 0) && !crewBusy;
       const tenOn = (st.gems | 0) >= (p.costTen | 0) && !crewBusy;
-      buttons.push({ id: p.id + ':gems:1', label: I.SINGLE(money.formatMoney(p.costSingle | 0)), kind: 'cardsOpen', pack: p.id, count: 1, source: 'gems', on: singleOn, disabled: !singleOn });
-      buttons.push({ id: p.id + ':gems:10', label: I.TEN(money.formatMoney(p.costTen | 0)), kind: 'cardsTen', pack: p.id, count: 10, source: 'gems', on: tenOn, disabled: !tenOn });
+      // D14-fix：抽卡消耗是宝石不是现金——直接传宝石数，由文案模板拼「单抽 30 宝石」；不走 money.formatMoney
+      buttons.push({ id: p.id + ':gems:1', label: I.SINGLE(p.costSingle | 0), kind: 'cardsOpen', pack: p.id, count: 1, source: 'gems', on: singleOn, disabled: !singleOn });
+      buttons.push({ id: p.id + ':gems:10', label: I.TEN(p.costTen | 0), kind: 'cardsTen', pack: p.id, count: 10, source: 'gems', on: tenOn, disabled: !tenOn });
       if (p.adPool) {
         const adOn = (p.adLeft | 0) > 0 && !crewBusy;
         buttons.push({ id: p.id + ':ad', label: crewBusy ? I.AD_BUSY : I.AD(p.adLeft | 0, p.adPerDay | 0), kind: 'cardsAd', pack: p.id, count: 1, source: 'ad', on: adOn, disabled: !adOn });
@@ -1540,6 +1546,30 @@ function createLayer(opts) {
     }
     const bonus = st.bonuses || {};
     const collPct = Math.round((+bonus.coll || 0) * 1000) / 10;
+    // D14-fix：全部 56 张船员总览（按稀有度 → 岗位排序；已获得亮色 / 未获得灰）
+    const ownedById = {};
+    for (let i = 0; i < owned.length; i++) ownedById[owned[i].id] = owned[i];
+    const cat = (typeof cards.catalog === 'function') ? cards.catalog() : [];
+    const rarityOrd = { common: 0, rare: 1, epic: 2, legendary: 3 };
+    const sysOrd = ['clock', 'cooling', 'cores', 'memory', 'power', 'uplink'];
+    const sysNameOf = {};
+    for (let i = 0; i < (st.seatsBySlot || []).length; i++) { const sl = st.seatsBySlot[i]; sysNameOf[sl.slot] = sl.sysName || sl.slot; }
+    const allCards = cat.slice().sort(function (a, b) {
+      const ra = rarityOrd[a.rarity] != null ? rarityOrd[a.rarity] : 9;
+      const rb = rarityOrd[b.rarity] != null ? rarityOrd[b.rarity] : 9;
+      if (ra !== rb) return ra - rb;
+      const sa = sysOrd.indexOf(a.sys), sb = sysOrd.indexOf(b.sys);
+      if (sa !== sb) return sa - sb;
+      return a.id < b.id ? -1 : (a.id > b.id ? 1 : 0);
+    }).map(function (cd) {
+      const ow = ownedById[cd.id];
+      return {
+        id: cd.id, name: cd.name, rarity: cd.rarity, rarName: I.RARITY[cd.rarity] || cd.rarity,
+        sys: cd.sys, sysName: sysNameOf[cd.sys] || cd.role || '',
+        owned: !!ow, lv: ow ? (ow.lv | 0) : 0,
+        color: CREW_RARITY_COLOR[cd.rarity] || COLORS.ink
+      };
+    });
     return {
       gems: st.gems | 0, owned: owned, total: st.total | 0, ownedCount: st.ownedCount | 0,
       gemsLine: I.GEMS_LINE(st.gems | 0, st.ownedCount | 0, st.total | 0),
@@ -1548,6 +1578,7 @@ function createLayer(opts) {
       seats: seats, pageCards: pageCards,
       page: crewPage, pages: pages, pageText: I.PAGE(crewPage, pages),
       hasOwned: owned.length > 0,
+      allCards: allCards,
       msg: crewBusy ? I.AD_BUSY : (crewMsg ? crewMsg.text : ''),
       busy: !!crewBusy
     };
@@ -1558,7 +1589,9 @@ function createLayer(opts) {
     const innerX = px + 10, innerW = pw - 20, right = px + pw - 10;
     const I = i18n.CARDS;
     let y = py + 96;
-    drawText(c.gemsLine, innerX + 2, y + 4, { size: 11, weight: 700, color: COLORS.cyan, maxWidth: innerW * 0.64 });
+    // D14-fix：抽包页顶部显示「宝石 N · 已拥有 X/56 张」；船员页不再重复已拥有行
+    if (o.tab === 'packs') drawText(c.gemsLine, innerX + 2, y + 4, { size: 11, weight: 700, color: COLORS.cyan, maxWidth: innerW * 0.64 });
+    else if (o.tab === 'crew') drawText(I.GEMS_ONLY(c.gems), innerX + 2, y + 4, { size: 11, weight: 700, color: COLORS.cyan, maxWidth: innerW * 0.64 });
     drawText(c.collLine, right, y + 4, { size: 10, weight: 600, color: COLORS.ink2, align: 'right' });
     y += 20;
     if (o.tab === 'packs') {
@@ -1590,6 +1623,47 @@ function createLayer(opts) {
           drawText((r.pity ? I.PITY_ON + ' · ' : '') + r.tag, right, ty, { size: 9.5, weight: 600, color: COLORS.ink2, align: 'right' });
         }
         if (c.reveal.more) drawText(c.reveal.more, innerX + 2, y + c.reveal.lines.length * 17, { size: 9.5, weight: 600, color: COLORS.ink3 });
+      }
+      // D14-fix：抽包页底部「全部船员」56 张总览（可上下拖动查看；已获得亮色底 + 稀有度边框，未获得低对比灰）
+      if (c.allCards && c.allCards.length) {
+        if (c.reveal) y += c.reveal.lines.length * 17 + (c.reveal.more ? 17 : 0) + 10;
+        else y += 4;
+        drawText(I.ALL_TITLE(c.ownedCount, c.total), innerX + 2, y + 8, { size: 10.5, weight: 700, color: COLORS.ink2 });
+        drawText(I.ALL_HINT, right, y + 8, { size: 9, weight: 600, color: COLORS.ink3, align: 'right' });
+        y += 18;
+        const gridTop = y;
+        const gridBottom = py + ph - 44; // 止于脚注（py+ph-30）之上，避免卡片压住底部说明文字
+        const gridH = Math.max(36, gridBottom - gridTop);
+        const gap = 4, cols = 4, cw = Math.floor((innerW - gap * (cols - 1)) / cols), chh = 34;
+        const totalRows = Math.ceil(c.allCards.length / cols);
+        const contentH = totalRows * (chh + gap) - gap;
+        crewRosterMax = Math.max(0, contentH - gridH);
+        crewRosterScroll = clamp(crewRosterScroll, 0, crewRosterMax);
+        ctx.save();
+        ctx.beginPath(); ctx.rect(innerX, gridTop, innerW, gridH); ctx.clip();
+        const rowStep = chh + gap;
+        const r0 = Math.max(0, Math.floor(crewRosterScroll / rowStep));
+        const r1 = Math.min(totalRows - 1, Math.floor((crewRosterScroll + gridH) / rowStep));
+        for (let r = r0; r <= r1; r++) {
+          for (let col = 0; col < cols; col++) {
+            const i = r * cols + col;
+            if (i >= c.allCards.length) break;
+            const cd = c.allCards[i];
+            const cx = innerX + col * (cw + gap);
+            const cy = gridTop + r * rowStep - crewRosterScroll;
+            if (cd.owned) {
+              fillRR(cx, cy, cw, chh, 4, COLORS.btnOnBg, cd.color, 1.2);
+              drawText(cd.name, cx + cw / 2, cy + 11, { size: fitSize(cd.name, cw - 6, 9.5, 7, 700), weight: 700, color: COLORS.ink, align: 'center', maxWidth: cw - 6 });
+              drawText(cd.rarName + ' · ' + I.LV + cd.lv, cx + cw / 2, cy + 24, { size: 8.5, weight: 700, color: cd.color, align: 'center', maxWidth: cw - 6 });
+            } else {
+              fillRR(cx, cy, cw, chh, 4, COLORS.tabOffBg, COLORS.line, 1);
+              drawText(cd.name, cx + cw / 2, cy + 11, { size: fitSize(cd.name, cw - 6, 9.5, 7, 600), weight: 600, color: COLORS.ink3, align: 'center', maxWidth: cw - 6 });
+              drawText(I.ALL_LOCKED, cx + cw / 2, cy + 24, { size: 8.5, weight: 600, color: COLORS.line3, align: 'center' });
+            }
+          }
+        }
+        ctx.restore();
+        hits.push({ kind: 'cardsRoster', x: innerX, y: gridTop, w: innerW, h: gridH });
       }
       return;
     }
@@ -1766,6 +1840,7 @@ function createLayer(opts) {
       resConfirm = null; resSkipArm = null; researchMsg = null; resRocket = null;
       settingsMsg = null; slideDrag = null;
     }
+    if (np !== 'shop') { crewRosterDrag = null; crewRosterScroll = 0; }
     if (np === 'map') starPage = 0; // D9：每次打开星图回到第一页
     lastSignature = '';
     dirty = true;
@@ -3378,17 +3453,30 @@ function createLayer(opts) {
     if (!attached) return false;
     const hit = findHit(x, y);
     if (hit) notePress(hit);
+    // D14-fix：抽包页「全部船员」总览区支持上下拖动滚动（真实 touch 拖拽；非点击）
+    if (hit && hit.kind === 'cardsRoster') {
+      crewRosterDrag = { y0: y, scroll0: crewRosterScroll, moved: false };
+      return true;
+    }
     if (!hit || hit.kind !== 'setSlide' || !settingsSvc) return false;
     slideDrag = { key: hit.key, x0: hit.x, x1: hit.x + hit.w };
     applySlideAt(hit.key, hit.x, hit.x + hit.w, x, 'slide');
     return true;
   }
   function handleMove(x, y) {
+    if (crewRosterDrag) {
+      const dy = y - crewRosterDrag.y0;
+      if (Math.abs(dy) > 2) crewRosterDrag.moved = true;
+      const ns = clamp(Math.round(crewRosterDrag.scroll0 - dy), 0, crewRosterMax | 0);
+      if (ns !== crewRosterScroll) { crewRosterScroll = ns; try { draw(true); } catch (e) { noteError('draw.afterRoster', e); } }
+      return true;
+    }
     if (!slideDrag) return false;
     applySlideAt(slideDrag.key, slideDrag.x0, slideDrag.x1, x, 'slide');
     return true;
   }
   function handleUp(x, y) {
+    if (crewRosterDrag) { crewRosterDrag = null; return true; }
     if (!slideDrag) return false;
     const d = slideDrag; slideDrag = null;
     const r = applySlideAt(d.key, d.x0, d.x1, x, 'commit');
@@ -3412,7 +3500,8 @@ function createLayer(opts) {
       if (k === 'shopCashPack') { if (res.ok) fbp('reward'); else fbp('deny'); return; }
       if (k === 'cardsOpen' || k === 'cardsTen') { if (res.ok) fbp('reward'); else if (res.reason === 'need-gems' || res.reason === 'no-service' || res.reason === 'busy') fbp('deny'); return; }
       if (k === 'cardsAd') { if (res.pending) return; if (res.ok) fbp('reward'); else if (res.reason === 'ad-skipped' || res.reason === 'ad-cap') fbp('deny'); else fbp('tap'); return; }
-      if (k === 'cardsUpgrade' || k === 'cardsUpgradeAll' || k === 'cardsAutoSeat' || k === 'cardsSeat') { if (res.ok) fbp('reward'); else if (res.reason === 'need-copies' || res.reason === 'max' || res.reason === 'not-owned' || res.reason === 'need-gems') fbp('deny'); return; }
+      if (k === 'cardsUpgrade' || k === 'cardsUpgradeAll' || k === 'cardsAutoSeat' || k === 'cardsSeat') { if (res.ok) fbp('reward'); else if (res.reason === 'need-copies' || res.reason === 'max' || res.reason === 'not-owned' || res.reason === 'need-gems' || res.reason === 'empty') fbp('deny'); return; }
+      if (k === 'cardsRoster') return;
       if (k === 'cardsPage') { fbp('tap'); return; }
       if (k === 'shopGemsAd' || k === 'shopCashAd' || k === 'shopBoostAd' || k === 'resAdCut') return;
       if (k === 'setToggle' || k === 'setMute') { fbp('tap'); return; }
@@ -3517,6 +3606,8 @@ function createLayer(opts) {
       else shopTab = 'supply';
       shopMsg = null;
       crewMsg = null;
+      crewRosterDrag = null;
+      crewRosterScroll = 0;
       dirty = true;
       res = { kind: 'shopTab', ok: true, tab: shopTab, x: Math.round(x), y: Math.round(y) };
     } else if (hit.kind === 'shopCashPack') {
@@ -3538,28 +3629,11 @@ function createLayer(opts) {
       crewApplyResult('upgrade', r || { ok: false, reason: 'no-service' });
       res = { kind: 'cardsUpgrade', ok: !!(r && r.ok), reason: r && !r.ok ? String(r.reason || 'error') : null, cardId: hit.cardId || null, x: Math.round(x), y: Math.round(y) };
     } else if (hit.kind === 'cardsUpgradeAll') {
-      let count = 0;
-      if (crewAvailable() && !crewBusy) {
-        try {
-          let guard = 0;
-          while (guard++ < 200) {
-            const st = cards.status();
-            let did = false;
-            for (let i = 0; i < st.cards.length; i++) {
-              const cd = st.cards[i];
-              if (!cd.n) continue;
-              const q = cards.canUpgrade(cd.id);
-              if (!q || !q.ok) continue;
-              const rr = cards.upgrade(cd.id);
-              if (rr && rr.ok) { count++; did = true; break; }
-            }
-            if (!did) break;
-          }
-        } catch (e) { noteError('cards.upgradeAll', e); }
-      }
-      if (count) crewApplyResult('upgradeAll', { ok: true, upgraded: count });
-      else { stats.cardsOps.push({ kind: 'upgradeAll', ok: false, n: 0 }); if (stats.cardsOps.length > 30) stats.cardsOps.shift(); crewSetMsg(i18n.CARDS.REASON_MAX); crewReport('upgradeAll', { ok: false, reason: 'max' }); dirty = true; }
-      res = { kind: 'cardsUpgradeAll', ok: count > 0, count: count, x: Math.round(x), y: Math.round(y) };
+      // D14-fix：直接调用 cards.upgradeAll() 并按返回 reason 提示（empty / need-copies / max），不再把无副本误报「已满级」
+      let r = null;
+      if (crewAvailable() && !crewBusy) { try { r = cards.upgradeAll(); } catch (e) { noteError('cards.upgradeAll', e); r = null; } }
+      crewApplyResult('upgradeAll', r || { ok: false, reason: 'no-service' });
+      res = { kind: 'cardsUpgradeAll', ok: !!(r && r.ok), count: r && r.ok ? (r.upgraded | 0) : 0, reason: r && !r.ok ? String(r.reason || 'error') : null, x: Math.round(x), y: Math.round(y) };
     } else if (hit.kind === 'cardsAutoSeat') {
       let r = null;
       if (crewAvailable() && !crewBusy) { try { r = cards.autoSeat(); } catch (e) { noteError('cards.autoSeat', e); r = null; } }
@@ -3578,6 +3652,8 @@ function createLayer(opts) {
       crewPage = np;
       dirty = true;
       res = { kind: 'cardsPage', ok: changed, page: crewPage, pages: pages, reason: changed ? null : 'edge', x: Math.round(x), y: Math.round(y) };
+    } else if (hit.kind === 'cardsRoster') {
+      res = { kind: 'cardsRoster', ok: true, reason: null, x: Math.round(x), y: Math.round(y) };
     } else if (hit.kind === 'shopDaily') {
       let r = null;
       try { r = shop ? shop.claimDaily() : null; } catch (e) { noteError('shop.daily', e); r = null; }
@@ -3973,6 +4049,7 @@ function createLayer(opts) {
       orders: m ? (m.orders || null) : null,
       shop: m ? (m.shop || null) : null,
       crew: crewAvailable() ? crewModel() : null,
+      crewRoster: { scroll: crewRosterScroll, max: crewRosterMax },
       star: m ? (m.star || null) : null,
       settings: m ? (m.settings || null) : null,
       settingsMsg: settingsMsg ? settingsMsg.text : '',

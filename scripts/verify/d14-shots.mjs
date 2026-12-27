@@ -209,6 +209,7 @@ async function main() {
     await tap(tabPacks);
     await sleep(400);
     await shot('venue-d14-shop-packs.png');
+    await shot('venue-d14-cards-open.png'); // D14-fix：抽包页（56 卡总览、宝石价格按钮）最新态
     // 3) 十连抽卡（crewJunior 十连 270）
     const ten = await hit("function(h){return h.kind==='cardsTen';}"); // D14 hitList 的抽卡按钮不带 id：首个 cardsTen 即初级包十连（绘制顺序）
     out.steps.push({ ten });
@@ -219,6 +220,10 @@ async function main() {
     await tap(tabCrew);
     await sleep(500);
     await shot('venue-d14-crew.png');
+    // 4b) 一键升级无副本提示（清空副本后点一键升级，确认不出现「已满级」）
+    await evalVal('(function(){var el=window.__venue.G.OH.api.el; var own=(el.meta.cards&&el.meta.cards.own)||{}; Object.keys(own).forEach(function(id){own[id].n=0;}); return true;})()');
+    const upAll = await hit("function(h){return h.kind==='cardsUpgradeAll';}");
+    if (upAll) { await tap(upAll); await sleep(500); await shot('venue-d14-upgrade-nocopies.png'); }
     // 5) 现金包页
     const tabCash = await hit("function(h){return h.kind==='shopTab'&&h.id==='cash';}");
     await tap(tabCash);

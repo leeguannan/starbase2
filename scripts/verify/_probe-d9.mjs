@@ -1,0 +1,37 @@
+import fs from 'node:fs';
+import path from 'node:path';
+import vm from 'node:vm';
+import { fileURLToPath } from 'node:url';
+const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
+const bundle = fs.readFileSync(path.join(ROOT, 'minigame/js/orig/bundle.js'), 'utf8');
+const store = new Map();
+const ph = () => new Proxy({ style: {}, appendChild() {}, prepend() {}, addEventListener() {}, removeEventListener() {}, getBoundingClientRect: () => ({ left: 0, top: 0, right: 0, bottom: 0, width: 0, height: 0 }) }, { get: (t, k) => (k in t ? t[k] : (() => ({ style: {}, appendChild() {} }))), set: (t, k, v) => (t[k] = v, true) });
+const RealDate = Date; let clockMs = 1766000000000;
+const ctx = { console, performance: { now: () => 0 }, setTimeout: () => 0, clearTimeout() {}, requestAnimationFrame: () => 0, cancelAnimationFrame() {}, addEventListener() {}, removeEventListener() {}, matchMedia: () => ({ matches: false }), navigator: { onLine: true }, location: { search: '' }, getComputedStyle: () => ({ getPropertyValue: () => '' }), devicePixelRatio: 1, PIXI: {}, Math, JSON, encodeURIComponent, decodeURIComponent, TextDecoder, TextEncoder, URL, Intl };
+ctx.Date = class extends RealDate { constructor(...a) { if (!a.length) super(clockMs); else super(...a); } static now() { return clockMs; } };
+ctx.window = ctx; ctx.self = ctx; ctx.OC = {}; 
+const ls = { getItem: (k) => (store.has(String(k)) ? store.get(String(k)) : null), setItem: (k, v) => store.set(String(k), String(v)), removeItem: (k) => store.delete(String(k)) };
+ctx.localStorage = ls;
+vm.createContext(ctx);
+ctx.OH = { dpr: 1, reducedMotion: false, storage: ls, overlay: null, hidden: false, locationSearch: '', onLine: undefined, head: ph(), css: { getPropertyValue: () => '' }, viewport: { clientWidth: 390, clientHeight: 844, style: {}, prepend() {}, appendChild(c) { return c; }, addEventListener() {}, removeEventListener() {}, getBoundingClientRect: () => ({ left: 0, top: 0, right: 390, bottom: 844, width: 390, height: 844 }) }, qb: { on: true, pin: -1, forceCalm: false, saver: false, osLow: false, batLow: false, thermal: 0, level: 0, calm: false, motion: 1, target: 60, res: 0 }, el: ph, byId: () => null, qsa: () => [], onResize() {}, onVisibility() {}, createCanvas: () => null, mainCanvas: null, resize() {}, setHidden() {} };
+document: ctx.document = { hidden: false, visibilityState: 'visible', addEventListener() {}, removeEventListener() {}, querySelectorAll: () => [], getElementById: () => null, createElement: ph, createElementNS: () => ({}), documentElement: {}, body: { appendChild() {} } };
+ctx.ResizeObserver = class { observe() {} };
+new vm.Script(bundle, { filename: 'bundle.js' }).runInContext(ctx, { timeout: 15000 });
+const api = ctx.OH.api;
+const out = { apiKeys: Object.keys(api), cOkeys: api.cO ? Object.keys(api.cO) : null, moveUp: typeof api.moveUp, alt: typeof api.OCG.alt };
+if (api.cO) {
+  out.n = api.cO.milestones.length;
+  out.milestones = api.cO.milestones.map((m) => ({ id: m.id, name: m.name, km: m.km, gems: m.gems, inc: m.inc, planet: m.planet, opens: m.opens, blurb: m.blurb }));
+  out.incomePer = api.cO.incomePer;
+  out.sys = {};
+  for (const k of Object.keys(api.cO.sys || {})) out.sys[k] = api.cO.sys[k].milestones.map((m) => ({ id: m.id, name: m.name, km: m.km, gems: m.gems, inc: m.inc, planet: m.planet }));
+  out.techMult = typeof api.cO.techMult + ':' + (api.cO.techMult && api.cO.techMult());
+  out.rtHeight = (ctx.OC.rocketTech?ctx.OC.rocketTech.height():"no-rt");
+  out.simHeight = api.el.sim && typeof api.el.sim.height === 'function' ? api.el.sim.height() : null;
+  out.ZOOMtiers = api.ZOOM.tiers; out.scene2 = api.ZOOM.sceneOf ? String(api.ZOOM.sceneOf(2)) : 'n/a'; out.sysOf = typeof api.ZOOM.sysOf;
+  out.metaAlt = api.el.meta ? api.el.meta.alt : 'no meta';
+  out.metaKeys = api.el.meta ? Object.keys(api.el.meta) : null;
+  out.tier = api.el.tier;
+}
+console.log(JSON.stringify(out, null, 1).slice(0, 16000));
+fs.writeFileSync(path.join(ROOT, 'experiments/d9-probe.json'), JSON.stringify(out, null, 1));

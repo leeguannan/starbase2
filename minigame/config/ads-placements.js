@@ -1,0 +1,67 @@
+'use strict';
+// 由 scripts/m1/gen-ads-config.mjs 从原版 config/ad-placements.js 生成（勿手改）。
+// 原版 45 个激励位（26 个带 perDay 每日上限）与 2 个插屏位（active_play / app_open）
+// + 本作新增玩法 1 个激励位（orbit_cal_double，perDay 1）：共 46 激励位 / 27 perDay；
+// M1 仅保留键名 / perDay / desc，发奖与触发点由 M2/M4 按原配置继承；新增位由 D2-A UI 切片接入。
+var REWARDED = {
+    offline_double: { desc: 'Welcome back: claim the offline earnings x2.' },
+    income_boost: { desc: 'Venue: the x2 INCOME key and the BOOSTS popup\'s INCOME row, +5 min of x2 income banked to 60 min (src/boosts.js).' },
+    boost_jobs: { desc: 'BOOSTS popup: CONTRACTS x2 (contracts fill twice as fast), +5 min banked to 60 min (src/boosts.js).' },
+    boost_cool: { desc: 'BOOSTS popup: FAST LANE, +5 min banked to 60 min (src/boosts.js).' },
+    boost_tap: { desc: 'BOOSTS popup: TAP POWER x2 (what a tap adds is doubled), +5 min banked to 60 min (src/boosts.js).' },
+    shop_gems_ad: { desc: 'Shop: 8 free gems for a view.', perDay: 3 },
+    shop_cash_ad: { desc: 'Shop: 5 min of income for a view.', perDay: 3 },
+    cards_crew_pack: { desc: 'Shop: open a CREW card pack for a view (src/cards.js).', perDay: 3 },
+    headhunt_free: { desc: 'HEADHUNT (CARDS strip, SHOP, the layer): hire the FREE LEAD, a RARE card (EPIC one day in four), for a view (src/headhunt.js; headhunt_free_per_day, 1 by default).', perDay: 3 },
+    bug_bounty: { desc: 'Venue: a VIP GUEST drifts by, TAP pays the tip, 3-5 min of board income (+ a card pack or gems) for a view (FA cash_crate).' },
+    job_double: { desc: 'Contract band: x2 on a finished contract, its cash x2 and its gems x5 (job_double_gems_mult) for a view.' },
+    research_ad: { desc: 'RESEARCH: cut a running research by 30 min for a view.', perDay: 6 },
+    daily_double: { desc: 'DAILY REWARDS: x2 on the day\'s whole reward (gems, packs, boost time) for a view, from the 2nd daily claim on (services/daily-rewards.js).' },
+    train_bonus: { desc: 'FRANCHISE (prestige): +10% BRAND on that FRANCHISE for a view (train_bonus_pct; src/prestige.js).' },
+    certificate_ad: { desc: 'CONTRACTS: cut the next venue BUILD by 30 min (certificate_ad_cut_min / _max / _share; 4 a BUILD) for a view (screens/clients.js adCut).', perDay: 12 },
+    site_build_ad: { desc: 'MAP (the globe\'s site card): cut a launch site\'s BUILD as certificate_ad does (certificate_ad_cut_*, 4 a BUILD) for a view; its own cap, 5 a day (owner 2026-12-10; src/rocket/globe.js).', perDay: 5 },
+    expand_ad: { desc: 'VENUE: cut a running EXPANSION (room for a stand) by 30 min, the BUILD cut (certificate_ad_cut_*), 4 an expansion, for a view (src/expand.js).', perDay: 12 },
+    scan_ad: { desc: 'SCANS: +1 scan charge for a view; 4 a day (scan_ad_per_day; src/scan/ui.js counts them, this is only the ceiling).', perDay: 12 },
+    wheel_gold: { desc: 'DAILY SPIN: a GOLD spin for a view; wheel_gold_spins a day (2; src/wheel/ui.js).', perDay: 5 },
+    cup_prize_x2: { desc: 'WEEKLY CUP: x2 last week\'s prize for a view, once a week (src/cup/cup.js).', perDay: 2 },
+    highshot_tickets: { desc: 'HIGH SHOT: +3 tickets for a view; 3 a day (highshot_ad_per_day; src/event/ui.js).', perDay: 10 },
+    terraform_ad: { desc: 'AGENCY TERRAFORMING: +1 charge for a view; 3 per event (the server counts them: cloud-functions TERRAFORM.adCharges; src/agency/terraform.js).', perDay: 6 },
+    discovery_ad: { desc: 'AGENCY DISCOVERY: +1 puzzle charge for a view; 3 a day (the server counts them: cloud-functions DISCOVERY.adCharges; src/agency/discovery.js).', perDay: 6 },
+    expedition_ad: { desc: 'EXPEDITIONS: cut a running expedition by 30 min (expedition_ad_cut_min) for a view; 5 a day (expedition_ad_per_day; src/expedition/ui.js).', perDay: 12 },
+    world_key: { desc: 'WORLD map: +1 STRESS TEST KEY for a view (once a day, while a key is missing).', perDay: 1 },
+    world_stress_x2: { desc: 'WORLD: x2 on a STRESS TEST run\'s cash payout for a view.' },
+    world_ticket: { desc: 'WORLD ARENA: refill half the day\'s attack TICKETS for a view (twice a day; live: at 0 tickets, into the bonus pool, arena_ticket_refills_per_day).', perDay: 2 },
+    world_season_x2: { desc: 'WORLD ARENA LIVE: x2 on the season result\'s gems (arenaClaim) for a view (docs/arena-live.md).' },
+    world_clanwar: { desc: 'WORLD CLAN: x2 on the clan war reward (gems + cash) for a view.' },
+    clan_week_x2: { desc: 'WORLD CLAN: x2 on the CLAN WEEK award, a second crew pack for a view (docs/clans.md §10.2).' },
+    clan_chest_x2: { desc: 'WORLD CLAN PERKS: x2 on the DAILY CLAN CHEST (gems, cash, CYCLES; the crew pack chance stays) for a view; the chest itself is once a UTC day (screens/world-clan-perks.js).' },
+    clash_retry: { desc: 'CLAN CLASH: replay a finished HACK, the new attempt replaces its damage and shards (one retry per run).' },
+    clash_access: { desc: 'CLAN CLASH: +1 ROOT ACCESS (a HACK) for a view, once a day.', perDay: 1 },
+    clash_zero_days: { desc: 'CLAN CLASH: +10 ZERO-DAYS for a view, once a week (the service keeps the weekly cap).' },
+    season_xp: { desc: 'SEASON PASS QUESTS: season XP for a view (config/season.js adXp: 10 XP, growing with the pass level to 30).', perDay: 3 },
+    season_refresh: { desc: 'SEASON PASS QUESTS: REFRESH ALL, every unfinished daily quest rerolled for a view (config/season.js refresh).', perDay: 1 },
+    season_double: { desc: 'SEASON PASS: x2 on a FREE big cell (every 5th level) for a view; the cells are the cap.' },
+    season_free_ad: { desc: 'SEASON PASS: the first claim of a FREE video cell (levels 3, 8 ... 28) for a view; the cells are the cap.' },
+    map_event_drop_x2: { desc: 'MAP EVENT: x2 on a DROP of the event currency (SPOOLS / PINGS) for a view.', perDay: 6 },
+    map_event_out: { desc: 'MAP EVENT: OUT OF SPOOLS / PINGS, +3 for a view.', perDay: 2 },
+    map_event_final_x2: { desc: 'MAP EVENT: x2 on the RESULT card\'s gems (the leftover and the HUNT prize) for a view, once an event.', perDay: 1 },
+    link_live_x2: { desc: 'SUBSEA LINK: x2 on a LINK LIVE payout (its gems) for a view.', perDay: 6 },
+    hunt_vault_x2: { desc: 'SIGNAL HUNT: x2 on a city\'s VAULT for a view.', perDay: 20 },
+    hunt_trace: { desc: 'SIGNAL HUNT: a TRACE (one tile of each hidden server marked) for a view, once per city.', perDay: 1 },
+    flight_fuel: { desc: 'ROCKET FLIGHT result card: +RANGE, the next flight\'s range goes up by twice the next milestone\'s last 10% of its bar (in km), for a view. (The id is from the old +20% FUEL ad.)' },
+    orbit_cal_double: { desc: '星轨校准：每日首通双倍星图点（看激励视频，每日一次）', perDay: 1 },
+};
+var INTERSTITIAL = {
+    active_play: { desc: 'The forced cadence during ordinary play (services/interstitials.js, Fish Away rules).' },
+    app_open: { desc: 'The makeup ad owed after the app was killed under an interstitial (services/interstitials.js).' },
+};
+module.exports = {
+  REWARDED: REWARDED,
+  INTERSTITIAL: INTERSTITIAL,
+  REWARDED_COUNT: 46,
+  PER_DAY_COUNT: 27,
+  INTERSTITIAL_COUNT: 2,
+  ORIGINAL_REWARDED_COUNT: 45,
+  ORIGINAL_PER_DAY_COUNT: 26,
+  EXTRA_KEYS: ['orbit_cal_double']
+};

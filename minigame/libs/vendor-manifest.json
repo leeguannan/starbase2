@@ -1,0 +1,36 @@
+{
+  "generatedAt": "2026-12-25T07:40:28.361Z",
+  "irlPublic": "/Users/gary/Documents/deepseek-harness/default-workspace/irl/main/assets/public",
+  "files": {
+    "pixi.min.js": {
+      "source": "/Users/gary/Documents/deepseek-harness/default-workspace/irl/main/assets/public/vendor/pixi.min.js",
+      "sourceBytes": 840663,
+      "sourceSha256": "06d9ef9823e743518793083c296d801e752db128cb1f519fbabe37e1259567ea",
+      "outBytes": 840649,
+      "outSha256": "41e618c143d12c0759722afd9858364d3ae8edd73e8c2e9e3cc6cd50827560a8",
+      "transform": "strip sourceMappingURL; append module.exports = PIXI;",
+      "newFunctionCount": 5
+    },
+    "unsafe-eval.js": {
+      "source": "/Users/gary/Documents/deepseek-harness/default-workspace/irl/main/assets/public/vendor/unsafe-eval.min.js",
+      "sourceBytes": 15751,
+      "sourceSha256": "80d5eabed0e1286e2f646b272687170d9211ecd1c901b3382c2d5274ba2c42a9",
+      "outBytes": 15794,
+      "outSha256": "7518de7ed5180854d8bf6907af1d14828f8e544aa45007f4febd315c0bcd7409",
+      "transform": "prepend var PIXI = GameGlobal.PIXI; replace this.PIXI -> PIXI; append module.exports = PIXI;",
+      "thisPixiReplaced": 3,
+      "newFunctionCount": 1,
+      "note": "补丁内仍保留 1 处 new Function（function v，供未安装的生成器使用，运行路径不可达）；由 harness 的 Function/eval 投毒与计数器证明未被调用"
+    },
+    "pixi-perf.js": {
+      "source": "/Users/gary/Documents/deepseek-harness/default-workspace/irl/main/assets/public/src/pixi-perf.js",
+      "sourceBytes": 3392,
+      "sourceSha256": "ec788c892435617a09ffb76ebf51ceb29810c901c5e850c288f761ac7fa89d65",
+      "outBytes": 3495,
+      "outSha256": "da266e23ea45cdc11988e053d1a48e7dfc3d322cb5b71cb4f2e36e0ece63c0c5",
+      "transform": "prepend var PIXI = GameGlobal.PIXI; strip sourceMappingURL; append module.exports = PIXI;",
+      "newFunctionCount": 0
+    }
+  },
+  "license": "PixiJS v8.22.0 · MIT · https://github.com/pixijs/pixi.js/blob/dev/LICENSE (pixi-LICENSE.txt)"
+}

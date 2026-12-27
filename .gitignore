@@ -1,0 +1,17 @@
+# 本地测试产物与开发过程实验文件（不入库）
+artifacts/
+experiments/
+
+# 系统与编辑器
+.DS_Store
+
+# 备份文件
+*.bak
+*.bak-*
+
+# 微信开发者工具私有配置（本机设置）
+minigame/project.private.config.json
+
+# 日志
+*.log
+*.err

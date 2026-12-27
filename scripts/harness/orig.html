@@ -1,0 +1,620 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<title>星港轨道计划 · M1 原场景沙箱</title>
+<style>
+  html, body { margin: 0; padding: 0; width: 390px; height: 844px; overflow: hidden; background: #000; }
+  #game { display: block; position: absolute; left: 0; top: 0; width: 390px; height: 844px; }
+</style>
+</head>
+<body>
+<script>window.module = { exports: {} };</script>
+<script src="/__minigame/js/platform/overlay.js"></script>
+<script>window.__overlayMod = window.module.exports; delete window.module;</script>
+<canvas id="game" width="780" height="1688"></canvas>
+<script>
+/*
+ * M1 原场景沙箱 Harness（仅用于本地验证，不进入小游戏包）。
+ * 目标：在「类小游戏」约束（无 DOM/BOM、Function/eval 投毒、wx mock）下执行
+ *   experiments/m1-orig/bundle.js（原版逻辑 + 原版 venue 场景，已由 build-orig.mjs 去 DOM 化）。
+ * - 平台层复用 minigame/js/platform/{env,canvas,pixi}.js 与 libs/pixi*.js；
+ * - 原版代码经宿主桥 OH 取得：CSS 调色板、视口尺寸、主画布、离屏画布、轻量占位元素（DOM 覆盖层不渲染）；
+ * - 页面自带 20Hz 固定步长模拟 + 帧循环（对应原版 main.js 的 tick/WI）；
+ * - 通过 window.__orig 暴露 state()/info() 供 orig-scene-run.mjs 经 CDP 读取。
+ */
+(function () {
+  'use strict';
+  var W = 390, H = 844, DPR = 2;
+  var gameEl = document.getElementById('game');
+  var MINI_BASE = '/__minigame/';
+  var PLATFORM_FILES = [
+    'js/platform/env.js',
+    'js/platform/clock.js',
+    'js/platform/canvas.js',
+    'js/platform/pixi.js',
+    'libs/pixi.min.js',
+    'libs/unsafe-eval.js',
+    'libs/pixi-perf.js'
+  ];
+
+  var harness = window.__orig = {
+    stage: 'init',
+    ready: false,
+    running: false,
+    errors: [],
+    poison: 0,
+    poisonLog: [],
+    logs: [],
+    api: null,
+    scopeProbe: null,
+    adapter: null,
+    evalProbe: null,
+    wxStats: { canvasCount: 0 },
+    perf: { pageFrames: 0, pageElapsed: 0 }
+  };
+
+  function log(level, args) {
+    var parts = [];
+    for (var i = 0; i < args.length; i++) {
+      var a = args[i];
+      try { parts.push(typeof a === 'string' ? a : (a && a.stack ? a.stack : JSON.stringify(a))); }
+      catch (e) { parts.push(String(a)); }
+    }
+    if (harness.logs.length < 300) harness.logs.push('[' + level + '] ' + parts.join(' '));
+  }
+  function recordError(where, err) {
+    var msg = (err && (err.stack || err.message)) ? String(err.stack || err.message) : String(err);
+    if (harness.errors.length < 60) harness.errors.push(where + ': ' + msg.slice(0, 600));
+    log('error', ['[' + where + '] ' + msg.slice(0, 400)]);
+  }
+  window.addEventListener('error', function (e) {
+    recordError('page.error', (e.message || e.error) + ' @' + (e.filename || '') + ':' + e.lineno);
+  });
+  window.addEventListener('unhandledrejection', function (e) {
+    recordError('page.unhandledrejection', (e.reason && (e.reason.stack || e.reason.message)) || e.reason);
+  });
+
+  // ---------- 模拟小游戏原生 canvas：raw 代理，无 style/addEventListener/getBoundingClientRect ----------
+  function rawLikeCanvas(raw) {
+    var blocked = {
+      style: 1, addEventListener: 1, removeEventListener: 1, dispatchEvent: 1,
+      getBoundingClientRect: 1, isConnected: 1, ownerDocument: 1, parentNode: 1, classList: 1, dataset: 1
+    };
+    return new Proxy(raw, {
+      get: function (t, p) {
+        if (blocked[p]) return undefined;
+        if (p === 'getContext') {
+          return function (type, attrs) {
+            return t.getContext(type, attrs);
+          };
+        }
+        var v = t[p];
+        if (typeof v === 'function') return v.bind(t);
+        return v;
+      },
+      set: function (t, p, v) { t[p] = v; return true; },
+      has: function (t, p) { return !blocked[p] && (p in t); }
+    });
+  }
+
+  // ---------- wx mock（平台层与能力探测需要） ----------
+  var wxStats = harness.wxStats;
+  var PREFIX = 'orig.wx.';
+  var wx = {
+    createCanvas: function () {
+      wxStats.canvasCount++;
+      if (wxStats.canvasCount === 1) return rawLikeCanvas(gameEl);
+      return document.createElement('canvas');
+    },
+    getWindowInfo: function () {
+      return {
+        pixelRatio: DPR, windowWidth: W, windowHeight: H, screenWidth: W, screenHeight: H, screenTop: 0,
+        statusBarHeight: 44, windowTop: 0, windowBottom: 0,
+        safeArea: { left: 0, right: W, top: 47, bottom: H - 34, width: W, height: H - 47 - 34 }
+      };
+    },
+    getSystemInfoSync: function () {
+      return {
+        pixelRatio: DPR, windowWidth: W, windowHeight: H, screenWidth: W, screenHeight: H, statusBarHeight: 44,
+        platform: 'devtools', model: 'M1 Orig Harness', system: 'macOS-Harness', SDKVersion: '0.0.0-harness',
+        language: 'zh_CN', safeArea: { left: 0, right: W, top: 47, bottom: H - 34, width: W, height: H - 47 - 34 }
+      };
+    },
+    getDeviceInfo: function () { return { platform: 'devtools', model: 'M1 Orig Harness', system: 'macOS-Harness', brand: 'harness' }; },
+    getAppBaseInfo: function () { return { SDKVersion: '0.0.0-harness', language: 'zh_CN', version: '8.0.0-harness' }; },
+    onShow: function () {}, onHide: function () {}, offShow: function () {}, offHide: function () {},
+    getPerformance: function () { return { now: function () { return performance.now(); } }; },
+    createImage: function () { return new Image(); },
+    setPreferredFramesPerSecond: function () {},
+    showToast: function () {}, hideToast: function () {},
+    reportPerformance: function () {},
+    onError: function () {}, onUnhandledRejection: function () {},
+    getLaunchOptionsSync: function () { return { scene: 1001, query: {} }; },
+    getStorageSync: function (k) { try { var raw = localStorage.getItem(PREFIX + k); return raw == null ? '' : JSON.parse(raw); } catch (e) { return ''; } },
+    setStorageSync: function (k, v) { try { localStorage.setItem(PREFIX + k, JSON.stringify(v === undefined ? null : v)); } catch (e) { /* ignore */ } },
+    removeStorageSync: function (k) { try { localStorage.removeItem(PREFIX + k); } catch (e) { /* ignore */ } },
+    env: { USER_DATA_PATH: 'wxfile://usr' }
+  };
+
+  // ---------- 沙箱全局 G 与模块加载器（平台层用；M0 同款约束） ----------
+  var G = {};
+  harness.G = G;
+  var poisonFunction = function () {
+    harness.poison++;
+    var stack = (new Error().stack || '').split('\n').slice(1, 5).join(' | ');
+    harness.poisonLog.push('Function @ ' + stack);
+    harness.errors.push('EVAL_FORBIDDEN: Function called');
+    throw new Error('EVAL_FORBIDDEN: Function called');
+  };
+  var poisonEval = function () {
+    harness.poison++;
+    var stack = (new Error().stack || '').split('\n').slice(1, 5).join(' | ');
+    harness.poisonLog.push('eval @ ' + stack);
+    harness.errors.push('EVAL_FORBIDDEN: eval called');
+    throw new Error('EVAL_FORBIDDEN: eval called');
+  };
+  G.console = {
+    log: function () { log('log', Array.prototype.slice.call(arguments)); },
+    info: function () { log('info', Array.prototype.slice.call(arguments)); },
+    warn: function () { log('warn', Array.prototype.slice.call(arguments)); },
+    error: function () { log('error', Array.prototype.slice.call(arguments)); }
+  };
+  G.setTimeout = function (fn, ms) { return setTimeout(fn, ms); };
+  G.clearTimeout = function (id) { clearTimeout(id); };
+  G.setInterval = function (fn, ms) { return setInterval(fn, ms); };
+  G.clearInterval = function (id) { clearInterval(id); };
+  G.performance = { now: function () { return performance.now(); } };
+  G.devicePixelRatio = DPR;
+
+  var MOD_PARAMS = [
+    'exports', 'require', 'module', '__filename', '__dirname',
+    'GameGlobal', 'wx', 'window', 'document', 'navigator', 'globalThis', 'self', 'location', 'screen', 'devicePixelRatio',
+    'requestAnimationFrame', 'cancelAnimationFrame', 'setTimeout', 'clearTimeout', 'setInterval', 'clearInterval',
+    'performance', 'Function', 'Image', 'HTMLCanvasElement', 'HTMLImageElement', 'HTMLVideoElement', 'VideoFrame',
+    'WebGLRenderingContext', 'WebGL2RenderingContext', 'CanvasRenderingContext2D', 'OffscreenCanvas', 'ImageBitmap', 'createImageBitmap',
+    'fetch', 'localStorage', 'XMLHttpRequest', 'DOMParser', 'MutationObserver', 'ResizeObserver',
+    'Event', 'CustomEvent', 'PointerEvent', 'MouseEvent', 'TouchEvent', 'AudioContext', 'FileReader', 'Worker'
+  ];
+  function modValues() {
+    return {
+      GameGlobal: G,
+      wx: wx,
+      get window() { return G.window || G; },
+      get document() { return G.document; },
+      get navigator() { return G.navigator; },
+      globalThis: G,
+      self: G,
+      location: undefined,
+      screen: undefined,
+      devicePixelRatio: undefined,
+      requestAnimationFrame: function (fn) { return requestAnimationFrame(fn); },
+      cancelAnimationFrame: function (id) { return cancelAnimationFrame(id); },
+      setTimeout: G.setTimeout,
+      clearTimeout: G.clearTimeout,
+      setInterval: G.setInterval,
+      clearInterval: G.clearInterval,
+      performance: G.performance,
+      Function: poisonFunction,
+      eval: poisonEval,
+      Image: undefined,
+      get HTMLCanvasElement() { return G.HTMLCanvasElement; },
+      get HTMLImageElement() { return G.HTMLImageElement; },
+      get HTMLVideoElement() { return G.HTMLVideoElement; },
+      VideoFrame: undefined,
+      WebGLRenderingContext: undefined,
+      WebGL2RenderingContext: undefined,
+      CanvasRenderingContext2D: undefined,
+      OffscreenCanvas: undefined,
+      ImageBitmap: undefined,
+      createImageBitmap: undefined,
+      fetch: undefined,
+      localStorage: undefined,
+      XMLHttpRequest: undefined,
+      DOMParser: undefined,
+      MutationObserver: undefined,
+      ResizeObserver: undefined,
+      Event: undefined,
+      CustomEvent: undefined,
+      PointerEvent: undefined,
+      MouseEvent: undefined,
+      TouchEvent: undefined,
+      AudioContext: undefined,
+      FileReader: undefined,
+      Worker: undefined
+    };
+  }
+  var sources = {};
+  var moduleCache = {};
+  function resolvePath(from, req) {
+    var base = from.split('/').slice(0, -1);
+    var parts = req.split('/');
+    for (var i = 0; i < parts.length; i++) {
+      var p = parts[i];
+      if (!p || p === '.') continue;
+      if (p === '..') base.pop(); else base.push(p);
+    }
+    var full = base.join('/');
+    if (!/\.(js|json)$/i.test(full)) full += '.js';
+    return full;
+  }
+  function loadModule(absPath) {
+    absPath = String(absPath).replace(/^\/+/, '');
+    if (Object.prototype.hasOwnProperty.call(moduleCache, absPath)) return moduleCache[absPath].exports;
+    var code = sources[absPath];
+    if (code == null) throw new Error('module not preloaded: ' + absPath);
+    var module = { exports: {} };
+    moduleCache[absPath] = module;
+    var dir = absPath.split('/').slice(0, -1).join('/');
+    var outerParams = MOD_PARAMS.filter(function (n) { return n !== 'eval'; }).concat(['__evalPoison__']);
+    var body = 'var eval = __evalPoison__;\nreturn (function(){\n' + code + '\n//# sourceURL=wxgame:///' + absPath + '\n}).call(this);';
+    var fn = new Function(outerParams.join(','), body);
+    var vals = modValues();
+    var args = outerParams.map(function (name) {
+      if (name === 'exports') return module.exports;
+      if (name === 'require') return function (r) { return loadModule(resolvePath(absPath, r)); };
+      if (name === 'module') return module;
+      if (name === '__filename') return absPath;
+      if (name === '__dirname') return dir;
+      if (name === '__evalPoison__') return poisonEval;
+      return vals[name];
+    });
+    fn.apply(module.exports, args);
+    return module.exports;
+  }
+
+  // ---------- 宿主桥 OH：原版代码唯一的宿主能力入口 ----------
+  // 调色板取自原版 index.html 的 :root（Mg() 原用 getComputedStyle 读取）。
+  var CSS_VARS = {
+    '--req': '#5b9dff', '--tok': '#ffb23e', '--out': '#46e08a', '--rej': '#ff4f4f', '--pow': '#ffe066',
+    '--cool': '#4fd8ff', '--hot': '#ff7a2e', '--mem': '#a98bff', '--permit': '#e6edf7', '--ink': '#e9edf2',
+    '--ink-2': '#a5aeb8', '--ink-3': '#6b747e', '--ink-4': '#424950', '--teal': '#63d3dc', '--line': '#1b2026',
+    '--line-2': '#2b323a', '--line-3': '#4a535d', '--panel': '#0a0c0f', '--new': '#ff3d5e'
+  };
+  function makeStyle() {
+    return {
+      setProperty: function () {},
+      getPropertyValue: function () { return ''; },
+      removeProperty: function () { return ''; }
+    };
+  }
+  // 轻量占位元素：仅承接原版 DOM 覆盖层（标注/飘字/角标）的属性写入，不做任何布局或渲染。
+  function makeOverlayEl(tag) {
+    var self = {
+      tagName: String(tag || 'div').toUpperCase(),
+      style: makeStyle(),
+      dataset: {},
+      children: [],
+      lastChild: { textContent: '' },
+      className: '', id: '', innerHTML: '', textContent: '', hidden: false, type: '',
+      offsetParent: null, offsetLeft: 0, offsetWidth: 0, isConnected: false,
+      appendChild: function (c) { self.children.push(c); return c; },
+      append: function () {},
+      prepend: function () {},
+      setAttribute: function () {},
+      getAttribute: function () { return null; },
+      removeAttribute: function () {},
+      addEventListener: function () {},
+      removeEventListener: function () {},
+      querySelector: function () { return null; },
+      querySelectorAll: function () { return []; },
+      remove: function () {},
+      getBoundingClientRect: function () {
+        return { x: 0, y: 0, left: 0, top: 0, right: 0, bottom: 0, width: 0, height: 0 };
+      },
+      classList: { add: function () {}, remove: function () {}, toggle: function () {}, contains: function () { return false; } }
+    };
+    return self;
+  }
+  var viewport = {
+    clientWidth: W, clientHeight: H, style: makeStyle(), _scroll: false,
+    prepend: function () {}, appendChild: function (c) { return c; },
+    addEventListener: function () {}, removeEventListener: function () {}, setPointerCapture: function () {},
+    getBoundingClientRect: function () {
+      return { x: 0, y: 0, left: 0, top: 0, right: W, bottom: H, width: W, height: H };
+    }
+  };
+  var qb = {};
+  ['callouts', 'fxl', 'hud', 'hudR', 'cashLink', 'cards', 'tabs', 'goalBtn', 'goalProg', 'popup'].forEach(function (k) { qb[k] = makeOverlayEl('div'); });
+  // D10：bundle 的 ea() 改走 OH.ovHtml/OH.qsa，这里接真实 overlay 宿主（虚拟节点，不落 DOM）
+  var ovHost = window.__overlayMod.createOverlay({ viewportOy: function () { return 0; } });
+  qb.callouts = ovHost.roots.callouts;
+  qb.fxl = ovHost.roots.fxl;
+  var resizeCbs = [];
+  var OH = window.__OH = {
+    dpr: DPR,
+    reducedMotion: false,
+    storage: null,
+    overlay: ovHost,
+    hidden: false,
+    locationSearch: '',
+    onLine: undefined,
+    onVisibility: undefined,
+    head: makeOverlayEl('head'),
+    css: { getPropertyValue: function (name) { return CSS_VARS[name] || ''; } },
+    viewport: viewport,
+    qb: qb,
+    el: ovHost.el,
+    byId: function (id) { return String(id) === 'sim' ? viewport : null; },
+    qsa: ovHost.qsa,
+    ovHtml: ovHost.html,
+    ovHit: function () { return 0; },
+    onResize: function (cb) { resizeCbs.push(cb); },
+    createCanvas: function (w, h) { return platformCanvas.createOffscreenCanvas(w, h); },
+    mainCanvas: null
+  };
+
+  // ---------- 原版 bundle 的沙箱参数（严格：DOM/BOM 一律不存在） ----------
+  var ORIG_PARAMS = [
+    'OH', 'PIXI', 'console', '__evalPoison__',
+    'GameGlobal', 'wx', 'window', 'document', 'navigator', 'globalThis', 'self', 'location', 'screen', 'devicePixelRatio',
+    'requestAnimationFrame', 'cancelAnimationFrame', 'setTimeout', 'clearTimeout', 'setInterval', 'clearInterval',
+    'performance', 'Function', 'Image', 'HTMLCanvasElement', 'HTMLImageElement', 'HTMLVideoElement', 'VideoFrame',
+    'WebGLRenderingContext', 'WebGL2RenderingContext', 'CanvasRenderingContext2D', 'OffscreenCanvas', 'ImageBitmap', 'createImageBitmap',
+    'fetch', 'localStorage', 'sessionStorage', 'XMLHttpRequest', 'DOMParser', 'MutationObserver', 'ResizeObserver',
+    'matchMedia', 'getComputedStyle', 'alert', 'confirm', 'prompt',
+    'Event', 'CustomEvent', 'PointerEvent', 'MouseEvent', 'TouchEvent', 'AudioContext', 'FileReader', 'Worker',
+    'requestIdleCallback', 'cancelIdleCallback', 'WebSocket', 'MessageChannel', 'Notification', 'history', 'indexedDB', 'caches'
+  ];
+  function origValues(PIXI) {
+    var v = {
+      OH: OH, PIXI: PIXI, console: G.console,
+      GameGlobal: G, wx: wx,
+      window: undefined, document: undefined, navigator: undefined,
+      globalThis: G, self: G,
+      location: undefined, screen: undefined, devicePixelRatio: undefined,
+      requestAnimationFrame: function (fn) { return requestAnimationFrame(fn); },
+      cancelAnimationFrame: function (id) { return cancelAnimationFrame(id); },
+      setTimeout: G.setTimeout, clearTimeout: G.clearTimeout,
+      setInterval: G.setInterval, clearInterval: G.clearInterval,
+      performance: G.performance,
+      Function: poisonFunction,
+      Image: undefined,
+      HTMLCanvasElement: undefined, HTMLImageElement: undefined, HTMLVideoElement: undefined, VideoFrame: undefined,
+      WebGLRenderingContext: undefined, WebGL2RenderingContext: undefined,
+      CanvasRenderingContext2D: undefined, OffscreenCanvas: undefined, ImageBitmap: undefined, createImageBitmap: undefined,
+      fetch: undefined, localStorage: undefined, sessionStorage: undefined,
+      XMLHttpRequest: undefined, DOMParser: undefined, MutationObserver: undefined, ResizeObserver: undefined,
+      matchMedia: undefined, getComputedStyle: undefined,
+      alert: undefined, confirm: undefined, prompt: undefined,
+      Event: undefined, CustomEvent: undefined, PointerEvent: undefined, MouseEvent: undefined, TouchEvent: undefined,
+      AudioContext: undefined, FileReader: undefined, Worker: undefined,
+      requestIdleCallback: undefined, cancelIdleCallback: undefined, WebSocket: undefined, MessageChannel: undefined,
+      Notification: undefined, history: undefined, indexedDB: undefined, caches: undefined,
+      __evalPoison__: poisonEval
+    };
+    return v;
+  }
+
+  // ---------- 主流程 ----------
+  var PIXI = null;
+  var platformCanvas = null;
+  var platformEnv = null;
+  var platformPixi = null;
+  var api = null;
+  var rawMain = null;
+  var frameAcc = 0;
+  var lastTs = 0;
+  var loopErrorCount = 0;
+  var LOOP_ERROR_LIMIT = 8;
+  harness.paused = false;
+
+  function detectGL() {
+    var info = { version: 'unknown', renderer: '', vendor: '', requested: 'webgl' };
+    try {
+      info.canvasWidth = rawMain.width;
+      info.canvasHeight = rawMain.height;
+      var gl = null;
+      try { gl = rawMain.getContext('webgl2'); info.requested = 'webgl2'; } catch (e) { gl = null; }
+      if (!gl) { try { gl = rawMain.getContext('webgl'); info.requested = 'webgl'; } catch (e) { gl = null; } }
+      if (gl) {
+        info.version = String(gl.getParameter(gl.VERSION) || '');
+        info.vendor = String(gl.getParameter(gl.VENDOR) || '');
+        info.renderer = String(gl.getParameter(gl.RENDERER) || '');
+        info.drawingBufferWidth = gl.drawingBufferWidth;
+        info.drawingBufferHeight = gl.drawingBufferHeight;
+      }
+    } catch (e) { info.version = 'error: ' + (e && e.message || e); }
+    return info;
+  }
+
+  function frameTick(ts) {
+    requestAnimationFrame(frameTick);
+    if (!harness.running || !api) return;
+    if (!lastTs) { lastTs = ts; return; }
+    var dtRaw = (ts - lastTs) / 1000;
+    lastTs = ts;
+    var dt = Math.max(1 / 240, Math.min(0.1, dtRaw));
+    if (!harness.paused) {
+      frameAcc += dt;
+      var steps = 0;
+      while (frameAcc >= api.xS && steps < 20) {
+        try { api.el.sim.step(api.xS, api.ou); } catch (e) {
+          loopErrorCount++;
+          recordError('sim.step', e);
+          if (loopErrorCount >= LOOP_ERROR_LIMIT) harness.paused = true;
+          break;
+        }
+        frameAcc -= api.xS;
+        steps++;
+      }
+      try { api.WI(dt); } catch (e) {
+        loopErrorCount++;
+        recordError('WI', e);
+        if (loopErrorCount >= LOOP_ERROR_LIMIT) harness.paused = true;
+      }
+    }
+    harness.perf.pageFrames++;
+    harness.perf.pageElapsed += dt;
+  }
+
+  function numChildren(c) {
+    if (!c) return 0;
+    if (c.particleChildren) return c.particleChildren.length;
+    if (c.children) return c.children.length;
+    return 0;
+  }
+
+  harness.state = function () {
+    if (!api) return null;
+    var ig = api.ig, el = api.el;
+    var L = ig.L || {};
+    var lay = ig.layers || {};
+    var st = el.sim ? el.sim.state : null;
+    var out = {
+      stage: harness.stage,
+      running: harness.running,
+      paused: harness.paused,
+      igReady: !!ig.ready,
+      scene: {
+        id: ig.SC && ig.SC.id ? ig.SC.id : null,
+        sceneOf1: (function () { try { return api.OCG.sceneOf(1).id; } catch (e) { return 'err:' + e.message; } })(),
+        tier: el.tier,
+        simVenue: !!(el.sim && el.sim.venue)
+      },
+      layout: {
+        keys: Object.keys(L).length,
+        cols: L.cols ? L.cols.length : 0,
+        W: L.W, H: L.H, owned: L.owned, ground: L.ground, base: L.base,
+        gateX: L.gateX, gateW: L.gateW, gateSig: L.gateSig
+      },
+      camera: { k: ig.k, ox: ig.ox, oy: ig.oy, W: ig.W, H: ig.H, cashX: ig.cashX, scrollY: ig.scrollY, scrollMax: ig.scrollMax },
+      layers: {
+        static: numChildren(lay.static), mov: numChildren(lay.mov), flow: numChildren(lay.flow), dyn: numChildren(lay.dyn),
+        fx: numChildren(lay.fx), over: numChildren(lay.over), pin: numChildren(lay.pin), snap: numChildren(lay.snap),
+        glow: numChildren(lay.glow), tiles: numChildren(lay.tiles), dots: numChildren(lay.dots), props: numChildren(lay.props)
+      },
+      dyn: {
+        flows: (ig.flows || []).length, fans: (ig.fans || []).length, tiles: (ig.tiles || []).length,
+        agents: (ig.agents || []).length, dyn: (ig.dyn || []).length, overlays: (ig.overlays || []).length,
+        keyState: Object.keys(ig.keyState || {}).length
+      },
+      sim: st ? {
+        t: +(+st.t || 0).toFixed(2), tick: st.tick | 0, cash: Math.round((+st.cash || 0) * 100) / 100,
+        units: st.units ? st.units.length : 0, ready: !!st.ready, rocketT: +(+st.rocketT || 0).toFixed(2), rocketSec: st.rocketSec
+      } : null,
+      perf: {
+        renders: ig.renders | 0, frames: ig.frames | 0, fpsIg: ig.fps | 0,
+        pageFrames: harness.perf.pageFrames, pageElapsed: +harness.perf.pageElapsed.toFixed(2),
+        fps: harness.perf.pageElapsed > 0 ? Math.round(harness.perf.pageFrames / harness.perf.pageElapsed) : 0,
+        msUpd: +(+ig.msUpd || 0).toFixed(2), msRen: +(+ig.msRen || 0).toFixed(2)
+      },
+      colors: {
+        keys: Object.keys(api.ug || {}).length, teal: api.ug && api.ug.teal, ink: api.ug && api.ug.ink,
+        out: api.ug && api.ug.out, tok: api.ug && api.ug.tok, rej: api.ug && api.ug.rej
+      },
+      textures: { keys: Object.keys(api.mg || {}).length, names: Object.keys(api.mg || {}) },
+      errors: harness.errors.slice(0, 12)
+    };
+    try {
+      var r = ig.app && ig.app.renderer;
+      out.renderer = r ? {
+        pixi: PIXI && PIXI.VERSION, resolution: r.resolution, width: r.width, height: r.height,
+        screenW: ig.app.screen && ig.app.screen.width, screenH: ig.app.screen && ig.app.screen.height
+      } : null;
+    } catch (e) { out.renderer = { error: String(e && e.message || e) }; }
+    return out;
+  };
+
+  harness.info = function () {
+    return {
+      stage: harness.stage,
+      ready: harness.ready,
+      running: harness.running,
+      paused: harness.paused,
+      poison: harness.poison,
+      poisonLog: harness.poisonLog.slice(0, 8),
+      errors: harness.errors.slice(0, 20),
+      logs: harness.logs.slice(-50),
+      scopeProbe: harness.scopeProbe,
+      adapter: harness.adapter,
+      evalProbe: harness.evalProbe,
+      wxStats: { canvasCount: wxStats.canvasCount },
+      gl: harness.gl || null,
+      pixiVersion: PIXI ? PIXI.VERSION : null,
+      frames: harness.perf.pageFrames,
+      errorsListed: harness.errors.length
+    };
+  };
+
+  async function boot() {
+    try {
+      harness.stage = 'preload';
+      await Promise.all(PLATFORM_FILES.map(function (p) {
+        return fetch(MINI_BASE + p, { cache: 'no-store' }).then(function (r) {
+          if (!r.ok) throw new Error('fetch ' + p + ' http ' + r.status);
+          return r.text();
+        }).then(function (t) { sources[p] = t; });
+      }));
+
+      harness.stage = 'platform';
+      // 1) 主画布必须最先创建（小游戏首次 wx.createCanvas() 为上屏画布）
+      platformCanvas = loadModule('js/platform/canvas.js');
+      platformEnv = loadModule('js/platform/env.js');
+      platformPixi = loadModule('js/platform/pixi.js');
+      rawMain = platformCanvas.ensureMainCanvas();
+      platformEnv.install();
+      OH.mainCanvas = platformCanvas.createMainCanvasFacade(rawMain);
+      // 视口尺寸同步自窗口信息（spike 固定 390x844）
+      var winInfo = platformEnv.getWindowInfo();
+      viewport.clientWidth = winInfo.width;
+      viewport.clientHeight = winInfo.height;
+
+      PIXI = platformPixi.load();
+      harness.adapter = platformPixi.installAdapter(PIXI);
+      harness.evalProbe = platformPixi.installEvalProbe(PIXI);
+
+      harness.stage = 'bundle';
+      var bundleRes = await fetch('/__orig/bundle.js', { cache: 'no-store' });
+      if (!bundleRes.ok) throw new Error('fetch bundle http ' + bundleRes.status);
+      var bundleSrc = await bundleRes.text();
+      var outerParams = ORIG_PARAMS.filter(function (n) { return n !== 'eval'; });
+      // M1-2 起 bundle 的 preamble 用 `var OH = globalThis.OH; var PIXI = globalThis.PIXI;` 取宿主桥与 Pixi
+      // （与小游戏包内加载方式一致），这里把二者挂到沙箱全局 G（globalThis）。
+      G.OH = OH;
+      G.PIXI = PIXI;
+      var vals = origValues(PIXI);
+      // 作用域探针：确认原版 bundle 所在作用域里 DOM/BOM 全部不存在
+      var probeFn = new Function(outerParams.join(','),
+        'return {document:typeof document,window:typeof window,localStorage:typeof localStorage,ResizeObserver:typeof ResizeObserver,' +
+        'getComputedStyle:typeof getComputedStyle,navigator:typeof navigator,location:typeof location,matchMedia:typeof matchMedia,' +
+        'fetch:typeof fetch,devicePixelRatio:typeof devicePixelRatio,globalThisIsG:globalThis===GameGlobal,PIXI:typeof PIXI,OH:typeof OH};');
+      harness.scopeProbe = probeFn.apply(null, outerParams.map(function (n) { return vals[n]; }));
+      var body = 'var eval = __evalPoison__;\nreturn (function(){\n' + bundleSrc + '\n//# sourceURL=orig/bundle.js\n}).call(this);';
+      var fn = new Function(outerParams.join(','), body);
+      fn.apply(null, outerParams.map(function (n) { return vals[n]; }));
+      api = OH.api;
+      harness.api = api;
+      if (!api) throw new Error('bundle 未导出 OH.api');
+
+      harness.stage = 'init';
+      api.el.tier = 1;
+      api.el.T = api.ZOOM.tiers[1];
+      api.au(1, null);
+      // 对应原版 main.js v() + 开场 moment（ui/moments.js）的效果：首轮站点从 {p:0} 开始播入驻动画（buildInSec=0.7s）
+      try {
+        var stepKeys = (api.ZOOM.stepKeys && api.ZOOM.stepKeys.start) || [];
+        for (var ki = 0; ki < stepKeys.length; ki++) api.ig.keyState[stepKeys[ki]] = { p: 0 };
+      } catch (e) { recordError('keyState init', e); }
+
+      harness.stage = 'pixi';
+      await api.Lg();
+      if (!api.ig.ready) throw new Error('Lg() 后 ig.ready 仍为 false');
+      harness.gl = detectGL();
+
+      harness.stage = 'running';
+      harness.ready = true;
+      harness.running = true;
+      requestAnimationFrame(frameTick);
+    } catch (e) {
+      recordError('boot', e);
+      harness.stage = 'failed';
+    }
+  }
+
+  boot();
+})();
+</script>
+</body>
+</html>

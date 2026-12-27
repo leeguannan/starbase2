@@ -1,0 +1,448 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<title>星港轨道计划 · M0 Harness</title>
+<style>
+  html, body { margin: 0; padding: 0; width: 390px; height: 844px; overflow: hidden; background: #000; }
+  #game { display: block; position: absolute; left: 0; top: 0; width: 390px; height: 844px; }
+</style>
+</head>
+<body>
+<canvas id="game" width="780" height="1688"></canvas>
+<script>
+/*
+ * M0 浏览器沙箱 Harness（仅用于本地验证，不进入小游戏包体）。
+ * 目的：在「类小游戏」约束下运行 minigame/game.js：
+ *   - 模块按 CommonJS 包装，window/document/navigator/HTMLCanvasElement/WebGLRenderingContext/
+ *     CanvasRenderingContext2D/OffscreenCanvas/Image/localStorage/fetch 等 DOM/BOM 与浏览器构造器不注入（为 undefined）；
+ *   - Function / eval 投毒（调用即抛错并计数），任何运行时 eval 依赖都会立刻暴露；
+ *   - wx API 用浏览器能力模拟（含主画布无 style/addEventListener、WebGL2/WebGL1 切换、触摸、分包、WebAudio、storage、生命周期）；
+ *   - 触摸经由真实 DOM pointer 事件 -> wx.onTouch* -> 游戏输入层，命中测试走游戏自身代码。
+ */
+(function () {
+  'use strict';
+  var params = new URLSearchParams(location.search);
+  var FORCE_WEBGL1 = params.get('webgl1') === '1';
+  // hostdom=1：模拟微信开发者工具模拟器——游戏上下文里存在宿主真实 DOM 的 document（真机没有），
+  // 但 HTMLCanvasElement 等构造器不存在（由 env.js 的鸭子类型垫片接管）。用于回归
+  // 「Pixi 8.22 的 Px() 调 document.body.contains(非 Node 画布对象) 抛 TypeError」这一类开发者工具特有问题。
+  var HOST_DOM = params.get('hostdom') === '1';
+  // submode=ok|fail|hang|noentry：模拟 wx.loadSubpackage 的不同结果，验证主包侧「点击必须有可见反馈」与超时兜底。
+  var SUB_MODE = params.get('submode') || 'ok';
+  var W = 390, H = 844, DPR = 2;
+  var gameEl = document.getElementById('game');
+
+  var harness = window.__harness = {
+    ready: false,
+    stage: 'init',
+    errors: [],
+    poison: 0,
+    poisonLog: [],
+    logs: [],
+    api: null,
+    wx: null,
+    wxStats: null
+  };
+
+  function log(level, args) {
+    var parts = [];
+    for (var i = 0; i < args.length; i++) {
+      var a = args[i];
+      try { parts.push(typeof a === 'string' ? a : (a && a.stack ? a.stack : JSON.stringify(a))); }
+      catch (e) { parts.push(String(a)); }
+    }
+    if (harness.logs.length < 400) harness.logs.push('[' + level + '] ' + parts.join(' '));
+  }
+  window.addEventListener('error', function (e) {
+    harness.errors.push('page.error: ' + (e.message || e.error) + ' @' + (e.filename || '') + ':' + e.lineno);
+  });
+  window.addEventListener('unhandledrejection', function (e) {
+    harness.errors.push('page.unhandledrejection: ' + ((e.reason && (e.reason.stack || e.reason.message)) || e.reason));
+  });
+
+  // ---------- 模拟小游戏原生 canvas：raw 代理，无 style / addEventListener / getBoundingClientRect ----------
+  function rawLikeCanvas(raw) {
+    var blocked = {
+      style: 1, addEventListener: 1, removeEventListener: 1, dispatchEvent: 1,
+      getBoundingClientRect: 1, isConnected: 1, ownerDocument: 1, parentNode: 1, classList: 1, dataset: 1
+    };
+    return new Proxy(raw, {
+      get: function (t, p) {
+        if (blocked[p]) return undefined;
+        if (p === 'getContext') {
+          return function (type, attrs) {
+            if (FORCE_WEBGL1 && type === 'webgl2') return null;
+            return t.getContext(type, attrs);
+          };
+        }
+        var v = t[p];
+        if (typeof v === 'function') return v.bind(t);
+        return v;
+      },
+      set: function (t, p, v) { t[p] = v; return true; },
+      has: function (t, p) { return !blocked[p] && (p in t); }
+    });
+  }
+
+  // ---------- wx mock ----------
+  var touchHandlers = { start: [], move: [], end: [], cancel: [] };
+  var showHandlers = [];
+  var hideHandlers = [];
+  var errorHandlers = [];
+  var rejHandlers = [];
+  var canvasCount = 0;
+  var wxStats = {
+    loadSubpackageCalls: [],
+    loadFontCalls: [],
+    audioCtxCount: 0,
+    innerAudioCount: 0,
+    vibrateCount: 0,
+    storageWrites: 0,
+    storageReads: 0
+  };
+  harness.wxStats = wxStats;
+
+  var PREFIX = 'harness.wx.';
+  var wx = {
+    createCanvas: function () {
+      canvasCount++;
+      if (canvasCount === 1) return rawLikeCanvas(gameEl);
+      return document.createElement('canvas'); // 离屏画布：原生可用，可被 texImage2D 上传
+    },
+    getWindowInfo: function () {
+      return {
+        pixelRatio: DPR, windowWidth: W, windowHeight: H, screenWidth: W, screenHeight: H,
+        screenTop: 0, statusBarHeight: 44, windowTop: 0, windowBottom: 0,
+        safeArea: { left: 0, right: W, top: 47, bottom: H - 34, width: W, height: H - 47 - 34 }
+      };
+    },
+    getSystemInfoSync: function () {
+      return {
+        pixelRatio: DPR, windowWidth: W, windowHeight: H, screenWidth: W, screenHeight: H,
+        statusBarHeight: 44, platform: 'devtools', model: 'M0 Harness', system: 'macOS-Harness',
+        SDKVersion: '0.0.0-harness', language: 'zh_CN',
+        safeArea: { left: 0, right: W, top: 47, bottom: H - 34, width: W, height: H - 47 - 34 }
+      };
+    },
+    getDeviceInfo: function () { return { platform: 'devtools', model: 'M0 Harness', system: 'macOS-Harness', brand: 'harness' }; },
+    getAppBaseInfo: function () { return { SDKVersion: '0.0.0-harness', language: 'zh_CN', version: '8.0.0-harness' }; },
+    onTouchStart: function (cb) { touchHandlers.start.push(cb); },
+    onTouchMove: function (cb) { touchHandlers.move.push(cb); },
+    onTouchEnd: function (cb) { touchHandlers.end.push(cb); },
+    onTouchCancel: function (cb) { touchHandlers.cancel.push(cb); },
+    onShow: function (cb) { showHandlers.push(cb); },
+    onHide: function (cb) { hideHandlers.push(cb); },
+    offShow: function (cb) { var i = showHandlers.indexOf(cb); if (i >= 0) showHandlers.splice(i, 1); },
+    offHide: function (cb) { var i = hideHandlers.indexOf(cb); if (i >= 0) hideHandlers.splice(i, 1); },
+    getLaunchOptionsSync: function () { return { scene: 1001, query: {} }; },
+    getStorageSync: function (k) {
+      wxStats.storageReads++;
+      try {
+        var raw = localStorage.getItem(PREFIX + k);
+        return raw == null ? '' : JSON.parse(raw);
+      } catch (e) { return ''; }
+    },
+    setStorageSync: function (k, v) {
+      wxStats.storageWrites++;
+      try { localStorage.setItem(PREFIX + k, JSON.stringify(v === undefined ? null : v)); } catch (e) { /* ignore */ }
+    },
+    removeStorageSync: function (k) { try { localStorage.removeItem(PREFIX + k); } catch (e) { /* ignore */ } },
+    getStorageInfoSync: function () {
+      var keys = [];
+      for (var i = 0; i < localStorage.length; i++) { var k = localStorage.key(i); if (k && k.indexOf(PREFIX) === 0) keys.push(k.slice(PREFIX.length)); }
+      return { keys: keys, currentSize: 0, limitSize: 10240 };
+    },
+    createImage: function () { return new Image(); },
+    createWebAudioContext: function () {
+      var AC = window.AudioContext || window.webkitAudioContext;
+      if (!AC) return undefined;
+      wxStats.audioCtxCount++;
+      return new AC();
+    },
+    createInnerAudioContext: function () {
+      wxStats.innerAudioCount++;
+      return {
+        src: '', autoplay: false, loop: false, volume: 1, duration: 0, paused: true,
+        play: function () {}, pause: function () {}, stop: function () {}, seek: function () {},
+        destroy: function () {}, onCanplay: function () {}, onPlay: function () {},
+        onEnded: function () {}, onError: function () {}, onPause: function () {}, onStop: function () {}
+      };
+    },
+    loadSubpackage: function (opts) {
+      var task = { _cb: null, onProgressUpdate: function (cb) { task._cb = cb; } };
+      wxStats.loadSubpackageCalls.push(opts && opts.name);
+      if (SUB_MODE === 'hang') return task; // 永不回调：验证主包 5s 超时兜底
+      setTimeout(function () {
+        try {
+          if (task._cb) task._cb({ progress: SUB_MODE === 'fail' ? 40 : 100, totalBytesWritten: 1, totalBytesExpectedToWrite: 1 });
+          if (SUB_MODE === 'fail') {
+            if (opts.fail) opts.fail({ errMsg: 'loadSubpackage:fail mock subpackage failure' });
+            if (opts.complete) opts.complete({ errMsg: 'loadSubpackage:fail mock subpackage failure' });
+            return;
+          }
+          if (SUB_MODE !== 'noentry') loadModule('subpackages/' + opts.name + '/game.js');
+          if (opts.success) opts.success({ errMsg: 'loadSubpackage:ok' });
+          if (opts.complete) opts.complete({ errMsg: 'loadSubpackage:ok' });
+        } catch (e) {
+          harness.errors.push('loadSubpackage: ' + (e && (e.stack || e.message) || e));
+          if (opts.fail) opts.fail({ errMsg: 'loadSubpackage:fail ' + e });
+        }
+      }, 60);
+      return task;
+    },
+    loadFont: function (p) { wxStats.loadFontCalls.push(p); return null; },
+    onError: function (cb) { errorHandlers.push(cb); },
+    onUnhandledRejection: function (cb) { rejHandlers.push(cb); },
+    getPerformance: function () { return { now: function () { return performance.now(); } }; },
+    vibrateShort: function (o) { wxStats.vibrateCount++; if (o && o.success) o.success(); },
+    setPreferredFramesPerSecond: function () {},
+    showToast: function () {}, hideToast: function () {},
+    reportPerformance: function () {},
+    env: { USER_DATA_PATH: 'wxfile://usr' }
+  };
+  harness.wx = wx;
+
+  // ---------- 沙箱全局对象与模块加载 ----------
+  var G = {};
+  harness.G = G;
+  var poisonFunction = (function () {
+    var f = function () {
+      harness.poison++;
+      var stack = (new Error().stack || '').split('\n').slice(1, 5).join(' | ');
+      harness.poisonLog.push('Function @ ' + stack);
+      harness.errors.push('EVAL_FORBIDDEN: Function called');
+      throw new Error('EVAL_FORBIDDEN: Function called');
+    };
+    return f;
+  })();
+  var poisonEval = function () {
+    harness.poison++;
+    var stack = (new Error().stack || '').split('\n').slice(1, 5).join(' | ');
+    harness.poisonLog.push('eval @ ' + stack);
+    harness.errors.push('EVAL_FORBIDDEN: eval called');
+    throw new Error('EVAL_FORBIDDEN: eval called');
+  };
+
+  G.__SPIKE_HOOK__ = function (api) { harness.api = api; };
+  G.console = {
+    log: function () { log('log', Array.prototype.slice.call(arguments)); },
+    info: function () { log('info', Array.prototype.slice.call(arguments)); },
+    warn: function () { log('warn', Array.prototype.slice.call(arguments)); },
+    error: function () { log('error', Array.prototype.slice.call(arguments)); },
+    debug: function () { log('debug', Array.prototype.slice.call(arguments)); }
+  };
+  G.setTimeout = function (fn, ms) { return setTimeout(fn, ms); };
+  G.clearTimeout = function (id) { clearTimeout(id); };
+  G.setInterval = function (fn, ms) { return setInterval(fn, ms); };
+  G.clearInterval = function (id) { clearInterval(id); };
+  G.requestAnimationFrame = function (fn) { return requestAnimationFrame(fn); };
+  G.cancelAnimationFrame = function (id) { cancelAnimationFrame(id); };
+  G.performance = { now: function () { return performance.now(); } };
+
+  var PARAMS = [
+    'exports', 'require', 'module', '__filename', '__dirname',
+    'GameGlobal', 'wx', 'window', 'document', 'navigator', 'globalThis', 'self', 'location', 'screen', 'devicePixelRatio',
+    'requestAnimationFrame', 'cancelAnimationFrame', 'setTimeout', 'clearTimeout', 'setInterval', 'clearInterval',
+    'performance', 'Function', 'eval', 'Image', 'HTMLCanvasElement', 'HTMLImageElement', 'HTMLVideoElement', 'VideoFrame',
+    'WebGLRenderingContext', 'WebGL2RenderingContext', 'CanvasRenderingContext2D', 'OffscreenCanvas', 'ImageBitmap', 'createImageBitmap',
+    'fetch', 'localStorage', 'XMLHttpRequest', 'DOMParser', 'MutationObserver', 'ResizeObserver',
+    'Event', 'CustomEvent', 'PointerEvent', 'MouseEvent', 'TouchEvent', 'AudioContext', 'FileReader', 'Worker'
+  ];
+
+  function baseValues() {
+    return {
+      GameGlobal: G,
+      wx: wx,
+      get window() { return G.window || G; },
+      get document() { return G.document; },
+      get navigator() { return G.navigator; },
+      globalThis: G,
+      self: G,
+      location: undefined,
+      screen: undefined,
+      devicePixelRatio: undefined,
+      requestAnimationFrame: G.requestAnimationFrame,
+      cancelAnimationFrame: G.cancelAnimationFrame,
+      setTimeout: G.setTimeout,
+      clearTimeout: G.clearTimeout,
+      setInterval: G.setInterval,
+      clearInterval: G.clearInterval,
+      performance: G.performance,
+      Function: poisonFunction,
+      eval: poisonEval,
+      Image: undefined,
+      get HTMLCanvasElement() { return G.HTMLCanvasElement; },
+      get HTMLImageElement() { return G.HTMLImageElement; },
+      get HTMLVideoElement() { return G.HTMLVideoElement; },
+      VideoFrame: undefined,
+      WebGLRenderingContext: undefined,
+      WebGL2RenderingContext: undefined,
+      CanvasRenderingContext2D: undefined,
+      OffscreenCanvas: undefined,
+      ImageBitmap: undefined,
+      createImageBitmap: undefined,
+      fetch: undefined,
+      localStorage: undefined,
+      XMLHttpRequest: undefined,
+      DOMParser: undefined,
+      MutationObserver: undefined,
+      ResizeObserver: undefined,
+      Event: undefined,
+      CustomEvent: undefined,
+      PointerEvent: undefined,
+      MouseEvent: undefined,
+      TouchEvent: undefined,
+      AudioContext: undefined,
+      FileReader: undefined,
+      Worker: undefined
+    };
+  }
+
+  var sources = {};
+  var moduleCache = {};
+
+  function resolvePath(from, req) {
+    var base = from.split('/').slice(0, -1);
+    var parts = req.split('/');
+    for (var i = 0; i < parts.length; i++) {
+      var p = parts[i];
+      if (!p || p === '.') continue;
+      if (p === '..') base.pop(); else base.push(p);
+    }
+    var full = base.join('/');
+    if (!/\.(js|json)$/i.test(full)) full += '.js';
+    return full;
+  }
+
+  function loadModule(absPath) {
+    absPath = String(absPath).replace(/^\/+/, '');
+    if (Object.prototype.hasOwnProperty.call(moduleCache, absPath)) return moduleCache[absPath].exports;
+    var code = sources[absPath];
+    if (code == null) throw new Error('module not preloaded: ' + absPath);
+    var module = { exports: {} };
+    moduleCache[absPath] = module;
+    var dir = absPath.split('/').slice(0, -1).join('/');
+    // 'eval' 不能作为严格模式函数的形参名：外层用非严格函数局部 var eval 遮蔽真实 eval（投毒），
+    // 内层函数保留模块源码原样的 'use strict' 语义。
+    var outerParams = PARAMS.filter(function (n) { return n !== 'eval'; }).concat(['__evalPoison__']);
+    var body = 'var eval = __evalPoison__;\nreturn (function(){\n' + code + '\n//# sourceURL=wxgame:///' + absPath + '\n}).call(this);';
+    var fn = new Function(outerParams.join(','), body);
+    var vals = baseValues();
+    var args = outerParams.map(function (name) {
+      if (name === 'exports') return module.exports;
+      if (name === 'require') return function (r) { return loadModule(resolvePath(absPath, r)); };
+      if (name === 'module') return module;
+      if (name === '__filename') return absPath;
+      if (name === '__dirname') return dir;
+      if (name === '__evalPoison__') return poisonEval;
+      return vals[name];
+    });
+    fn.apply(module.exports, args);
+    return module.exports;
+  }
+
+  // ---------- 触摸桥接：真实 DOM pointer 事件 -> wx.onTouch* ----------
+  var activePointer = null;
+  function rel(e) {
+    var r = gameEl.getBoundingClientRect();
+    return { clientX: e.clientX - r.left, clientY: e.clientY - r.top };
+  }
+  function emitTouch(kind, e) {
+    var p = rel(e);
+    var t = {
+      identifier: e.pointerId != null ? e.pointerId : 1,
+      clientX: p.clientX, clientY: p.clientY, pageX: p.clientX, pageY: p.clientY
+    };
+    var ev = { touches: (kind === 'end' || kind === 'cancel') ? [] : [t], changedTouches: [t], timeStamp: e.timeStamp };
+    var list = touchHandlers[kind] || [];
+    for (var i = 0; i < list.length; i++) {
+      try { list[i](ev); } catch (err) { harness.errors.push('touch handler: ' + (err && (err.stack || err.message) || err)); }
+    }
+  }
+  gameEl.addEventListener('pointerdown', function (e) { activePointer = e.pointerId; emitTouch('start', e); });
+  gameEl.addEventListener('pointermove', function (e) { if (activePointer !== e.pointerId) return; emitTouch('move', e); });
+  gameEl.addEventListener('pointerup', function (e) { if (activePointer !== e.pointerId) return; activePointer = null; emitTouch('end', e); });
+  gameEl.addEventListener('pointercancel', function (e) { activePointer = null; emitTouch('cancel', e); });
+  window.addEventListener('pointerup', function (e) {
+    if (activePointer === e.pointerId) { activePointer = null; emitTouch('end', e); }
+  });
+
+  // ---------- 对外控制接口（供 CDP runner 调用） ----------
+  harness.state = function () {
+    if (!harness.api) return null;
+    var s = harness.api.snapshot();
+    return JSON.parse(JSON.stringify(s));
+  };
+  harness.info = function () {
+    return {
+      stage: harness.stage,
+      ready: harness.ready,
+      poison: harness.poison,
+      poisonLog: harness.poisonLog.slice(),
+      errors: harness.errors.slice(),
+      logs: harness.logs.slice(-60),
+      wxStats: {
+        loadSubpackageCalls: wxStats.loadSubpackageCalls.slice(),
+        loadFontCalls: wxStats.loadFontCalls.slice(),
+        audioCtxCount: wxStats.audioCtxCount,
+        innerAudioCount: wxStats.innerAudioCount,
+        vibrateCount: wxStats.vibrateCount,
+        storageWrites: wxStats.storageWrites,
+        storageReads: wxStats.storageReads,
+        canvasCount: canvasCount
+      },
+      forceWebGL1: FORCE_WEBGL1,
+      hostDom: HOST_DOM,
+      subMode: SUB_MODE
+    };
+  };
+  harness.hide = function () {
+    for (var i = 0; i < hideHandlers.length; i++) hideHandlers[i]({});
+  };
+  harness.show = function () {
+    for (var i = 0; i < showHandlers.length; i++) showHandlers[i]({ scene: 1001, query: {} });
+  };
+  harness.emitError = function (msg) {
+    for (var i = 0; i < errorHandlers.length; i++) errorHandlers[i]({ message: msg });
+  };
+
+  // ---------- 启动 ----------
+  (async function boot() {
+    try {
+      harness.stage = 'manifest';
+      var mres = await fetch('/__harness/manifest.json', { cache: 'no-store' });
+      if (!mres.ok) throw new Error('manifest http ' + mres.status);
+      var manifest = await mres.json();
+      var jsFiles = manifest.files.filter(function (p) { return /\.js$/.test(p); });
+      harness.stage = 'preload';
+      await Promise.all(jsFiles.map(function (p) {
+        return fetch('/' + p, { cache: 'no-store' }).then(function (r) {
+          if (!r.ok) throw new Error('fetch ' + p + ' http ' + r.status);
+          return r.text();
+        }).then(function (t) { sources[p] = t; });
+      }));
+      harness.stage = 'boot';
+      if (HOST_DOM) {
+        // 把宿主页面的真实 document 暴露给游戏上下文（沙箱里 window/document 原本不注入）。
+        G.document = document;
+      }
+      loadModule('game.js');
+      harness.stage = 'booted';
+    } catch (e) {
+      harness.errors.push('harness boot: ' + (e && (e.stack || e.message) || e));
+      harness.stage = 'failed';
+    }
+  })();
+
+  var readyTimer = setInterval(function () {
+    if (harness.api && harness.api.ready) {
+      harness.ready = true;
+      clearInterval(readyTimer);
+    }
+  }, 20);
+})();
+</script>
+</body>
+</html>

@@ -1,8 +1,8 @@
 {
-  "description": "星港轨道计划 · M0 技术验证工程（Pixi 8.22 + 无 eval 补丁 + 触摸/中文文本/图集/音频/分包）",
+  "description": "星港轨道计划 · 微信小游戏（Pixi 8.22 + 无 eval 补丁 + 触摸/中文文本/图集/音频/分包）",
   "compileType": "game",
   "appid": "wxd0a7f1598f38eeaf",
-  "projectname": "starharbor-orbit-m0",
+  "projectname": "starharbor-orbit",
   "setting": {
     "urlCheck": false,
     "es6": true,

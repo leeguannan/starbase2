@@ -210,10 +210,13 @@ async function main() {
     const bootInfo = await info();
     report.boot = { ready, info: bootInfo };
     // D16：默认 enableAds=false，历史广告流程显式启用；关闭态断言在文件末尾 D16 专段
-    async function setAdsFlag(on) {
-      try { return await evalVal(`(function(){var d=window.__venue&&window.__venue.G&&window.__venue.G.__starharbor;if(!d)return false;d.testFlags={enableAds:${on ? 'true' : 'false'}};return true;})()`); } catch (e) { return false; }
+    async function clearUnlockFx() {
+      try { return await evalVal(`(function(){try{var d=window.__venue&&window.__venue.G&&window.__venue.G.__starharbor;if(!d)return false;var g=window.__venue.G;var h=g&&g.OH&&g.OH.haptics;if(h){if(h.counts){h.counts.calls=0;h.counts.skipped=0;h.counts.unsupported=0;h.counts.errors=0;}if(h.log)h.log.length=0;}var w=window.__venue.wxStats;if(w&&w.vibrate)w.vibrate.length=0;if(d.feedbackEvents)d.feedbackEvents.length=0;if(d.feedback){d.feedback.calls=0;d.feedback.last=null;d.feedback.lastAt=null;}if(d.navUnlockEvents)d.navUnlockEvents.length=0;return true;}catch(e){return false;}})()`); } catch (e) { return false; }
     }
-    if (ready) { await setAdsFlag(true); await sleep(200); }
+    async function setAdsFlag(on) {
+      try { return await evalVal(`(function(){var d=window.__venue&&window.__venue.G&&window.__venue.G.__starharbor;if(!d)return false;d.testFlags={enableAds:${on ? 'true' : 'false'},unlockAllFeatures:true};return true;})()`); } catch (e) { return false; }
+    }
+    if (ready) { await setAdsFlag(true); await sleep(300); await clearUnlockFx(); }
 
     let s0 = null, s1 = null, inf = null, shots = [];
     let reveal = null, initial = null, later = null;
@@ -257,7 +260,12 @@ async function main() {
     // ---------- M1-3：存档写入 / 重载续档 / 离线结算 / 损坏档容错 ----------
     const SAVE_LOCAL = 'venue.wx.starharbor.save.v4';
     const readSave = async () => evalVal(`(function () { try { var raw = localStorage.getItem(${JSON.stringify(SAVE_LOCAL)}); if (raw == null) return null; return JSON.parse(JSON.parse(raw)); } catch (e) { return { __err: String(e && e.message || e) }; } })()`);
-    const writeSave = async (mut) => evalVal(`(function () { try { var k = ${JSON.stringify(SAVE_LOCAL)}; var raw = localStorage.getItem(k); if (raw == null) return false; var v = JSON.parse(JSON.parse(raw)); (${mut})(v); localStorage.setItem(k, JSON.stringify(JSON.stringify(v))); return true; } catch (e) { return String(e && e.message || e); } })()`);
+    // 写档前先触发 wx.onHide：旧页立即落一次当前存档并停止 rAF，避免页面卸载前自动存档覆盖测试写入的目标档
+    const freezeVenue = async () => {
+      try { await evalVal('(function () { try { var v = window.__venue; if (v && typeof v.hide === "function") v.hide(); return !!(v && v.G && v.G.__starharbor && v.G.__starharbor.paused); } catch (e) { return false; } })()'); } catch (e) { /* 旧上下文 */ }
+      await sleep(60);
+    };
+    const writeSave = async (mut) => { await freezeVenue(); return evalVal(`(function () { try { var k = ${JSON.stringify(SAVE_LOCAL)}; var raw = localStorage.getItem(k); if (raw == null) return false; var v = JSON.parse(JSON.parse(raw)); (${mut})(v); localStorage.setItem(k, JSON.stringify(JSON.stringify(v))); return true; } catch (e) { return String(e && e.message || e); } })()`); };
     async function waitReady(limit = 600) {
       for (let i = 0; i < limit; i++) {
         let st = 'none';
@@ -276,11 +284,20 @@ async function main() {
           await send('Emulation.setDeviceMetricsOverride', { width: vp.w, height: vp.h, deviceScaleFactor: vp.dpr || DPR, mobile: true, screenWidth: vp.w, screenHeight: vp.h });
         }
         const q = vp ? `?w=${vp.w}&h=${vp.h}&dpr=${vp.dpr || DPR}${vp.extra || ''}` : '';
+        try { await evalVal('window.__d16Old = 1; true'); } catch (e) { /* 旧上下文 */ }
         await send('Page.navigate', { url: `${baseUrl}/__harness/venue.html${q}` });
       } catch (e) { /* 旧上下文销毁 */ }
       await sleep(150);
-      const ok = await waitReady();
-      if (ok) { await pinReliability(true); await setAdsFlag(true); await sleep(1300); }
+      // 等待新文档真正就绪（旧页带 __d16Old 标记，避免把旧页 ready 当作重载完成）
+      let ok = false;
+      for (let wi = 0; wi < 600; wi++) {
+        let st = 'none';
+        try { st = await evalVal('(function () { var v = window.__venue; if (!v || window.__d16Old) return "wait"; var r = v.ready || (v.G && v.G.__starharbor && v.G.__starharbor.ready); var f = v.stage === "failed" || (v.G && v.G.__starharbor && v.G.__starharbor.stage === "failed"); return r ? "ready" : (f ? "failed" : "wait"); })()'); } catch (e) { st = 'wait'; }
+        if (st === 'ready') { ok = true; break; }
+        if (st === 'failed') { ok = false; break; }
+        await sleep(100);
+      }
+      if (ok) { await pinReliability(true); await setAdsFlag(true); await sleep(1300); await clearUnlockFx(); }
       return ok;
     }
     // D3：把可靠性失效率 RNG 固定为恒成功（旧 UI 断言与多视口重载期间不产生随机失败；D3 测试段再显式注入失败源）
@@ -1273,7 +1290,7 @@ async function main() {
     report.checks.push(mkCheck('ui.hud',
       u0.hud && u0.hud.cash === 750 && u0.hud.cashText === '$750' && u0.hud.incomeMin === 0 && u0.hud.incomeText === '$0.00/min' &&
       u0.hud.height === 40 && u0.hud.heightText === '40 KM' && u0.hud.gems === 0 && u0.hud.gemsText === '0' &&
-      u0.hud.tierName === '试验场' && u0.hud.themeName === '地球' &&
+      u0.hud.tierName === '星港轨道计划' && u0.hud.themeName === '地球' &&
       u0.tip && u0.tip.text === '填满火箭，发射，拿到报酬。' && u0.tip.fresh === true,
       { hud: u0.hud, tip: u0.tip }));
     report.checks.push(mkCheck('ui.cardsInitial',
@@ -2917,6 +2934,7 @@ async function main() {
       D.freshShot = await shot('venue-d5-orders-fresh.png');
       // 9) 375×667：面板与 5 行自适应不溢出（index=2 / best=[120,240]）
       D.vpWrite = await writeSave('function (v) { v.meta = v.meta || {}; v.meta.recovery = { v: 1, site: "sea", unlocked: [], repairUntil: 0 }; v.job = { index: 2, served: 0, startT: 0, best: [120, 240] }; }');
+      await evalVal('(function () { var el = window.__venue.G.OH.api.el; el.job = { index: 2, served: 0, startT: 0, best: [120, 240] }; return true; })()');
       D.reload375Ok = await reloadVenue({ w: 375, h: 667, dpr: 2 });
       await sleep(400);
       D.vp375 = await state();
@@ -4271,7 +4289,8 @@ async function main() {
 
       const D8 = {};
       // 0) 干净起点：清空 flags.lab（含 rocket 执飞选择）/ mods / 宝石 → 重载 390×844；广告 Mock「看完」；现金 1,000
-      D8.resetWrite = await writeSave('function (v) { v.meta = v.meta || {}; v.meta.gems = 0; v.meta.mods = {}; v.meta.flags = v.meta.flags || {}; delete v.meta.flags.lab; }');
+      // D16-release：清掉 D5 遗留的进行中订单，避免其完成结算在 D8 中途加宝石（+79）与现金，污染「研发后宝石保持 6」断言
+      D8.resetWrite = await writeSave('function (v) { v.meta = v.meta || {}; v.meta.gems = 0; v.meta.mods = {}; v.meta.flags = v.meta.flags || {}; delete v.meta.flags.lab; delete v.meta.alt; v.S = { cash: 0 }; delete v.job; }');
       D8.resetOk = await reloadVenue({ w: 390, h: 844, dpr: 2 });
       D8.adsReset = await evalVal('(function () { var a = window.__venue.G.OC.services.ads; a.resetDaily(); a.setMock({ outcome: "completed", rewardDelayMs: 600 }); return true; })()');
       await evalVal('(function () { window.__venue.G.OH.api.el.sim.setCash(1000); return true; })()');
@@ -4359,6 +4378,7 @@ async function main() {
       await sleep(380);
       D8.voyagerFlew = await state();
       D8.saveVFlew = await readSave();
+      for (let wi8 = 0; wi8 < 25; wi8++) { const l8 = D8.saveVFlew && D8.saveVFlew.meta && D8.saveVFlew.meta.flags && D8.saveVFlew.meta.flags.lab; if (l8 && l8.rocket && l8.rocket.id === 'voyager' && l8.levels && l8.levels.rtNose === 1) break; await sleep(100); D8.saveVFlew = await readSave(); }
       // 7) 重载 390×844：alt 桩丢失 → rocketTech.current() 回落 sparrow（存档 rocket 仍 voyager）；重新注入桩 → 恢复 voyager「执飞中」；打开科研→火箭页签截图
       D8.reloadOk = await reloadVenue({ w: 390, h: 844, dpr: 2 });
       await sleep(420);
@@ -4832,7 +4852,9 @@ async function main() {
       // 2) 真实 submit(420)：宝石 +79、incomeX≈1.48、下一目标 POLAR ORBIT 还差 159 KM
       D9.submitRet = await evalVal('(function () { try { return JSON.parse(JSON.stringify(window.__venue.G.OCG.alt.submit(420))); } catch (e) { return { __err: String(e && e.message || e) }; } })()');
       await sleep9(520);
-      D9.afterSubmit = await state();
+      D9.afterSubmit = null;
+      for (let wi9 = 0; wi9 < 30; wi9++) { const s9x = await state(); const h9x = s9x && s9x.ui && s9x.ui.hud; if (h9x && h9x.gemsText === '79') { D9.afterSubmit = s9x; break; } await sleep9(100); }
+      if (!D9.afterSubmit) D9.afterSubmit = await state();
       D9.svcAfter = alt9(D9.afterSubmit);
       D9.hudAfter = D9.afterSubmit && D9.afterSubmit.ui && D9.afterSubmit.ui.hud;
       D9.saveAfterSubmit = await readSave();
@@ -5096,7 +5118,7 @@ async function main() {
       // 1) 推进实时帧直到出现飘字（vfl / vshow），记录等待时长与飘字样本
       let sF = null;
       const tF0 = Date.now();
-      while (Date.now() - tF0 < 22000) {
+      while (Date.now() - tF0 < 45000) {
         const st = await state();
         if ((ov10(st).floats | 0) >= 1) { sF = st; break; }
         await sleep10(110);

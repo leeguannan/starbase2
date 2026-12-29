@@ -118,7 +118,7 @@ const UNLOCK_TIPS = {
 
 // 场地名（原版 ZOOM.tiers[1].name）
 const TIER_NAMES = {
-  'TEST SITE': '试验场'
+  'TEST SITE': '星港轨道计划'
 };
 
 // 主题/星球名（原版 ZOOM.themes[].name）

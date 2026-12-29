@@ -179,6 +179,9 @@ async function main() {
       await sleep(100);
     }
     await sleep(1200);
+    // D16-release：磁盘默认 unlockAllFeatures=false（上线按进度解锁）；D14-fix 验证的是功能全开后的抽卡/船员界面，显式注入常开测试态
+    await evalVal('(function(){var d=window.__venue&&window.__venue.G&&window.__venue.G.__starharbor;if(d)d.testFlags={unlockAllFeatures:true};return true;})()');
+    await sleep(450);
     await evalVal('(function(){var el=window.__venue.G.OH.api.el; try{el.meta.gems=5000;}catch(e){return 0;} return el.meta.gems;})()');
     await sleep(600);
 

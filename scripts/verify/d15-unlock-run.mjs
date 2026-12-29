@@ -1,9 +1,9 @@
 #!/usr/bin/env node
 // D15 功能解锁开关验证：
-//   A. 静态检查：feature-flags.js 默认测试常开（unlockAllFeatures: true）、零硬编码 hex、零 '$' 金额字面量、零 Math.random；
-//   B. 纯函数：nav-unlock.evaluate（常开 / 初始全锁 / 开始建货舱仅商店 / 货舱建成 4 开 / 着陆场建成船员开 / tier>1 / 订单开关 / 边沿与文案）；
+//   A. 静态检查：feature-flags.js 上线默认（unlockAllFeatures: false）、零硬编码 hex、零 '$' 金额字面量、零 Math.random；
+//   B. 纯函数：nav-unlock.evaluate（默认全锁 / 显式常开 / 开始建货舱仅商店 / 货舱建成 4 开 / 着陆场建成船员开 / tier>1 / 订单开关 / 边沿与文案）；
 //   C. 抽卡欢迎包：unlockAllFeatures=true 不赠送；false 时幂等赠送 2 包，领取不扣宝石、不占广告次数、计入保底与重复返还；
-//   D. Chrome 无头 + venue 沙箱集成：常开态无锁标/无拦截/无欢迎包（D14-fix 基线不退化）；测试注入 false 后锁定态置灰、点击 deny（heavy）、提示文案、建造推进边沿 toast、欢迎包领取、订单独立常开。
+//   D. Chrome 无头 + venue 沙箱集成：显式注入 unlockAllFeatures=true 常开态无锁标/无拦截/无欢迎包（D14-fix 基线不退化）；测试注入 false（与磁盘默认一致）后锁定态置灰、点击 deny（heavy）、提示文案、建造推进边沿 toast、欢迎包领取、订单独立常开。
 // 用法：node scripts/verify/d15-unlock-run.mjs
 import fs from 'node:fs';
 import path from 'node:path';
@@ -46,13 +46,13 @@ const stripComments = (src) => src.replace(/\/\*[\s\S]*?\*\//g, '').replace(/(^|
 // ===================== A. 静态检查 =====================
 {
   mkCheck('static.flagsFile', path.basename(FLAGS_PATH) === 'feature-flags.js' && fs.existsSync(FLAGS_PATH), FLAGS_PATH);
-  mkCheck('static.flagsDefaultTestOn',
-    flagsMod.unlockAllFeatures === true && flagsMod.unlockOrdersWithCargo === true && flagsMod.welcomePacksOnCrewUnlock === 2 &&
+  mkCheck('static.flagsDefaultReleaseOn',
+    flagsMod.unlockAllFeatures === false && flagsMod.unlockOrdersWithCargo === true && flagsMod.welcomePacksOnCrewUnlock === 2 && flagsMod.enableAds === false &&
     flagsMod.isUnlockAllFeatures === undefined,
     flagsMod);
   const flagsSrc = readText(FLAGS_PATH);
   mkCheck('static.flagsSourceLiterals',
-    /unlockAllFeatures\s*:\s*true/.test(flagsSrc) && /unlockOrdersWithCargo\s*:\s*true/.test(flagsSrc) && /welcomePacksOnCrewUnlock\s*:\s*2/.test(flagsSrc),
+    /unlockAllFeatures\s*:\s*false/.test(flagsSrc) && /unlockOrdersWithCargo\s*:\s*true/.test(flagsSrc) && /welcomePacksOnCrewUnlock\s*:\s*2/.test(flagsSrc) && /enableAds\s*:\s*false/.test(flagsSrc),
     null);
   const pureFiles = [FLAGS_PATH, NAV_PATH];
   const noBom = pureFiles.every((p) => !/\b(window|document|localStorage|sessionStorage|wx\.|navigator)\b/.test(stripComments(readText(p))));
@@ -100,7 +100,11 @@ function simOf(o) {
 {
   const lockedSim = simOf({});
   const r0 = navUnlock.evaluate({ sim: lockedSim });
-  mkCheck('unit.defaultFlagsAllUnlocked', allUnlocked(r0) && r0.mode === 'all' && flagsMod.unlockAllFeatures === true, r0);
+  const rOn = navUnlock.evaluate({ flags: { unlockAllFeatures: true }, sim: lockedSim });
+  mkCheck('unit.defaultFlagsReleaseLocked',
+    r0.mode === 'progress' && KEYS.every((k) => r0[k].unlocked === false) && lockedSet(r0).length === 5 &&
+    flagsMod.unlockAllFeatures === false && allUnlocked(rOn) && rOn.mode === 'all',
+    { r0, rOn });
 
   const r1 = navUnlock.evaluate({ flags: OFF, tier: 1, sim: lockedSim });
   mkCheck('unit.initialAllLocked',
@@ -162,7 +166,8 @@ function simOf(o) {
     navUnlock.toastText('crew', 0) === '船员抽卡已开放' && navUnlock.toastText('launch', 0) === '', null);
   // 部分覆盖回落默认值
   const nf = navUnlock.normFlags({ unlockOrdersWithCargo: false });
-  mkCheck('unit.normFlagsPartialOverride', nf.unlockAllFeatures === true && nf.unlockOrdersWithCargo === false && nf.welcomePacksOnCrewUnlock === 2, nf);
+  const nfOn = navUnlock.normFlags({ unlockAllFeatures: true });
+  mkCheck('unit.normFlagsPartialOverride', nf.unlockAllFeatures === false && nf.unlockOrdersWithCargo === false && nf.welcomePacksOnCrewUnlock === 2 && nfOn.unlockAllFeatures === true, { nf, nfOn });
   // 无副作用：连续两次 evaluate 结果一致
   mkCheck('unit.evaluatePureRepeatable', JSON.stringify(navUnlock.evaluate({ flags: OFF, tier: 1, sim: lockedSim })) === JSON.stringify(r1), null);
 }
@@ -184,7 +189,7 @@ function mkCards(meta) {
 {
   const a = mkCards({ gems: 120, flags: {} });
   const g0 = a.svc.grantWelcome(2, { unlockAllFeatures: true });
-  const g1 = a.svc.grantWelcome();
+  const g1 = a.svc.grantWelcome(2, { unlockAllFeatures: true });
   const st0 = a.svc.status();
   mkCheck('cards.welcomeNotGrantedWhenAllOn',
     g0.ok === false && g0.reason === 'flag-off' && g0.granted === 0 && g1.ok === false && g1.reason === 'flag-off' &&
@@ -378,13 +383,19 @@ async function main() {
       const navMap = (s) => { const o = {}; ((s.ui && s.ui.nav) || []).forEach((n) => { o[n.key] = n; }); return o; };
       const lockOfSnap = (s, k) => (s.navLocks && s.navLocks[k]) || {};
 
-      // ---------- D1 常开态（默认 feature-flags.js：unlockAllFeatures: true）----------
+      // ---------- D1 常开态（显式测试注入 unlockAllFeatures=true；磁盘默认已为上线态 false）----------
+      await evalVal('(function(){var d=window.__venue.G.__starharbor;d.testFlags={unlockAllFeatures:true};return true;})()');
+      const onNow = await waitFor('(function(){var s=window.__venue.snapshot();var l=s.navLocks||{};return !!(l.mode==="all"&&l.shop&&l.shop.unlocked===true&&l.crew&&l.crew.unlocked===true);})()', 5000);
+      await sleep(450);
+      // 注入常开态时 navLocks 由锁定切到全开的 unlock 反馈属于切换本身，先清空再验证常开阶段交互无 deny/unlock
+      await evalVal('(function(){var d=window.__venue.G.__starharbor;d.feedbackEvents.length=0;return true;})()');
+      st = await state();
       const nm0 = navMap(st);
       const noLockUi = navKeys.every((k) => nm0[k] && nm0[k].locked === false && nm0[k].lockText === '' && nm0[k].dot === false);
       const texts0 = (st.ui && st.ui.texts) || [];
       const noLockTexts = !texts0.some((t) => /开放|未开放/.test(String(t)) && /开始建造|建成/.test(String(t)));
       mkCheck('browser.on.navLocksAllOpen',
-        st.navLocks && st.navLocks.mode === 'all' && KEYS.every((k) => lockOfSnap(st, k).unlocked === true) && noLockUi && noLockTexts,
+        onNow && st.navLocks && st.navLocks.mode === 'all' && KEYS.every((k) => lockOfSnap(st, k).unlocked === true) && noLockUi && noLockTexts,
         { navLocks: st.navLocks && Object.keys(st.navLocks).filter((k) => KEYS.indexOf(k) >= 0).map((k) => k + ':' + st.navLocks[k].unlocked), nm0 });
       mkCheck('browser.on.noWelcomePack',
         st.services && st.services.cards && st.services.cards.welcomePacks === 0 && st.services.cards.welcomeGranted === false,

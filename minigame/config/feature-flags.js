@@ -1,8 +1,8 @@
 // D15 功能解锁总开关（纯对象，零 DOM / BOM 依赖；仅本文件为解锁策略的唯一来源）
-// 上线前：把下面 unlockAllFeatures 由 true 改为 false，即启用「随货舱 / 着陆场进度解锁」。
+// 上线态：unlockAllFeatures 已切为 false，启用「随货舱 / 着陆场进度解锁」；验证脚本可临时注入 testFlags 覆盖。
 module.exports = {
-  // 当前测试阶段默认常开：全部底栏入口与商店内船员抽卡页签直接开放，不自动赠送欢迎包（保持既有抽卡测试基线）
-  unlockAllFeatures: true,
+  // 上线默认：底栏入口与商店内船员抽卡页签按建造进度解锁（验证脚本需常开态时显式注入 testFlags.unlockAllFeatures=true）
+  unlockAllFeatures: false,
   // 仅当 unlockAllFeatures === false 时生效：订单随「货舱建成」开放；如需订单独立常开改为 false
   unlockOrdersWithCargo: true,
   // 仅当 unlockAllFeatures === false 且首次解锁船员抽卡时：幂等赠送的免费初级船员包数量

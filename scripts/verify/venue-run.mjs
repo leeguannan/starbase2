@@ -6364,6 +6364,39 @@ async function main() {
       report.checks.push(mkCheck('d16.avatarsCrew', d16.checks.crew && d16.checks.vp375, d16.crew ? { crew: d16.crew, vp375: d16.vp375 || null, error: d16.error || null } : d16));
     }
 
+    // ===================== D16-release：真机 3x 屏 DPR 上限 = 3 =====================
+    {
+      const dpr3 = { checks: {}, detail: {} };
+      try {
+        const read3 = async () => evalVal('(function () { var s = window.__venue.snapshot(); var c = document.getElementById("game"); return { uiDpr: s && s.ui ? s.ui.dpr : null, infoRes: s && s.info ? s.info.resolution : null, renderer: s ? s.renderer : null, canvasW: c ? c.width : 0, canvasH: c ? c.height : 0, errors: (s && s.errors) || [], pageErrors: (window.__venue.errors || []).slice(0, 6), canvasCount: window.__venue.wxStats ? window.__venue.wxStats.canvasCount : 0 }; })()');
+        const r3 = await reloadVenue({ w: 390, h: 844, dpr: 3 });
+        await sleep(420);
+        let a3 = await read3();
+        dpr3.detail.boot = a3;
+        const rr3 = a3.renderer || {};
+        const bootOk3 = r3 === true && a3.uiDpr === 3 && a3.infoRes === 3 && rr3.resolution === 3 && !rr3.error &&
+          a3.canvasW === 1170 && a3.canvasH === 2532 && (a3.errors || []).length === 0 && (a3.pageErrors || []).length === 0;
+        // 触发 onWindowResize 分支：DPR 仍保持 3，renderer/UI/canvas 都不回退到 2x
+        await evalVal('(function () { return window.__venue.resize(390, 844); })()');
+        await sleep(320);
+        const b3 = await read3();
+        dpr3.detail.resize = b3;
+        const rb3 = b3.renderer || {};
+        const resizeOk3 = b3.uiDpr === 3 && b3.infoRes === 3 && rb3.resolution === 3 && !rb3.error && b3.canvasW === 1170 && b3.canvasH === 2532 && (b3.errors || []).length === 0 && (b3.pageErrors || []).length === 0;
+        const perf3 = await state();
+        const perfOk3 = perf3 && perf3.perf && perf3.perf.fps >= 0 && perf3.perf.msRen >= 0 && !Number.isNaN(Number(perf3.perf.msRen));
+        dpr3.detail.perf = perf3 ? perf3.perf : null;
+        dpr3.checks.boot = bootOk3 === true;
+        dpr3.checks.resize = resizeOk3 === true;
+        dpr3.checks.perf = perfOk3 === true;
+      } catch (e) {
+        dpr3.detail.error = String(e && e.stack || e).slice(0, 1000);
+        dpr3.checks.block = false;
+      }
+      report.d16releaseDpr3 = dpr3;
+      report.checks.push(mkCheck('d16release.dpr3', dpr3.checks.boot && dpr3.checks.resize && dpr3.checks.perf, dpr3));
+    }
+
     allOk = report.checks.every((c) => c.ok);
   } catch (e) {
     allOk = false;

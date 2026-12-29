@@ -640,7 +640,7 @@ function start() {
     diag.wxStats.canvasCount++;
     env.install();
     const info = env.getWindowInfo();
-    const resolution = Math.min(info.pixelRatio || 1, 2);
+    const resolution = Math.min(Math.max(1, info.pixelRatio || 1), 3);
     diag.info = {
       width: info.width, height: info.height, pixelRatio: info.pixelRatio,
       resolution: resolution, safeTop: info.safeArea.top,
@@ -975,6 +975,8 @@ function start() {
     persistSave('boot');
     diag.stage = 'pixi';
     await api.Lg();
+    // D16-release：bundle 内 ZOOM.quality.high.dpr 仍为 2，Lg() 后显式把 renderer 提到目标 DPR（上限 3）
+    try { if (api.ig && api.ig.app && api.ig.app.renderer && typeof api.ig.app.renderer.resize === 'function') api.ig.app.renderer.resize(info.width, info.height, resolution); } catch (e) { recordError('renderer.dpr', e); }
     if (!api.ig.ready) throw new Error('Lg() 后 ig.ready 仍为 false');
     diag.gl = detectGL(mainRaw);
     diag.stage = 'ui';
@@ -1242,7 +1244,7 @@ function start() {
           try {
             const igr = api && api.ig;
             if (igr && igr.app && igr.app.renderer && typeof igr.app.renderer.resize === 'function') {
-              const dpr = Math.min(info.pixelRatio || 1, 2);
+              const dpr = Math.min(Math.max(1, info.pixelRatio || 1), 3);
               igr.app.renderer.resize(res.windowWidth, res.windowHeight, dpr);
             }
           } catch (e) { recordError('renderer.resize', e); }

@@ -101,7 +101,7 @@ function createLayer(opts) {
   let safeTop = Math.max(0, +opts.safeTop || 0);
   let safeBottom = Math.max(0, +opts.safeBottom || 0);
   let menuButton = normMenuButton(opts.menuButton, w, h); // 右上角胶囊（真机/开发者工具）：HUD 下移到胶囊底边之下
-  const dpr = Math.min(Math.max(1, +opts.pixelRatio || 1), 2);
+  const dpr = Math.min(Math.max(1, +opts.pixelRatio || 1), 3);
   let canvas = null;
   let ctx = null;
   let texture = null;

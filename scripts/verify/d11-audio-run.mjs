@@ -295,9 +295,9 @@ try {
     const ramp = fd && fd.gain.ops.find((o) => o[0] === 'ramp');
     const hasLfo = osc.some((o) => o.frequency.ops.length && o.frequency.ops[0][1] < 30);
     const ok = s.musicBuilt && s.musicState === 'playing' && s.musicMode === 'ambient-seq' && s.musicStep >= 1 &&
-      osc.length === 3 && fil && fil.type === 'lowpass' && near(fil.frequency.ops[0][1], 760, 1e-9) && near(fil.Q.value, .6, 1e-9) &&
+      osc.length === 3 && fil && fil.type === 'lowpass' && near(fil.frequency.ops[0][1], 480, 1e-9) && near(fil.Q.value, .6, 1e-9) &&
       freqs.length === 3 && near(freqs[0], 110, 1e-9) && near(freqs[1], 164.81, 1e-9) && near(freqs[2], 329.63, 1e-9) &&
-      near(f.gains[5].gain.value, .055, 1e-9) && fd && fd.gain.ops.some((o) => o[0] === 'set' && o[1] === 0) && ramp && ramp[1] === 1 && near(ramp[2], 2.2, 1e-9) &&
+      near(f.gains[5].gain.value, .055, 1e-9) && fd && fd.gain.ops.some((o) => o[0] === 'set' && o[1] === 0) && ramp && ramp[1] === 1 && near(ramp[2], 2.8, 1e-9) &&
       osc.every((o) => typeof o.started === 'number') && f.stats.audio.start === 3 && f.gains[3] && near(f.gains[3].gain.value, .9, 1e-9) && !hasLfo;
     report.musicGraph = { state: s, freqs, oscTypes: osc.map((o) => o.type), filter: fil && { type: fil.type, f: fil.frequency.value, Q: fil.Q.value }, gains: f.gains.map((g) => g.gain.value), ramp, oscStarts: f.stats.audio.start, hasLfo };
     mkCheck('audio.musicGraph', ok, report.musicGraph);
@@ -342,19 +342,19 @@ try {
     report.musicStates = { a: a.musicState, b: b.musicState, c: c.musicState, d: d.musicState, f: f1.musicState, g: g.musicState, h: h.musicState, i: i.musicState, j: j.musicState, k: k.musicState };
     mkCheck('audio.musicStates', ok, report.musicStates);
   }
-  // 19) 120s 空闲淡出 / onInput 重置 / 停止清理（D14：新程序化 BGM 步进器，淡出挂在 master.fade；动态查找）
+  // 19) D16：前台挂机不再 idle（原 120s 自动停播已移除）；超过 10 分钟仍持续 playing，onInput 仅重置 idleMs
   {
     const { e, f } = mkEngine(); e.unlock(); const M0 = f.oscs.length;
     f.clock.t += 119999; e.refresh(); const a = e.state(); f.clock.t += 1; e.refresh(); const b = e.state();
-    const oldOscs = f.oscs.slice(0, M0); const atB = f.clock.t; const stopAt = atB / 1000 + 2;
-    const fadeG = f.gains.find((g) => g.gain.ops.some((o) => o[0] === 'ramp' && o[1] === 0 && Math.abs(o[2] - stopAt) < 1e-9));
-    const stopRamp = fadeG ? fadeG.gain.ops.filter((o) => o[0] === 'ramp').pop() : null;
-    const stopArgs = oldOscs.map((o) => o.stopped);
+    f.clock.t += 600000; e.refresh(); const d = e.state();
+    const oldOscs = f.oscs.slice(0, M0); const stopArgs = oldOscs.map((o) => o.stopped);
+    const stopRamps = [];
+    for (const g of f.gains) for (const o of g.gain.ops) if (o[0] === 'ramp' && o[1] === 0 && o[2] > 5) stopRamps.push(o);
     e.onInput(); const c = e.state(); const M1 = f.oscs.length;
-    f.clock.t += 3000; e.refresh(); // 清理旧 stopping 实例（若有新实例不受影响）
-    const ok = a.musicState === 'playing' && a.idleMs === 119999 && b.musicState === 'idle' && b.musicBuilt === true && oldOscs.every((o) => o.stopped !== null) &&
-      stopRamp && stopRamp[1] === 0 && near(stopRamp[2], stopAt, 1e-9) && c.musicState === 'playing' && c.idleMs === 0 && c.musicBuilt === true && M1 > M0;
-    report.idle = { a: { st: a.musicState, idleMs: a.idleMs }, b: { st: b.musicState, idleMs: b.idleMs }, c: { st: c.musicState, idleMs: c.idleMs }, stopRamp, stopArgs, n0: M0, n1: M1 };
+    const ok = a.musicState === 'playing' && a.idleMs === 119999 && b.musicState === 'playing' && b.idleMs === 120000 &&
+      d.musicState === 'playing' && d.musicBuilt === true && d.idleMs === 720000 && oldOscs.slice(0, 2).every((o) => o.stopped === null) && stopRamps.length === 0 &&
+      c.musicState === 'playing' && c.idleMs === 0 && c.musicBuilt === true && M1 === M0;
+    report.idle = { a: { st: a.musicState, idleMs: a.idleMs }, b: { st: b.musicState, idleMs: b.idleMs }, d: { st: d.musicState, idleMs: d.idleMs }, c: { st: c.musicState, idleMs: c.idleMs }, stopArgs, stopRamps, n0: M0, n1: M1 };
     mkCheck('audio.idle', ok, report.idle);
   }
   // 20) 停止淡出时长：hold .2s / hidden 2s / cleanup

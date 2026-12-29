@@ -190,11 +190,12 @@ async function main() {
     const crew0 = (st && st.ui && st.ui.crew) || {};
     const packs = crew0.packs || [];
     const labels = [];
+    const adsFlagOn = createRequire(import.meta.url)(path.join(ROOT, 'minigame/config/feature-flags.js')).enableAds !== false;
     packs.forEach((p) => (p.buttons || []).forEach((b) => labels.push(b.label)));
     const noDollar = labels.every((l) => typeof l === 'string' && l.indexOf('$') < 0);
     const allGems = labels.every((l) => l.indexOf('宝石') >= 0 || l.indexOf('视频') >= 0 || l.indexOf('加载') >= 0);
     const hasCosts = labels.some((l) => l.indexOf('30 宝石') >= 0) && labels.some((l) => l.indexOf('270 宝石') >= 0) && labels.some((l) => l.indexOf('60 宝石') >= 0) && labels.some((l) => l.indexOf('540 宝石') >= 0);
-    check('fix.shardButtonsUseGems', noDollar && allGems && hasCosts && labels.length === 5, { labels });
+    check('fix.shardButtonsUseGems', noDollar && allGems && hasCosts && labels.length === (adsFlagOn ? 5 : 4), { labels });
 
     // ② 抽包页渲染全部 56 张卡（亮点 = 已获得，灰 = 未获得）
     const ten = await hit("function(h){return h.kind==='cardsTen'&&String(h.id||'').indexOf('crewJunior:gems:10')>=0;}") || await hit("function(h){return h.kind==='cardsTen';}");

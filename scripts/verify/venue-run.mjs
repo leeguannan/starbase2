@@ -209,6 +209,11 @@ async function main() {
     }
     const bootInfo = await info();
     report.boot = { ready, info: bootInfo };
+    // D16：默认 enableAds=false，历史广告流程显式启用；关闭态断言在文件末尾 D16 专段
+    async function setAdsFlag(on) {
+      try { return await evalVal(`(function(){var d=window.__venue&&window.__venue.G&&window.__venue.G.__starharbor;if(!d)return false;d.testFlags={enableAds:${on ? 'true' : 'false'}};return true;})()`); } catch (e) { return false; }
+    }
+    if (ready) { await setAdsFlag(true); await sleep(200); }
 
     let s0 = null, s1 = null, inf = null, shots = [];
     let reveal = null, initial = null, later = null;
@@ -275,7 +280,7 @@ async function main() {
       } catch (e) { /* 旧上下文销毁 */ }
       await sleep(150);
       const ok = await waitReady();
-      if (ok) { await pinReliability(true); await sleep(1300); }
+      if (ok) { await pinReliability(true); await setAdsFlag(true); await sleep(1300); }
       return ok;
     }
     // D3：把可靠性失效率 RNG 固定为恒成功（旧 UI 断言与多视口重载期间不产生随机失败；D3 测试段再显式注入失败源）
@@ -2875,7 +2880,9 @@ async function main() {
       // 5) 全部完成：index=5 → 已完成 5 / 5 + 底注切「本站订单已全部完成，可迁往下一站。」
       D.allSet = await evalVal('(function () { var el = window.__venue.G.OH.api.el; el.job.index = 5; el.job.served = 0; return el.job.index; })()');
       await sleep(360);
+      // D16: 等待订单引擎把 index=5 的出货推进到全部结算（实时帧偶有延迟，最多约 3s）
       D.allDone = await state();
+      for (let wi5 = 0; wi5 < 30; wi5++) { const oo5 = ordOf5(D.allDone); if (oo5 && oo5.done === 5) break; await sleep(100); D.allDone = await state(); }
       D.allDoneShot = await shot('venue-d5-orders-alldone.png');
       // 6) 「返回」关闭面板 → 恢复面板层（导航「发射」激活 / 页签卡片恢复命中）
       D.closeTap = await tapD5(ordOf5(D.allDone) ? ordOf5(D.allDone).backRect : null);
@@ -5063,7 +5070,9 @@ async function main() {
       D10.resetWrite = await writeSave('function (v) { v.meta = v.meta || {}; v.meta.gems = 0; v.meta.mods = {}; v.meta.flags = v.meta.flags || {}; delete v.meta.flags.lab; v.S = { cash: 0 }; }');
       D10.reload0 = await reloadVenue({ w: 390, h: 844, dpr: 2 });
       await sleep10(480);
-      const s0 = await state();
+      // D16: overlay 绘制在实时帧上完成，轮询等待标注与中文文本绘制齐全（最多约 3s），避免固定采样点落在半帧上
+      let s0 = await state();
+      for (let wi10 = 0; wi10 < 30; wi10++) { const u10 = ((s0 && s0.ui && s0.ui.overlay) || {}); if (((u10.texts || []).length >= 6) && (+u10.calloutCount || 0) >= 6) break; await sleep10(100); s0 = await state(); }
       const o0 = ov10(s0), uo0 = uov10(s0);
       const raw0 = o0.raw || [], zh0 = uo0.texts || [];
       const rawEng0 = eng10(raw0);
@@ -6228,6 +6237,109 @@ async function main() {
       } catch (e) {
         report.checks.push(mkCheck('d14fix.block', false, { error: String(e && e.stack || e).slice(0, 1200) }));
       }
+    }
+
+    // ===================== D16 专项：关闭广告入口 / 56 卡头像 / 无广告文案 / 双视口越界 =====================
+    {
+      const d16 = { checks: {} };
+      try {
+        const hit16 = async (filter) => evalVal("(function(){var s=window.__venue.snapshot();var u=s&&s.ui||{};var hs=u.hitList||[];var h=hs.filter(" + filter + ")[0];if(!h)return null;return {kind:h.kind,id:h.id,x:h.x+h.w/2,y:h.y+h.h/2};})()");
+        const tap16 = async (r) => { if (!r) return false; await evalVal("window.__venue.tap(" + r.x + ", " + r.y + ")"); await sleep(420); return true; };
+        const nav16 = async (key) => evalVal("(function(){var s=window.__venue.snapshot();var u=s&&s.ui||{};var nav=u.nav||[];for(var i=0;i<nav.length;i++){if(nav[i]&&nav[i].key===" + JSON.stringify(key) + "){var r=nav[i].rect;return r?{x:r.x+r.w/2,y:r.y+r.h/2}:null;}}return null;})()");
+        const qa16 = async () => evalVal("(function(){var s=window.__venue.snapshot();var q=(s&&s.ui&&s.ui.qa)||{};return {overflow:q.overflowCount|0,clip:q.clipCount|0};})()");
+        const banned16 = /(看视频|广告|每日\s*0\s*点刷新视频)/;
+        await setAdsFlag(false); await sleep(160);
+        let st16 = await state();
+        if (st16 && st16.ui && st16.ui.panel != null) { await tap16(await hit16("function(h){return h.kind==='panelClose';}")); await sleep(240); }
+
+        // ① 商店补给：仅每日免费宝石 1 行；无广告调用/无 Mock 发奖
+        const navShop16 = await nav16('shop'); await tap16(navShop16); await sleep(360);
+        await tap16(await hit16("function(h){return h.kind==='shopTab'&&h.id==='supply';}")); await sleep(420);
+        st16 = await state();
+        const shop16 = (st16 && st16.ui && st16.ui.shop) || {};
+        const rows16 = (shop16.rows || []).map((r) => r.id);
+        const adsSnap16 = await evalVal('(function(){var a=window.__venue.G.OC.services.ads.snapshot();return {enabled:a.enabled,mode:a.mode,provider:a.provider,busy:a.busy,completed:a.completed,used:a.used,logs:(a.logs||[]).length};})()');
+        const adsCall16 = await evalVal('(async function(){var a=window.__venue.G.OC.services.ads;var b=a.snapshot();var r=await a.showRewarded("shop_gems_ad");var c=a.snapshot();return {ok:r.ok,reason:r.reason,rewarded:r.rewarded,shown:r.shown,status:r.status,busyAfter:c.busy,enabled:c.enabled,mode:c.mode,provider:c.provider,usedSame:JSON.stringify(b.used)===JSON.stringify(c.used),completedSame:b.completed===c.completed,logsDelta:(c.logs||[]).length-(b.logs||[]).length};})()');
+        const shopTexts16 = (st16.ui.texts || []).map(String);
+        const supplyBanned16 = shopTexts16.filter((t) => banned16.test(t)).slice(0, 8);
+        const supplyOk16 = JSON.stringify(rows16) === JSON.stringify(['daily']) && adsSnap16.enabled === false && adsSnap16.mode === 'disabled' && adsSnap16.provider === 'disabled' &&
+          adsCall16.ok === false && adsCall16.reason === 'ads-disabled' && adsCall16.rewarded === false && adsCall16.shown === false && adsCall16.busyAfter === false &&
+          adsCall16.usedSame === true && adsCall16.completedSame === true && adsCall16.logsDelta === 1 && supplyBanned16.length === 0;
+        await shot('venue-d16-shop-supply-noads.png');
+        const qaSupply16 = await qa16();
+        d16.checks.supply = supplyOk16 && qaSupply16.overflow === 0;
+        d16.supply = { rows: rows16, adsSnap: adsSnap16, adsCall: adsCall16, banned: supplyBanned16, qa: qaSupply16 };
+
+        // ② 抽包页：隐藏看视频免费抽；56 卡总览墙 + 十连结果片
+        await tap16(await hit16("function(h){return h.kind==='shopTab'&&h.id==='packs';}")); await sleep(500);
+        st16 = await state();
+        const crew16 = (st16 && st16.ui && st16.ui.crew) || {};
+        const labels16 = [];
+        (crew16.packs || []).forEach((p) => (p.buttons || []).forEach((b) => labels16.push(b.label)));
+        const packsTexts16 = (st16.ui.texts || []).map(String);
+        const packsBanned16 = packsTexts16.filter((t) => banned16.test(t)).slice(0, 8);
+        const packsOk16 = labels16.length === 4 && labels16.every((l) => !banned16.test(String(l))) && packsBanned16.length === 0 && (!crew16.welcome || typeof crew16.welcome.label === 'string');
+        await shot('venue-d16-cards-wall.png');
+        const qaWall16 = await qa16();
+        const ten16 = await hit16("function(h){return h.kind==='cardsTen';}");
+        let reveal16 = null, qaReveal16 = null;
+        if (ten16) { await tap16(ten16); await sleep(900); const rst = await state(); reveal16 = (rst.ui.crew && rst.ui.crew.reveal) || null; qaReveal16 = await qa16(); await shot('venue-d16-cards-reveal.png'); }
+        d16.checks.packs = packsOk16 && qaWall16.overflow === 0 && (qaReveal16 ? qaReveal16.overflow === 0 : false);
+        d16.packs = { labels: labels16, banned: packsBanned16, welcome: crew16.welcome || null, qaWall: qaWall16, qaReveal: qaReveal16, reveal: reveal16 };
+
+        // ③ 船员页：6 上阵槽 + 分页图鉴卡均带头像
+        await tap16(await hit16("function(h){return h.kind==='shopTab'&&h.id==='crew';}")); await sleep(500);
+        st16 = await state();
+        const crewPage16 = (st16 && st16.ui && st16.ui.crew) || {};
+        await shot('venue-d16-crew-avatars.png');
+        const qaCrew16 = await qa16();
+        const crewTexts16 = (st16.ui.texts || []).map(String);
+        const crewBanned16 = crewTexts16.filter((t) => banned16.test(t)).slice(0, 8);
+        d16.checks.crew = (crewPage16.seats || []).length === 6 && (crewPage16.pageCards || []).length > 0 && crewBanned16.length === 0 && qaCrew16.overflow === 0;
+        d16.crew = { seats: (crewPage16.seats || []).length, pageCards: (crewPage16.pageCards || []).length, banned: crewBanned16, qa: qaCrew16 };
+
+        // ④ 科研：运行态无看视频减时按钮、无 resAdCut、脚注无残留文案
+        if (st16 && st16.ui && st16.ui.panel != null) { await tap16(await hit16("function(h){return h.kind==='panelClose';}")); await sleep(260); }
+        await setAdsFlag(false); await sleep(120);
+        const navLab16 = await nav16('lab'); await tap16(navLab16); await sleep(520);
+        const start16 = await hit16("function(h){return h.kind==='resStart'&&h.id==='tokenPricing';}");
+        let resStarted16 = false;
+        if (start16) { await tap16(start16); await sleep(500); resStarted16 = true; }
+        st16 = await state();
+        const res16 = (st16 && st16.ui && st16.ui.research) || {};
+        const detail16 = res16.detail || {};
+        const hitList16 = st16.ui.hitList || [];
+        const resAdHits16 = hitList16.filter((h) => h.kind === 'resAdCut').length;
+        const resTexts16 = (st16.ui.texts || []).map(String);
+        const resBanned16 = resTexts16.filter((t) => banned16.test(t)).slice(0, 8);
+        const researchOk16 = detail16.kind === 'running' && resStarted16 === true && resAdHits16 === 0 && !detail16.adRect && detail16.adTappable !== true && !detail16.adLabel && !detail16.adSub && resBanned16.length === 0;
+        await shot('venue-d16-research-noads.png');
+        const qaRes16 = await qa16();
+        d16.checks.research = researchOk16 && qaRes16.overflow === 0;
+        d16.research = { started: resStarted16, kind: detail16.kind || '', adRect: detail16.adRect || null, adLabel: detail16.adLabel || '', adSub: detail16.adSub || '', adHits: resAdHits16, footNote: res16.footNote || '', banned: resBanned16, qa: qaRes16 };
+
+        // ⑤ 375×667：抽包总览 / 船员页 / 科研运行态零越界零条文本截断
+        const vp375 = await resVp(375, 667); await sleep(600);
+        const qa375Res = await qa16();
+        let qa375Packs = null, qa375Crew = null, qa375Shop = null;
+        if (st16 && st16.ui && st16.ui.panel != null) { await tap16(await hit16("function(h){return h.kind==='panelClose';}")); await sleep(260); }
+        await tap16(await nav16('shop')); await sleep(440);
+        const qa375Supply = await qa16();
+        await tap16(await hit16("function(h){return h.kind==='shopTab'&&h.id==='packs';}")); await sleep(460);
+        qa375Packs = await qa16();
+        await shot('venue-d16-cards-375.png');
+        await tap16(await hit16("function(h){return h.kind==='shopTab'&&h.id==='crew';}")); await sleep(460);
+        qa375Crew = await qa16();
+        d16.vp375 = { resize: vp375 ? { w: vp375.w, h: vp375.h } : null, research: qa375Res, supply: qa375Supply, packs: qa375Packs, crew: qa375Crew };
+        d16.checks.vp375 = [qa375Res, qa375Supply, qa375Packs, qa375Crew].every((q) => q && q.overflow === 0 && q.clip === 0);
+        await setAdsFlag(false);
+      } catch (e) {
+        d16.error = String(e && e.stack || e).slice(0, 1200);
+        d16.checks.block = false;
+      }
+      report.d16 = d16;
+      report.checks.push(mkCheck('d16.adsOffUi', d16.checks.supply && d16.checks.packs && d16.checks.research, d16));
+      report.checks.push(mkCheck('d16.avatarsCrew', d16.checks.crew && d16.checks.vp375, d16.crew ? { crew: d16.crew, vp375: d16.vp375 || null, error: d16.error || null } : d16));
     }
 
     allOk = report.checks.every((c) => c.ok);

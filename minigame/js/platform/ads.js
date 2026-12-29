@@ -19,6 +19,7 @@
 
 const placements = require('../../config/ads-placements.js');
 const defaultConfig = require('../../config/wx-ads.js');
+const featureFlags = require('../../config/feature-flags.js');
 
 const STORAGE_KEY = 'ads.daily';
 const DAY_RE = /^\d{4}-\d{2}-\d{2}$/;
@@ -78,6 +79,23 @@ function createAds(opts) {
   const interstitialBook = pl.INTERSTITIAL || {};
   const buckets = cfg.AD_UNITS || {};
   const interstitialUnits = cfg.INTERSTITIAL_UNITS || {};
+
+  // D16 广告总闸：显式 opts.enableAds（布尔或函数）优先；仅传自定义 config 的旧测试按 config 行为放行；
+  // 两者都未给时读 config/feature-flags.js 的 enableAds（生产 venue 会传函数，支持 diag.testFlags 动态覆盖）。
+  function adsGateOn() {
+    var v = opts.enableAds;
+    if (typeof v === 'function') { try { v = v(); } catch (e) { v = false; } }
+    if (v === undefined) v = opts.config ? true : featureFlags.enableAds;
+    return v !== false;
+  }
+  function adsDisabled(placement) {
+    return Promise.resolve(remember({
+      ok: false, rewarded: false, reward: false, placement: String(placement === undefined || placement === null ? '' : placement),
+      status: 'unavailable', reason: 'ads-disabled', errorCode: 'ads_disabled', shown: false,
+      fulfillment: 'ad', attemptId: '', provider: 'disabled',
+      delivery: { provider: 'disabled', totalDurationMs: 0, errorCode: 'ads_disabled' }
+    }));
+  }
 
   let busy = false;
   let pending = null; // 当前进行中的展示（Mock 定时器或 wx 回调）
@@ -403,6 +421,7 @@ function createAds(opts) {
   // ---------- 激励入口 ----------
   function showRewarded(placement) {
     placement = String(placement === undefined || placement === null ? '' : placement);
+    if (!adsGateOn()) return adsDisabled(placement);
     seq++;
     const attemptId = 'rw-' + nowFn().toString(36) + '-' + seq;
     const startedAt = nowFn();
@@ -447,6 +466,7 @@ function createAds(opts) {
   function showInterstitial(o) {
     o = o || {};
     const placement = String(o.placement || 'active_play');
+    if (!adsGateOn()) return adsDisabled(placement);
     const force = !!o.force;
     seq++;
     const attemptId = 'in-' + nowFn().toString(36) + '-' + seq;
@@ -623,7 +643,7 @@ function createAds(opts) {
   }
 
   function providerMode() {
-    if (!rewardedEnabled) return 'disabled';
+    if (!adsGateOn() || !rewardedEnabled) return 'disabled';
     if ((hasRealRewardedUnit() || hasRealInterstitialUnit()) && (canUseWxRewarded() || canUseWxInterstitial())) return 'wx';
     return 'mock';
   }
@@ -652,7 +672,7 @@ function createAds(opts) {
     }
     return {
       mode: providerMode(),
-      enabled: rewardedEnabled,
+      enabled: rewardedEnabled && adsGateOn(),
       busy: busy,
       provider: providerMode(),
       day: daily.day,

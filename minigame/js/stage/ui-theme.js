@@ -37,10 +37,15 @@ const MOTION = {
   toastSlideMs: 240, toastDy: 26
 };
 function clamp01(t) { t = +t; if (!(t > 0)) return 0; return t > 1 ? 1 : t; }
+// D16 船员矢量头像专用 token（独立于 COLORS，34 键保持不变）：低饱和写实肤色 / 自然发色
+const AVATAR = {
+  skins: ['#c9a487', '#b58b6e', '#96705a', '#d3b295', '#a17a5e'],
+  hairs: ['#1d2229', '#2b2520', '#3a322b', '#4d463f', '#666d75', '#8b9096']
+};
 const EASE = {
   linear: function (t) { return clamp01(t); },
   outQuad: function (t) { t = clamp01(t); return 1 - (1 - t) * (1 - t); },
   outCubic: function (t) { t = clamp01(t); var u = 1 - t; return 1 - u * u * u; },
   inOutQuad: function (t) { t = clamp01(t); return t < 0.5 ? 2 * t * t : 1 - Math.pow(-2 * t + 2, 2) / 2; }
 };
-module.exports = { NAME: NAME, VERSION: VERSION, COLORS: COLORS, OVERLAY_COLORS: OVERLAY_COLORS, FONT: FONT, font: font, TYPE: TYPE, RADIUS: RADIUS, SPACE: SPACE, MOTION: MOTION, EASE: EASE, clamp01: clamp01 };
+module.exports = { NAME: NAME, VERSION: VERSION, COLORS: COLORS, OVERLAY_COLORS: OVERLAY_COLORS, AVATAR: AVATAR, FONT: FONT, font: font, TYPE: TYPE, RADIUS: RADIUS, SPACE: SPACE, MOTION: MOTION, EASE: EASE, clamp01: clamp01 };

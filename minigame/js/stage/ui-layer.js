@@ -4,6 +4,7 @@ const money = require('../core/money.js');
 const i18n = require('./ui-i18n.js');
 const relMod = require('../gameplay/launch-reliability.js');
 const theme = require('./ui-theme.js');
+const crewAvatar = require('./crew-avatar.js');
 const COLORS = theme.COLORS;
 const TYPE = theme.TYPE;
 const MOTION = theme.MOTION;
@@ -93,6 +94,8 @@ function createLayer(opts) {
   const onSettingsCommit = typeof opts.onSettingsCommit === 'function' ? opts.onSettingsCommit : null;
   const feedback = opts.feedback || null;
   const navLocks = typeof opts.navLocks === 'function' ? opts.navLocks : null; // D15 底栏/抽卡锁定快照（{ shop:{unlocked,reasonText},... }）
+  const adsEnabled = typeof opts.adsEnabled === 'function' ? opts.adsEnabled : null; // D16 广告总闸：返回 false 时隐藏全部视频入口（默认开启以兼容旧注入测试）
+  function adsOn() { try { return !(adsEnabled && adsEnabled() === false); } catch (e) { return true; } }
   let w = opts.width || 390;
   let h = opts.height || 844;
   let safeTop = Math.max(0, +opts.safeTop || 0);
@@ -922,6 +925,7 @@ function createLayer(opts) {
       return { ok: false, reason: reason };
     };
     if (!researchAvailable()) return reject('no-service');
+    if (!adsOn()) return reject('ads-disabled');
     if (researchBusy) return reject('busy');
     const sn = researchSnap();
     const sl = sn && sn.slots ? sn.slots[slot] : null;
@@ -1001,6 +1005,7 @@ function createLayer(opts) {
     const adKnown = !!(adInfo && isNum(adInfo.left) && adInfo.left >= 0);
     const adLeft = adKnown ? Math.max(0, adInfo.left | 0) : -1;
     const adPerDay = adInfo && isNum(adInfo.perDay) ? Math.max(0, adInfo.perDay | 0) : 0;
+    const adShow = adsOn();
     const busy = !!researchBusy;
     const slotsSrc = Array.isArray(s.slots) ? s.slots : [];
     let sel = 0;
@@ -1061,7 +1066,7 @@ function createLayer(opts) {
       const finishGems = selSl.skipGems == null ? 0 : selSl.skipGems;
       const canPay = gems >= finishGems;
       const isArmed = armedOn && resSkipArm && resSkipArm.slot === sel;
-      const adOn = !busy && adLeft !== 0;
+      const adOn = adShow && !busy && adLeft !== 0;
       const finishLabel = isArmed ? R.DETAIL_FINISH_ARMED : R.DETAIL_FINISH(finishGems);
       detail = {
         kind: 'running', slot: sel, num: sel + 1,
@@ -1069,8 +1074,8 @@ function createLayer(opts) {
         lvText: runLv,
         timerText: R.DETAIL_TIMER(R.clock(selSl.remainingSec), Math.round(selSl.progress * 100)),
         remainingSec: selSl.remainingSec, progress: selSl.progress,
-        adLabel: busy ? R.DETAIL_AD_BUSY : (adLeft === 0 ? R.DETAIL_AD_FULL : R.DETAIL_AD(adCutMin)),
-        adSub: adLeft === 0 ? '' : (adKnown ? R.DETAIL_AD_SUB(adLeft, adPerDay) : ''),
+        adLabel: adShow ? (busy ? R.DETAIL_AD_BUSY : (adLeft === 0 ? R.DETAIL_AD_FULL : R.DETAIL_AD(adCutMin))) : '',
+        adSub: !adShow ? '' : (adLeft === 0 ? '' : (adKnown ? R.DETAIL_AD_SUB(adLeft, adPerDay) : '')),
         adOn: adOn, adTappable: adOn, adBusy: busy,
         finishLabel: finishLabel, finishGems: finishGems, finishOn: canPay || !!isArmed,
         finishArmed: !!isArmed, finishTappable: true,
@@ -1239,7 +1244,7 @@ function createLayer(opts) {
       gems: gems | 0, gemsText: String(gems | 0), gemsLabel: R.GEMS_LABEL,
       slots: slots, selected: sel, detail: detail, rows: rows, rocket: rocketM,
       adCutMin: adCutMin, adLeft: adLeft, adPerDay: adPerDay, busy: busy,
-      footNote: R.FOOT_NOTE(adCutMin),
+      footNote: adShow ? R.FOOT_NOTE(adCutMin) : R.FOOT_NOTE_NOAD,
       msg: researchMsg ? researchMsg.text : '',
       hasMsg: !!researchMsg,
       confirm: confirmM,
@@ -1265,6 +1270,7 @@ function createLayer(opts) {
       return { ok: false, reason: reason };
     };
     if (!shopAvailable()) return reject('no-service', null);
+    if (!adsOn()) return reject('ads-disabled', null);
     if (shopBusy) return reject('busy', null);
     let sn = null;
     try { sn = shop.status(); } catch (e) { sn = null; }
@@ -1366,6 +1372,7 @@ function createLayer(opts) {
       rect: null, btnRect: null
     });
     const gLeft = Math.max(0, ga.left | 0);
+    if (adsOn()) {
     rows.push({
       id: 'gemsAd', name: i18n.SHOP.GEMSAD_NAME,
       sub: i18n.SHOP.GEMSAD_SUB(ga.gems | 0, gLeft, ga.perDay | 0),
@@ -1394,6 +1401,7 @@ function createLayer(opts) {
       leftSec: bLeft,
       rect: null, btnRect: null
     });
+    }
     // D14 页签：补给 / 抽包 / 船员 / 现金包；D15：crew 锁定时「抽包 / 船员」置灰并停留「补给」
     const crewLock = lockOf('crew');
     const tabDefs = [
@@ -1436,7 +1444,7 @@ function createLayer(opts) {
       rows: rows,
       cards: showCards ? cm : null,
       busy: showCards ? !!(cm && cm.busy) : busy,
-      footNote: shopTab === 'supply' ? i18n.SHOP.FOOT_NOTE : (shopTab === 'cash' ? i18n.CARDS.SUB_CASH : (shopTab === 'crew' ? i18n.CARDS.FOOT_CREW : i18n.CARDS.FOOT_PACKS)),
+      footNote: shopTab === 'supply' ? (adsOn() ? i18n.SHOP.FOOT_NOTE : i18n.SHOP.FOOT_NOTE_NOAD) : (shopTab === 'cash' ? i18n.CARDS.SUB_CASH : (shopTab === 'crew' ? i18n.CARDS.FOOT_CREW : (adsOn() ? i18n.CARDS.FOOT_PACKS : i18n.CARDS.FOOT_PACKS_NOAD))),
       msg: showCards ? (cm && cm.msg ? cm.msg : '') : (shopMsg ? shopMsg.text : ''),
       hasMsg: showCards ? !!(cm && cm.msg) : !!shopMsg,
       rect: null, backRect: null
@@ -1498,6 +1506,7 @@ function createLayer(opts) {
       return { ok: !!(wr && wr.ok), reason: wr && !wr.ok ? String(wr.reason || 'error') : null };
     }
     if (hit.kind === 'cardsAd') {
+      if (!adsOn()) return { ok: false, reason: 'ads-disabled' };
       crewBusy = true;
       crewSetMsg(null);
       const seq = ++crewAdSeq;
@@ -1559,7 +1568,7 @@ function createLayer(opts) {
       // D14-fix：抽卡消耗是宝石不是现金——直接传宝石数，由文案模板拼「单抽 30 宝石」；不走 money.formatMoney
       buttons.push({ id: p.id + ':gems:1', label: I.SINGLE(p.costSingle | 0), kind: 'cardsOpen', pack: p.id, count: 1, source: 'gems', on: singleOn, disabled: !singleOn });
       buttons.push({ id: p.id + ':gems:10', label: I.TEN(p.costTen | 0), kind: 'cardsTen', pack: p.id, count: 10, source: 'gems', on: tenOn, disabled: !tenOn });
-      if (p.adPool) {
+      if (p.adPool && adsOn()) {
         const adOn = (p.adLeft | 0) > 0 && !crewBusy;
         buttons.push({ id: p.id + ':ad', label: crewBusy ? I.AD_BUSY : I.AD(p.adLeft | 0, p.adPerDay | 0), kind: 'cardsAd', pack: p.id, count: 1, source: 'ad', on: adOn, disabled: !adOn });
       }
@@ -1572,7 +1581,7 @@ function createLayer(opts) {
     if (crewReveal && crewReveal.results) {
       const rs = crewReveal.results;
       reveal = { title: I.REVEAL_TITLE, lines: rs.slice(0, 4).map(function (r) {
-        return { name: r.name, rar: I.RARITY[r.rarity] || r.rarity, color: CREW_RARITY_COLOR[r.rarity] || COLORS.ink,
+        return { id: r.id, name: r.name, rarity: r.rarity, sys: r.sys, rar: I.RARITY[r.rarity] || r.rarity, color: CREW_RARITY_COLOR[r.rarity] || COLORS.ink,
           tag: r.isNew ? I.NEW : (r.gems ? I.DUP(r.gems | 0) : ''), pity: !!r.pityHit };
       }), more: rs.length > 4 ? I.REVEAL_MORE(rs.length - 4) : '' };
     }
@@ -1620,6 +1629,7 @@ function createLayer(opts) {
     if (!c) return;
     const px = L.panelX, py = L.panelY, pw = L.panelW, ph = L.panelH;
     const innerX = px + 10, innerW = pw - 20, right = px + pw - 10;
+    const compact = ph < 620; // 短视口（如 375×667）压缩卡包与结果片，给 56 卡总览留出可读网格高度
     const I = i18n.CARDS;
     let y = py + 96;
     // D14-fix：抽包页顶部显示「宝石 N · 已拥有 X/56 张」；船员页不再重复已拥有行
@@ -1631,51 +1641,56 @@ function createLayer(opts) {
       for (let i = 0; i < c.packs.length; i++) {
         const p = c.packs[i];
         const wb = p.welcome || null;
-        const bh = 90 + (wb ? 34 : 0);
+        const bh = compact ? (wb ? 86 : 60) : 90 + (wb ? 34 : 0);
         fillRR(innerX, y, innerW, bh, 5, COLORS.cardBg, COLORS.line, 1);
-        drawText(p.name, innerX + 10, y + 21, { size: 13, weight: 700, color: COLORS.ink });
-        drawText(p.sub, innerX + 10, y + 38, { size: 9.5, weight: 600, color: COLORS.ink3, maxWidth: innerW - 20 });
+        drawText(p.name, innerX + 10, y + (compact ? 13 : 21), { size: compact ? 11.5 : 13, weight: 700, color: COLORS.ink });
+        drawText(p.sub, innerX + 10, y + (compact ? 24.5 : 38), { size: compact ? 8.5 : 9.5, weight: 600, color: COLORS.ink3, maxWidth: innerW - 20 });
         if (wb) {
-          const wx = innerX + 10, wy = y + 46, ww = innerW - 20, wh2 = 28;
+          const wx = innerX + 10, wy = y + (compact ? 31 : 46), ww = innerW - 20, wh2 = compact ? 22 : 28;
           fillRR(wx, wy, ww, wh2, 4, COLORS.btnOnBg, COLORS.tok, 1);
-          drawText(wb.label, wx + ww / 2, wy + wh2 / 2 + 0.5, { size: fitSize(wb.label, ww - 8, 11, 9, 700), weight: 700, color: COLORS.tok, align: 'center', maxWidth: ww - 8 });
+          drawText(wb.label, wx + ww / 2, wy + wh2 / 2 + 0.5, { size: fitSize(wb.label, ww - 8, compact ? 9.5 : 11, compact ? 8 : 9, 700), weight: 700, color: COLORS.tok, align: 'center', maxWidth: ww - 8 });
           wb.rect = { x: round2(wx), y: round2(wy), w: round2(ww), h: round2(wh2) };
           if (wb.on) hits.push({ kind: 'cardsWelcome', pack: wb.pack, count: 1, source: 'welcome', x: wx, y: wy, w: ww, h: wh2 });
         }
         const n = p.buttons.length, gap = 6;
-        const bw = Math.floor((innerW - 20 - gap * (n - 1)) / n), bh2 = 28, by = y + bh - 10 - bh2;
+        const bw = Math.floor((innerW - 20 - gap * (n - 1)) / n), bh2 = compact ? 22 : 28, by = y + bh - (compact ? 6 : 10) - bh2;
         for (let j = 0; j < n; j++) {
           const bt = p.buttons[j];
           const bx = innerX + 10 + j * (bw + gap);
           fillRR(bx, by, bw, bh2, 4, bt.on ? COLORS.btnOnBg : COLORS.btnOffBg, bt.on ? COLORS.out : COLORS.line2, 1);
-          drawText(bt.label, bx + bw / 2, by + bh2 / 2 + 0.5, { size: fitSize(bt.label, bw - 8, 11, 8, 700), weight: 700, color: bt.on ? COLORS.out : COLORS.ink3, align: 'center', maxWidth: bw - 8 });
+          drawText(bt.label, bx + bw / 2, by + bh2 / 2 + 0.5, { size: fitSize(bt.label, bw - 8, compact ? 9.5 : 11, compact ? 7.5 : 8, 700), weight: 700, color: bt.on ? COLORS.out : COLORS.ink3, align: 'center', maxWidth: bw - 8 });
           bt.rect = { x: round2(bx), y: round2(by), w: bw, h: bh2 };
           if (bt.on) hits.push({ kind: bt.kind, pack: bt.pack, count: bt.count, source: bt.source, x: bx, y: by, w: bw, h: bh2 });
         }
         y += bh + 6;
       }
       if (c.reveal) {
-        drawText(c.reveal.title, innerX + 2, y + 8, { size: 10.5, weight: 700, color: COLORS.ink2 });
-        y += 26; // D14 G：标题与首行拉开间距，不重叠
-        for (let i = 0; i < c.reveal.lines.length; i++) {
-          const r = c.reveal.lines[i];
-          const ty = y + i * 17;
-          drawText(r.name + ' · ' + r.rar, innerX + 2, ty, { size: 11, weight: 700, color: r.color, maxWidth: innerW * 0.66 });
-          drawText((r.pity ? I.PITY_ON + ' · ' : '') + r.tag, right, ty, { size: 9.5, weight: 600, color: COLORS.ink2, align: 'right' });
+        drawText(c.reveal.title, innerX + 2, y + (compact ? 7 : 8), { size: compact ? 9.5 : 10.5, weight: 700, color: COLORS.ink2 });
+        y += compact ? 20 : 24;
+        const rn = c.reveal.lines.length, rg = 6, rw = Math.floor((innerW - rg * (rn - 1)) / rn), rh = compact ? 50 : 68, av = compact ? 20 : 32;
+        for (let i = 0; i < rn; i++) {
+          const r = c.reveal.lines[i], rx = innerX + i * (rw + rg);
+          fillRR(rx, y, rw, rh, 4, COLORS.cardBg, r.color, 1.2);
+          crewAvatar.draw(ctx, rx + (rw - av) / 2, y + (compact ? 2 : 4), av, { id: r.id, name: r.name, rarity: r.rarity, sys: r.sys, owned: true });
+          drawText(r.name, rx + rw / 2, y + (compact ? 30 : 43), { size: fitSize(r.name, rw - 6, compact ? 8.5 : 10, compact ? 6.5 : 7, 700), weight: 700, color: COLORS.ink, align: 'center', maxWidth: rw - 6 });
+          const rl = r.rar + (r.pity ? ' · ' + I.PITY_ON : '');
+          drawText(rl, rx + rw / 2, y + (compact ? 38 : 55), { size: fitSize(rl, rw - 6, compact ? 6.8 : 8, compact ? 6 : 6.5, 700), weight: 700, color: r.color, align: 'center', maxWidth: rw - 6 });
+          if (r.tag) drawText(r.tag, rx + rw / 2, y + (compact ? 45.5 : 63), { size: fitSize(r.tag, rw - 6, compact ? 6.6 : 7.5, compact ? 5.5 : 6, 600), weight: 600, color: COLORS.ink2, align: 'center', maxWidth: rw - 6 });
         }
-        if (c.reveal.more) drawText(c.reveal.more, innerX + 2, y + c.reveal.lines.length * 17, { size: 9.5, weight: 600, color: COLORS.ink3 });
+        y += rh;
+        if (c.reveal.more) { y += compact ? 12 : 14; drawText(c.reveal.more, innerX + 2, y, { size: compact ? 9 : 9.5, weight: 600, color: COLORS.ink3 }); }
+        y += compact ? 4 : 8;
       }
       // D14-fix：抽包页底部「全部船员」56 张总览（可上下拖动查看；已获得亮色底 + 稀有度边框，未获得低对比灰）
       if (c.allCards && c.allCards.length) {
-        if (c.reveal) y += c.reveal.lines.length * 17 + (c.reveal.more ? 17 : 0) + 10;
-        else y += 4;
+        if (!c.reveal) y += 4;
         drawText(I.ALL_TITLE(c.ownedCount, c.total), innerX + 2, y + 8, { size: 10.5, weight: 700, color: COLORS.ink2 });
         drawText(I.ALL_HINT, right, y + 8, { size: 9, weight: 600, color: COLORS.ink3, align: 'right' });
         y += 18;
         const gridTop = y;
         const gridBottom = py + ph - 44; // 止于脚注（py+ph-30）之上，避免卡片压住底部说明文字
-        const gridH = Math.max(36, gridBottom - gridTop);
-        const gap = 4, cols = 4, cw = Math.floor((innerW - gap * (cols - 1)) / cols), chh = 34;
+        const gridH = Math.max(0, gridBottom - gridTop);
+        const gap = 6, cols = 3, cw = Math.floor((innerW - gap * (cols - 1)) / cols), chh = 86;
         const totalRows = Math.ceil(c.allCards.length / cols);
         const contentH = totalRows * (chh + gap) - gap;
         crewRosterMax = Math.max(0, contentH - gridH);
@@ -1692,15 +1707,11 @@ function createLayer(opts) {
             const cd = c.allCards[i];
             const cx = innerX + col * (cw + gap);
             const cy = gridTop + r * rowStep - crewRosterScroll;
-            if (cd.owned) {
-              fillRR(cx, cy, cw, chh, 4, COLORS.btnOnBg, cd.color, 1.2);
-              drawText(cd.name, cx + cw / 2, cy + 11, { size: fitSize(cd.name, cw - 6, 9.5, 7, 700), weight: 700, color: COLORS.ink, align: 'center', maxWidth: cw - 6 });
-              drawText(cd.rarName + ' · ' + I.LV + cd.lv, cx + cw / 2, cy + 24, { size: 8.5, weight: 700, color: cd.color, align: 'center', maxWidth: cw - 6 });
-            } else {
-              fillRR(cx, cy, cw, chh, 4, COLORS.tabOffBg, COLORS.line, 1);
-              drawText(cd.name, cx + cw / 2, cy + 11, { size: fitSize(cd.name, cw - 6, 9.5, 7, 600), weight: 600, color: COLORS.ink3, align: 'center', maxWidth: cw - 6 });
-              drawText(I.ALL_LOCKED, cx + cw / 2, cy + 24, { size: 8.5, weight: 600, color: COLORS.line3, align: 'center' });
-            }
+            fillRR(cx, cy, cw, chh, 4, cd.owned ? COLORS.cardBg : COLORS.tabOffBg, cd.owned ? cd.color : COLORS.line, cd.owned ? 1.3 : 1);
+            crewAvatar.draw(ctx, cx + (cw - 48) / 2, cy + 4, 48, cd);
+            drawText(cd.name, cx + cw / 2, cy + 66, { size: fitSize(cd.name, cw - 6, 9.5, 7.5, 700), weight: 700, color: cd.owned ? COLORS.ink : COLORS.ink3, align: 'center', maxWidth: cw - 6 });
+            if (cd.owned) drawText(cd.rarName + ' · ' + I.LV + cd.lv, cx + cw / 2, cy + 79, { size: 8.5, weight: 700, color: cd.color, align: 'center', maxWidth: cw - 6 });
+            else drawText(I.ALL_LOCKED, cx + cw / 2, cy + 79, { size: 8.5, weight: 600, color: COLORS.line3, align: 'center' });
           }
         }
         ctx.restore();
@@ -1716,8 +1727,9 @@ function createLayer(opts) {
       const sl = c.seats[i];
       const sx = innerX + (i % 2) * (colW + 8), sy = y + Math.floor(i / 2) * (slotH + 4);
       fillRR(sx, sy, colW, slotH, 4, COLORS.cardBg, sl.cardId ? COLORS.cyan : COLORS.line, 1);
-      drawText(sl.sysName, sx + 8, sy + 11, { size: 9, weight: 600, color: COLORS.ink3, maxWidth: colW - 16 });
-      drawText(sl.cardId ? (sl.cardName + ' · Lv' + sl.lv) : I.EMPTY_SEAT, sx + 8, sy + 23, { size: 10.5, weight: 700, color: sl.cardId ? COLORS.ink : COLORS.ink3, maxWidth: colW - 16 });
+      crewAvatar.draw(ctx, sx + 4, sy + 3, 24, { id: sl.cardId || ('vac:' + sl.slot), name: sl.cardName, rarity: sl.rarity || 'common', sys: sl.slot, owned: !!sl.cardId });
+      drawText(sl.sysName, sx + 32, sy + 11, { size: 8.5, weight: 600, color: COLORS.ink3, maxWidth: colW - 36 });
+      drawText(sl.cardId ? (sl.cardName + ' · Lv' + sl.lv) : I.EMPTY_SEAT, sx + 32, sy + 23, { size: 10, weight: 700, color: sl.cardId ? COLORS.ink : COLORS.ink3, maxWidth: colW - 36 });
       if (sl.cardId) hits.push({ kind: 'cardsSeat', slot: sl.slot, cardId: null, x: sx, y: sy, w: colW, h: slotH });
     }
     y += 3 * (slotH + 4) + 2;
@@ -1739,9 +1751,10 @@ function createLayer(opts) {
         const cd = c.pageCards[i];
         const cy = y + i * (ch + 4);
         fillRR(innerX, cy, innerW, ch, 5, COLORS.cardBg, cd.color, 1.4);
-        drawText(cd.name, innerX + 10, cy + 15, { size: 12.5, weight: 700, color: cd.color, maxWidth: innerW - 136 });
-        drawText(cd.rarName + ' · ' + I.LV + cd.lv + ' · ' + cd.sysName, innerX + 10, cy + 29, { size: 9, weight: 600, color: COLORS.ink3, maxWidth: innerW - 136 });
-        drawText(I.CREW_BONUS(cd.crewPct) + (cd.collPct ? ' · ' + I.COLL(cd.collPct) : '') + (cd.perkLabel ? ' · ' + cd.perkLabel : ''), innerX + 10, cy + 42, { size: 9, weight: 600, color: COLORS.ink2, maxWidth: innerW - 136 });
+        crewAvatar.draw(ctx, innerX + 6, cy + 9, 32, { id: cd.id, name: cd.name, rarity: cd.rarity, sys: cd.sys, owned: true });
+        drawText(cd.name, innerX + 44, cy + 15, { size: 12.5, weight: 700, color: cd.color, maxWidth: innerW - 112 });
+        drawText(cd.rarName + ' · ' + I.LV + cd.lv + ' · ' + cd.sysName, innerX + 44, cy + 29, { size: 9, weight: 600, color: COLORS.ink3, maxWidth: innerW - 112 });
+        drawText(I.CREW_BONUS(cd.crewPct) + (cd.collPct ? ' · ' + I.COLL(cd.collPct) : '') + (cd.perkLabel ? ' · ' + cd.perkLabel : ''), innerX + 44, cy + 42, { size: 9, weight: 600, color: COLORS.ink2, maxWidth: innerW - 112 });
         const bx2 = right - bW;
         const upText = cd.maxed ? I.MAXED : (cd.canUpgrade ? I.UPGRADE_BTN : I.COPIES(cd.n, cd.nextNeed));
         fillRR(bx2, cy + 6, bW, bH, 4, cd.canUpgrade ? COLORS.btnOnBg : COLORS.btnOffBg, cd.canUpgrade ? COLORS.out : COLORS.line2, 1);
@@ -2776,9 +2789,11 @@ function createLayer(opts) {
         ctx.fillRect(cL, dY + 25, Math.max(1, cW * clamp(d.progress, 0, 1)), 5);
         const btnH = 30;
         const btnY = dY + 37;
-        const adW = 92, finW = 96, gap = 6;
+        const adShowBtn = adsOn();
+        const adW = adShowBtn ? 92 : 0, finW = 96, gap = adShowBtn ? 6 : 0;
         const finX = cR - finW;
         const adX = finX - gap - adW;
+        if (adShowBtn) {
         fillRR(adX, btnY, adW, btnH, 4, d.adOn ? COLORS.btnOnBg : COLORS.btnOffBg, d.adOn ? COLORS.out : COLORS.line2, 1);
         if (d.adSub) {
           drawText(d.adLabel, adX + adW / 2, btnY + 11, {
@@ -2794,6 +2809,7 @@ function createLayer(opts) {
         }
         d.adRect = { x: round2(adX), y: round2(btnY), w: adW, h: btnH };
         if (d.adTappable) hits.push({ kind: 'resAdCut', slot: d.slot, x: adX, y: btnY, w: adW, h: btnH });
+        } else { d.adRect = null; }
         const finBg = d.finishArmed ? COLORS.tipBg : (d.finishOn ? COLORS.btnOnBg : COLORS.btnOffBg);
         const finLine = d.finishArmed ? COLORS.tok : (d.finishOn ? COLORS.out : COLORS.line2);
         fillRR(finX, btnY, finW, btnH, 4, finBg, finLine, d.finishArmed ? 1.5 : 1);
@@ -2803,9 +2819,10 @@ function createLayer(opts) {
         });
         d.finishRect = { x: round2(finX), y: round2(btnY), w: finW, h: btnH };
         hits.push({ kind: 'resFinish', slot: d.slot, x: finX, y: btnY, w: finW, h: btnH });
+        const tmW = Math.max(40, (adShowBtn ? adX : finX) - 8 - cL);
         drawText(d.timerText, cL, btnY + btnH / 2 + 0.5, {
-          size: fitSize(d.timerText, Math.max(40, adX - 8 - cL), 10.5, 8, 700), weight: 700,
-          color: COLORS.ink2, maxWidth: Math.max(40, adX - 8 - cL)
+          size: fitSize(d.timerText, tmW, 10.5, 8, 700), weight: 700,
+          color: COLORS.ink2, maxWidth: tmW
         });
       } else if (d.kind === 'locked') {
         drawText(d.title, cL, dY + 24, { size: 12.5, weight: 700, color: COLORS.ink, maxWidth: cW - 126 });

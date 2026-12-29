@@ -332,6 +332,7 @@ const RESEARCH = {
   MSG_UNLOCK_NEED: function (need, short) { return '宝石不足：解锁需要 ' + need + ' 宝石，还差 ' + short; },
   MSG_FAIL: '操作未完成',
   FOOT_NOTE: function (min) { return '首次研发免费 · 看视频每次减 ' + min + ' 分钟（每日 0 点刷新）· 宝石可立即完成'; },
+  FOOT_NOTE_NOAD: '首次免费 · 宝石可立即完成',
   clock: function (sec) {
     const s = Math.max(0, Math.ceil(+sec || 0));
     const m = Math.floor(s / 60);
@@ -393,6 +394,7 @@ const SHOP = {
   ALREADY_MSG: '今日已领取过了。',
   FAIL_MSG: '操作未完成',
   FOOT_NOTE: '看视频奖励每日 0 点刷新 · 2× 收入仅在在线游玩时生效（离线结算不叠加）',
+  FOOT_NOTE_NOAD: '每日免费宝石 0 点刷新',
   dur: function (sec) {
     const s = Math.max(0, Math.round(+sec || 0));
     const m = Math.floor(s / 60);
@@ -448,6 +450,7 @@ const CARDS = {
   PREV: '上一页', NEXT: '下一页',
   COLL: function (pct) { return '收藏加成 +' + pct + '%'; },
   FOOT_PACKS: '保底计数跨十连累计 · 免费次数每日 0 点刷新',
+  FOOT_PACKS_NOAD: '保底跨十连累计 · 宝石抽卡',
   FOOT_CREW: '升级消耗重复卡 · 传说卡解锁永久被动',
   RARITY: { common: '普通', rare: '稀有', epic: '史诗', legendary: '传说' },
   CASH_SUB: function (min) { return '兑换 ' + min + ' 分钟的收益'; },

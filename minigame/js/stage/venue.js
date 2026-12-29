@@ -16,6 +16,7 @@ const altitudeMod = require('../gameplay/altitude.js');
 const audioMod = require('../platform/audio.js');
 const hapticsMod = require('../platform/haptics.js');
 const settingsMod = require('../gameplay/settings.js');
+const featureFlags = require('../../config/feature-flags.js');
 const VENUE_VERSION = 'd11-venue-1';
 const TAP_SLOP = 14; // 点击判定：按下到抬起位移不超过 14px 且不超过 800ms（clock.now() 已统一为毫秒口径）
 const TAP_MAX_MS = 800;
@@ -108,6 +109,13 @@ function start() {
     ui: { attached: false }
   };
   G.__starharbor = diag;
+  // D16：功能开关（diag.testFlags 仅测试注入，缺省键回落 config/feature-flags.js）
+  function flagsOn(k) {
+    const t = diag.testFlags;
+    if (t && Object.prototype.hasOwnProperty.call(t, k) && t[k] !== undefined) return t[k];
+    return featureFlags[k];
+  }
+  function adsOn() { return flagsOn('enableAds') !== false; }
   let api = null;
   let OH = null;
   let storage = null;
@@ -732,7 +740,7 @@ function start() {
     }
     diag.stage = 'services';
     try {
-      adsSvc = adsMod.createAds({ storage: storageMod.createStorage('starharbor.') });
+      adsSvc = adsMod.createAds({ storage: storageMod.createStorage('starharbor.'), enableAds: function () { return adsOn(); } });
       if (G.OC) {
         G.OC.services = G.OC.services || {};
         G.OC.services.ads = adsSvc;
@@ -1009,6 +1017,7 @@ function start() {
         onSettingsCommit: function () { persistSave('settings'); },
         feedback: fb,
         navLocks: function () { return diag.navLocks || evalNavLocks(); },
+        adsEnabled: adsOn,
         overlay: OH.overlay, // D10 场景覆盖层（#callouts / #fxl 虚拟节点宿主）
         altitude: altitude, // D9 星图里程碑服务（OCG.alt）；UI 只读展示与分页，不提供迁站执行
         onAltitude: function (res) {

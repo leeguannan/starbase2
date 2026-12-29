@@ -181,6 +181,8 @@ async function main() {
       await sleep(100);
     }
     await sleep(1200);
+    // D16：历史截图保留广告开启态；关闭态截图在文末单独生成
+    await evalVal('(function(){var d=window.__venue&&window.__venue.G&&window.__venue.G.__starharbor; if(d){d.testFlags={enableAds:true};} return true;})()');
     // 注入宝石，便于演示抽卡
     const gems0 = await evalVal('(function(){var el=window.__venue.G.OH.api.el; try{el.meta.gems=5000;}catch(e){return "err:"+e.message;} return el.meta.gems;})()');
     out.steps.push({ gems0 });
@@ -245,6 +247,25 @@ async function main() {
     await tap(rocketTab);
     await sleep(500);
     await shot('venue-d14-rocket.png');
+    // ===== D16 关闭广告后的界面截图（头像墙 / 抽卡结果 / 船员页 / 科研）=====
+    if (back2) { await evalVal(`window.__venue.tap(${back2.x}, ${back2.y})`); await sleep(520); }
+    await evalVal('(function(){var d=window.__venue&&window.__venue.G&&window.__venue.G.__starharbor; if(d){d.testFlags={enableAds:false};} return true;})()');
+    await sleep(260);
+    await tap(navShop); await sleep(480);
+    await tap(await hit("function(h){return h.kind==='shopTab'&&h.id==='supply';}")); await sleep(420);
+    await shot('venue-d16-shop-supply-noads.png');
+    await tap(await hit("function(h){return h.kind==='shopTab'&&h.id==='packs';}")); await sleep(460);
+    await shot('venue-d16-cards-wall.png');
+    const ten16 = await hit("function(h){return h.kind==='cardsTen';}");
+    if (ten16) { await tap(ten16); await sleep(900); await shot('venue-d16-cards-reveal.png'); }
+    await tap(await hit("function(h){return h.kind==='shopTab'&&h.id==='crew';}")); await sleep(480);
+    await shot('venue-d16-crew-avatars.png');
+    const back16 = await hit("function(h){return h.kind==='panelClose';}");
+    if (back16) { await evalVal(`window.__venue.tap(${back16.x}, ${back16.y})`); await sleep(520); }
+    await tap(await hitNav('lab')); await sleep(520);
+    const start16 = await hit("function(h){return h.kind==='resStart'&&h.id==='tokenPricing';}");
+    if (start16) { await tap(start16); await sleep(520); }
+    await shot('venue-d16-research-noads.png');
     const fin = await state();
     out.final = { panel: fin && fin.ui && fin.ui.panel, tab: fin && fin.ui && fin.ui.research && fin.ui.research.tab, errors: (fin && fin.errors || []).slice(0, 5) };
     fs.writeFileSync(path.join(OUT, 'd14-shots.json'), JSON.stringify(out, null, 2));
